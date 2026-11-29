@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { matchAnswer } from '../lib/match.js'
-import { SECONDS_PER_PROMPT } from '../lib/daily.js'
+import { SECONDS_PER_PROMPT, isDebut } from '../lib/daily.js'
+import { BANK } from '../data/index.js'
 import { tierLabel, TIER_POINTS } from '../lib/scoring.js'
 import { TierChip, AnswerBoard } from './ui.jsx'
 
@@ -138,7 +139,7 @@ export default function Game({ session, setSession, prompts, labels, title, onFi
 
       <div className="card prompt-card">
         <div className="prompt-meta">
-          <span className="subject">{prompt.subject}</span>
+          <span className="subject">{prompt.subject}{session.kind !== 'practice' && isDebut(prompt.id, session.day, BANK) && <span className="new-badge" title="First time this prompt has appeared">New</span>}</span>
           <span className="count">{session.qIndex + 1}/{prompts.length}</span>
         </div>
         <h2 className="prompt">{prompt.prompt}</h2>

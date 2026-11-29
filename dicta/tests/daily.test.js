@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dayNumber, ymdForDay, promptsForDay, msUntilNextDay, practicePrompts, PER_DAY } from '../src/lib/daily.js'
+import { dayNumber, ymdForDay, promptsForDay, msUntilNextDay, practicePrompts, isDebut, PER_DAY, FRESH_PER_DAY } from '../src/lib/daily.js'
 import { BANK } from '../src/data/index.js'
-import { birdFor } from '../src/lib/scoring.js'
+import { awardFor } from '../src/lib/scoring.js'
 import { encodeResult, decodeResult } from '../src/lib/share.js'
 import { streaks } from '../src/lib/storage.js'
 
@@ -20,19 +20,54 @@ test('msUntilNextDay lands exactly on rollover', () => {
   assert.equal(dayNumber(new Date(now.getTime() + ms - 2000)), dayNumber(now))
 })
 
-test('each day has 7 distinct prompts and a cycle never repeats one', () => {
-  const perCycle = Math.floor(BANK.length / PER_DAY)
+test('every day has 7 distinct prompts; the launch bank is used before anything repeats', () => {
   const seen = new Set()
-  for (let d = 1; d <= perCycle; d++) {
+  const launchDays = Math.floor(BANK.filter((p) => !p.added).length / PER_DAY)
+  for (let d = 1; d <= 200; d++) {
     const ps = promptsForDay(d, BANK)
     assert.equal(ps.length, PER_DAY)
     assert.equal(new Set(ps.map((p) => p.id)).size, PER_DAY)
-    for (const p of ps) { assert.ok(!seen.has(p.id), `repeat ${p.id}`); seen.add(p.id) }
+    if (d <= launchDays) for (const p of ps) { assert.ok(!seen.has(p.id), `early repeat ${p.id} on day ${d}`); seen.add(p.id) }
   }
 })
 
+test('repeats are spaced out', () => {
+  const last = new Map()
+  let minGap = Infinity
+  for (let d = 1; d <= 200; d++) {
+    for (const p of promptsForDay(d, BANK)) {
+      if (last.has(p.id)) minGap = Math.min(minGap, d - last.get(p.id))
+      last.set(p.id, d)
+    }
+  }
+  assert.ok(minGap >= Math.floor(BANK.filter((p) => !p.added).length / PER_DAY) - 2, `min gap ${minGap}`)
+})
+
 test('schedule is deterministic', () => {
-  assert.deepEqual(promptsForDay(40, BANK).map((p) => p.id), promptsForDay(40, BANK).map((p) => p.id))
+  assert.deepEqual(promptsForDay(40, BANK).map((p) => p.id), promptsForDay(40, [...BANK]).map((p) => p.id))
+})
+
+const fake = (id, added, subject = 'Test') => ({ id, subject, prompt: id, learn: '', added, answers: [] })
+
+test('adding prompts never changes days before their release', () => {
+  const before = Array.from({ length: 60 }, (_, i) => promptsForDay(i + 1, BANK).map((p) => p.id))
+  const extra = [fake('new-a', '2026-12-30'), fake('new-b', '2026-12-30'), fake('new-c', '2026-12-30'), fake('new-d', '2027-01-15')]
+  const bigger = [...BANK, ...extra]
+  for (let d = 1; d <= 59; d++) assert.deepEqual(promptsForDay(d, bigger).map((p) => p.id), before[d - 1], `day ${d} changed`)
+  // Releases debut on their day, at most FRESH_PER_DAY at a time, in order.
+  const day60 = promptsForDay(60, bigger).map((p) => p.id)
+  assert.ok(day60.includes('new-a') && day60.includes('new-b'))
+  assert.ok(!day60.includes('new-c'))
+  assert.ok(promptsForDay(61, bigger).some((p) => p.id === 'new-c'))
+  assert.ok(isDebut('new-a', 60, bigger))
+  assert.equal(FRESH_PER_DAY, 2)
+})
+
+test('retired prompts stop appearing from their retirement date', () => {
+  const victim = promptsForDay(30, BANK)[0]
+  const bank = BANK.map((p) => (p.id === victim.id ? { ...p, retired: '2026-11-20' } : p))
+  for (let d = 1; d <= 19; d++) assert.deepEqual(promptsForDay(d, bank).map((p) => p.id), promptsForDay(d, BANK).map((p) => p.id))
+  for (let d = 20; d <= 120; d++) assert.ok(!promptsForDay(d, bank).some((p) => p.id === victim.id))
 })
 
 test('practice never serves today’s prompts', () => {
@@ -40,11 +75,11 @@ test('practice never serves today’s prompts', () => {
   for (let i = 0; i < 20; i++) for (const p of practicePrompts(BANK, 29, 7, i)) assert.ok(!todays.has(p.id))
 })
 
-test('birds by score', () => {
-  assert.equal(birdFor(0).id, 'egg')
-  assert.equal(birdFor(10).id, 'hatchling')
-  assert.equal(birdFor(200).id, 'parrot')
-  assert.equal(birdFor(700).id, 'owl')
+test('rulings by score', () => {
+  assert.equal(awardFor(0).id, 'dismissed')
+  assert.equal(awardFor(10).id, 'summons')
+  assert.equal(awardFor(200).id, 'gavel')
+  assert.equal(awardFor(700).id, 'landmark')
 })
 
 test('result links round-trip and reject tampering', () => {

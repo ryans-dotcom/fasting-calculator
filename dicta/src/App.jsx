@@ -6,7 +6,7 @@ import { useStore, setState } from './store.js'
 import { useRoute, navigate } from './router.js'
 import Game, { newSession } from './components/Game.jsx'
 import Results from './components/Results.jsx'
-import { Home, Stats, Parliament, Friends, SharedResult, Archive, Settings, Faq } from './components/pages.jsx'
+import { Home, Stats, Chambers, Friends, SharedResult, Archive, Settings, Faq } from './components/pages.jsx'
 import { Modal } from './components/ui.jsx'
 
 function useToday() {
@@ -72,7 +72,7 @@ export default function App() {
   else if (seg0 === 'practice' && seg1 === 'results') page = <Results state={state} kind="practice" day={today} record={lastPractice} today={today} />
   else if (seg0 === 'practice') page = <PracticeGame key={route + (lastPractice?.completedAt || '')} state={state} today={today} />
   else if (seg0 === 'stats') page = <Stats state={state} today={today} />
-  else if (seg0 === 'parliament') page = <Parliament state={state} />
+  else if (seg0 === 'chambers' || seg0 === 'parliament') page = <Chambers state={state} />
   else if (seg0 === 'friends') page = <Friends state={state} today={today} />
   else if (seg0 === 'settings') page = <Settings state={state} />
   else if (seg0 === 'faq') page = <Faq />
@@ -90,7 +90,7 @@ export default function App() {
         </button>
         <nav className="topnav" aria-label="Main">
           <NavLink to="stats" label="Stats" icon="📊" route={seg0} />
-          <NavLink to="parliament" label="Parliament" icon="🦉" route={seg0} />
+          <NavLink to="chambers" label="Chambers" icon="🏛️" route={seg0} />
           <NavLink to="friends" label="Friends" icon="🤝" route={seg0} />
           <NavLink to="faq" label="FAQ" icon="❓" route={seg0} />
           <NavLink to="settings" label="Settings" icon="⚙️" route={seg0} />
@@ -109,7 +109,7 @@ export default function App() {
             <li><b>Seven prompts a day</b>, the same for everyone — like “Name an intentional tort”.</li>
             <li><b>Thirty seconds each.</b> Type any correct answer; wrong guesses are free.</li>
             <li><b>Rarer answers score more.</b> “Battery” is a 1L answer. “Alienation of affections” is a Justice answer.</li>
-            <li><b>Earn a bird</b> each day and build your parliament. 🦉</li>
+            <li><b>Earn a ruling</b> each day, from Summons to Landmark, and fill your chambers. 🏛️</li>
           </ol>
           <button className="btn primary big" onClick={() => { closeIntro(); navigate('play') }}>Play today’s Dicta</button>
           <button className="btn ghost" onClick={closeIntro}>Look around first</button>

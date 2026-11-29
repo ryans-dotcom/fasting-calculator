@@ -7,10 +7,11 @@ import civproProperty from './civpro-property.js'
 import estatesBusinessIp from './estates-business-ip.js'
 import general from './general.js'
 import extras from './extras.js'
+import generated from './generated.js'
 
 const raw = [
   ...tortsContracts, ...constitutional, ...criminalEvidence, ...civproProperty,
-  ...estatesBusinessIp, ...general, ...extras,
+  ...estatesBusinessIp, ...general, ...extras, ...generated,
 ]
 
 export const BANK = raw.map((p) => {

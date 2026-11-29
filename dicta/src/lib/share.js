@@ -2,7 +2,7 @@
 
 import { b64urlEncode, b64urlDecode } from './storage.js'
 import { hashString } from './daily.js'
-import { birdFor, squares } from './scoring.js'
+import { awardFor, squares } from './scoring.js'
 
 function sig(o) {
   return (hashString(`dicta|${o.d}|${o.s}|${o.t}|${o.u}|${o.n}`) % 1679616).toString(36)
@@ -31,10 +31,10 @@ export function appUrl() {
 }
 
 export function shareText({ day, score, answers, link }) {
-  const bird = birdFor(score)
+  const award = awardFor(score)
   const found = answers.filter((a) => a.tier > 0).length
   return [
-    `Dicta #${day} ${bird.emoji} ${bird.name}`,
+    `Dicta #${day} ${award.emoji} ${award.name}`,
     `${score} quills · ${found}/${answers.length} accepted`,
     squares(answers),
     link,

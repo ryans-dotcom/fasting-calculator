@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BANK, BY_ID, SUBJECTS } from '../data/index.js'
-import { BIRDS, birdFor, tierLabel, TIER_POINTS } from '../lib/scoring.js'
-import { prettyDate, shortDate, promptsForDay, PER_DAY } from '../lib/daily.js'
+import { AWARDS, awardFor, tierLabel, TIER_POINTS } from '../lib/scoring.js'
+import { prettyDate, shortDate, promptsForDay, isDebut, PER_DAY } from '../lib/daily.js'
 import { streaks, exportCode, importCode, freshState } from '../lib/storage.js'
 import { decodeResult } from '../lib/share.js'
 import { setState, replaceState } from '../store.js'
 import { navigate } from '../router.js'
-import { Bird, Squares, Countdown, TierChip, Toast } from './ui.jsx'
+import { Award, Squares, Countdown, TierChip, Toast } from './ui.jsx'
 
 // ---------------------------------------------------------------- Home
 export function Home({ state, today }) {
@@ -16,6 +16,7 @@ export function Home({ state, today }) {
   const { current } = streaks(state.days, today)
   const played = Object.keys(state.days).length
   const labels = state.settings.labels
+  const debuts = promptsForDay(today, BANK).filter((p) => isDebut(p.id, today, BANK)).length
 
   return (
     <div className="home">
@@ -29,7 +30,7 @@ export function Home({ state, today }) {
         {done ? (
           <>
             <div className="cta-result">
-              <Bird score={done.score} big />
+              <Award score={done.score} big />
               <div>
                 <div className="cta-score"><b>{done.score}</b> quills</div>
                 <Squares tiers={done.answers.map((a) => a.tier)} />
@@ -47,24 +48,25 @@ export function Home({ state, today }) {
           <>
             <button className="btn primary big" onClick={() => navigate('play')}>Play today’s Dicta</button>
             <p className="fine">About four minutes. No account needed.</p>
+            {debuts > 0 && <p className="debut-note">✨ {debuts === 1 ? 'One brand-new prompt' : `${debuts} brand-new prompts`} today</p>}
           </>
         )}
         <div className="mini-stats">
           <div><b>{current}</b><small>day streak</small></div>
           <div><b>{played}</b><small>played</small></div>
-          <div><b>{Object.values(state.days).filter((d) => birdFor(d.score).id === 'owl').length}</b><small>owls</small></div>
+          <div><b>{Object.values(state.days).filter((d) => awardFor(d.score).id === 'landmark').length}</b><small>landmarks</small></div>
         </div>
       </section>
 
       <section className="tiles">
         <button className="tile" onClick={() => navigate('practice')}>
-          <span className="tile-icon">⚖️</span><b>Practice</b><small>Unlimited unranked rounds</small>
+          <span className="tile-icon">✏️</span><b>Practice</b><small>Unlimited unranked rounds</small>
         </button>
         <button className="tile" onClick={() => navigate('archive')}>
           <span className="tile-icon">📚</span><b>Archive</b><small>Replay past Dictas</small>
         </button>
-        <button className="tile" onClick={() => navigate('parliament')}>
-          <span className="tile-icon">🦉</span><b>Parliament</b><small>Your birds & rare finds</small>
+        <button className="tile" onClick={() => navigate('chambers')}>
+          <span className="tile-icon">🏛️</span><b>Chambers</b><small>Your rulings & rare finds</small>
         </button>
         <button className="tile" onClick={() => navigate('friends')}>
           <span className="tile-icon">🤝</span><b>Friends</b><small>Compare daily scores</small>
@@ -73,14 +75,14 @@ export function Home({ state, today }) {
 
       <section className="card how">
         <h2 className="section-title">How scoring works</h2>
-        <p>Every accepted answer carries an editorial rarity tier. Your day’s quills buy the best bird you can afford.</p>
+        <p>Every accepted answer carries an editorial rarity tier. Your day’s quills earn a ruling for your chambers.</p>
         <div className="tier-legend">
           {[1, 2, 3, 4, 5].map((t) => (
             <span key={t} className="legend-item"><TierChip tier={t} labels={labels} /> <small>{TIER_POINTS[t]}</small></span>
           ))}
         </div>
-        <div className="bird-ladder">
-          {BIRDS.slice(1).map((b) => <span key={b.id} title={`${b.min}+ quills`}><span aria-hidden="true">{b.emoji}</span><small>{b.name}<br />{b.min}+</small></span>)}
+        <div className="award-ladder">
+          {AWARDS.slice(1).map((b) => <span key={b.id} title={`${b.min}+ quills`}><span aria-hidden="true">{b.emoji}</span><small>{b.name}<br />{b.min}+</small></span>)}
         </div>
         <button className="btn link" onClick={() => navigate('faq')}>Read the full FAQ →</button>
       </section>
@@ -99,8 +101,6 @@ export function Stats({ state, today }) {
   const tierCounts = [0, 0, 0, 0, 0, 0]
   days.forEach((d) => d.answers.forEach((a) => tierCounts[a.tier]++))
   const tierMax = Math.max(1, ...tierCounts)
-  const birdCounts = Object.fromEntries(BIRDS.map((b) => [b.id, 0]))
-  days.forEach((d) => birdCounts[birdFor(d.score).id]++)
   const last = []
   for (let n = today - 13; n <= today; n++) if (n >= 1) last.push({ n, rec: state.days[n] })
   const subj = {}
@@ -129,7 +129,7 @@ export function Stats({ state, today }) {
           {last.map(({ n, rec }) => (
             <div key={n} className="spark-col" title={rec ? `#${n}: ${rec.score}` : `#${n}: not played`}>
               <div className="spark-bar" style={{ height: rec ? `${Math.max(4, (rec.score / 700) * 100)}%` : '2px', opacity: rec ? 1 : 0.25 }} />
-              <small>{rec ? birdFor(rec.score).emoji : '·'}</small>
+              <small>{rec ? awardFor(rec.score).emoji : '·'}</small>
             </div>
           ))}
         </div>
@@ -168,11 +168,11 @@ export function Stats({ state, today }) {
   )
 }
 
-// ---------------------------------------------------------------- Parliament
-export function Parliament({ state }) {
+// ---------------------------------------------------------------- Chambers
+export function Chambers({ state }) {
   const days = Object.values(state.days).sort((a, b) => a.day - b.day)
-  const counts = Object.fromEntries(BIRDS.map((b) => [b.id, 0]))
-  days.forEach((d) => counts[birdFor(d.score).id]++)
+  const counts = Object.fromEntries(AWARDS.map((b) => [b.id, 0]))
+  days.forEach((d) => counts[awardFor(d.score).id]++)
   const rare = []
   days.forEach((d) => d.answers.forEach((a) => {
     const p = BY_ID[a.pid]
@@ -182,12 +182,12 @@ export function Parliament({ state }) {
 
   return (
     <div>
-      <h1 className="page-title">Your parliament</h1>
-      <p className="lede">A group of owls is called a parliament. Every ranked day adds one bird.</p>
-      <section className="card aviary">
-        {BIRDS.map((b) => (
-          <div key={b.id} className={`perch ${counts[b.id] ? '' : 'empty'}`}>
-            <span className="perch-emoji" aria-hidden="true">{b.emoji}</span>
+      <h1 className="page-title">Your chambers</h1>
+      <p className="lede">Every ranked day adds one ruling to your shelf. Score 420 or more for a Landmark.</p>
+      <section className="card shelf">
+        {AWARDS.map((b) => (
+          <div key={b.id} className={`plaque ${counts[b.id] ? '' : 'empty'}`}>
+            <span className="plaque-emoji" aria-hidden="true">{b.emoji}</span>
             <b>{counts[b.id]}</b>
             <small>{b.name}</small>
           </div>
@@ -196,16 +196,16 @@ export function Parliament({ state }) {
       {days.length > 0 ? (
         <section className="card">
           <h2 className="section-title">Every day</h2>
-          <div className="flock">
+          <div className="docket">
             {days.map((d) => (
-              <button key={d.day} className="flock-bird" title={`#${d.day} · ${shortDate(d.day)} · ${d.score}`} onClick={() => navigate(`results/${d.day}`)}>
-                {birdFor(d.score).emoji}
+              <button key={d.day} className="docket-item" title={`#${d.day} · ${shortDate(d.day)} · ${d.score}`} onClick={() => navigate(`results/${d.day}`)}>
+                {awardFor(d.score).emoji}
               </button>
             ))}
           </div>
         </section>
       ) : (
-        <section className="card center"><p>No birds yet. Play today’s Dicta to hatch your first.</p><button className="btn primary" onClick={() => navigate('play')}>Play</button></section>
+        <section className="card center"><p>Your shelf is empty. Play today’s Dicta to earn your first ruling.</p><button className="btn primary" onClick={() => navigate('play')}>Play</button></section>
       )}
       {rare.length > 0 && (
         <section className="card">
@@ -252,7 +252,7 @@ export function FriendsBoard({ state, day, compact }) {
               <span className="rank">{i + 1}</span>
               <span className="who">{r.name}{r.you && <small> (you)</small>}</span>
               <Squares tiers={r.tiers} size="sm" />
-              <span className="pts">{birdFor(r.score).emoji} {r.score}</span>
+              <span className="pts">{awardFor(r.score).emoji} {r.score}</span>
             </li>
           ))}
         </ol>
@@ -314,7 +314,7 @@ export function SharedResult({ state, payload, today }) {
       <section className="card result-hero">
         <p className="eyebrow">Dicta #{r.day} · {prettyDate(r.day)}</p>
         <h1 className="display">{isMe ? 'Your result' : `${r.name || 'A friend'} played Dicta`}</h1>
-        <div className="hero-bird"><Bird score={r.score} big /></div>
+        <div className="hero-award"><Award score={r.score} big /></div>
         <div className="hero-score"><b>{r.score}</b> quills</div>
         <Squares tiers={r.tiers} size="lg" />
         {!isMe && <p className="fine">Added to your friends board.</p>}
@@ -333,7 +333,7 @@ export function Archive({ state, today }) {
   return (
     <div>
       <h1 className="page-title">Archive</h1>
-      <p className="lede">Every past Dicta. Replays are practice — they don’t change your score, streak or parliament.</p>
+      <p className="lede">Every past Dicta. Replays are practice — they don’t change your score, streak or chambers.</p>
       {list.length === 0 && <section className="card"><p>No past days yet — today is #{today}.</p></section>}
       <ul className="archive">
         {list.map((n) => {
@@ -346,7 +346,7 @@ export function Archive({ state, today }) {
                 <small>{promptsForDay(n, BANK).map((p) => p.subject).join(' · ')}</small>
               </div>
               <div className="archive-right">
-                {ranked && <span className="pill" title="Ranked score">{birdFor(ranked.score).emoji} {ranked.score}</span>}
+                {ranked && <span className="pill" title="Ranked score">{awardFor(ranked.score).emoji} {ranked.score}</span>}
                 {replay && <span className="pill ghost" title="Best replay">↻ {replay.score}</span>}
                 {ranked && <button className="btn ghost small" onClick={() => navigate(`results/${n}`)}>Review</button>}
                 <button className="btn small" onClick={() => navigate(`archive/${n}`)}>{ranked || replay ? 'Replay' : 'Play'}</button>
@@ -414,7 +414,7 @@ export function Settings({ state }) {
 
       <section className="card form">
         <h2 className="section-title">Move to another device</h2>
-        <p>Dicta keeps everything on this device — no account, no tracking. Copy a backup code here and paste it on your other device to bring your streak, parliament and friends along.</p>
+        <p>Dicta keeps everything on this device — no account, no tracking. Copy a backup code here and paste it on your other device to bring your streak, chambers and friends along.</p>
         <button className="btn" onClick={doExport}>Copy backup code</button>
         <label className="field">
           <span>Restore from code</span>
@@ -442,9 +442,10 @@ const FAQ = [
   ['What is Dicta?', 'A daily law game. Everyone gets the same seven open-answer prompts — “Name a hearsay exception”, “Name a landmark Supreme Court case” — with thirty seconds each. Any accepted answer scores; rarer ones score more.'],
   ['Who is it for?', 'Law students, lawyers, paralegals, judges, bar-exam survivors and anyone who watches too many courtroom dramas. The bank leans on U.S. law, with English common-law classics mixed in.'],
   ['How does scoring work?', 'Each accepted answer has an editorial rarity tier: 1L (10 quills), 3L (25), Associate (45), Partner (70) and Justice (100). UK players can switch the labels to Trainee → Judge; the points are identical. A perfect day is 700.'],
-  ['What are the birds?', 'Your day’s quills buy the best bird you can afford: Hatchling, Sparrow (100+), Parrot (200+), Eagle (300+) or Owl (420+). A group of owls is a parliament — so that’s what your collection is called.'],
+  ['What are the rulings?', 'Your day’s quills earn a ruling: Summons (any score), Casebook (100+), Gavel (200+), Scales of Justice (300+) or Landmark (420+). A score of zero is Dismissed. Every ranked day adds its ruling to your chambers.'],
   ['How forgiving is the answer box?', 'Capitalisation, punctuation, “v.” vs “vs”, filler like “the” or “doctrine”, and small typos are all forgiven. You can name a case by either party (“Palsgraf”, “Baxendale”) and use common abbreviations (IIED, RAP, FOIA). Numbers have to be exact: the 13th Amendment is not the 14th.'],
   ['When is a new Dicta released?', 'Every day at midnight New York time. The first attempt is ranked. Practice rounds and archive replays are unlimited and never touch your score or streak.'],
+  ['Do new prompts get added?', 'Yes, continually. New prompts are written and fact-checked ahead of time and released a couple at a time, so most days include something you’ve never seen, marked “New”. Past days never change: the archive shows exactly what everyone played.'],
   ['What if I close the tab mid-game?', 'Your ranked game is saved, but the clock keeps running — so you can’t pause to look something up. Come back and pick up at the next prompt.'],
   ['Do I need an account?', 'No. Everything stays on your device. To move devices, copy a backup code in Settings and paste it on the other device.'],
   ['How do friends work?', 'Share your result link. When a friend opens it, you appear on their friends board for that day; when they share back, they appear on yours. Friends see scores and rarity squares, never your answers.'],

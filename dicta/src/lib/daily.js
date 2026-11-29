@@ -75,36 +75,90 @@ export function shuffle(arr, rand) {
   return a
 }
 
-// Split one shuffled cycle into days of seven, spreading subjects so a day
-// rarely has two prompts from the same area of law.
-function buildCycle(bank, cycle) {
-  const sorted = bank.slice().sort((a, b) => (a.id < b.id ? -1 : 1))
-  const pool = shuffle(sorted, rng(`dicta-cycle-${cycle}`))
-  const days = []
-  const perCycle = Math.floor(pool.length / PER_DAY)
-  for (let d = 0; d < perCycle; d++) {
-    const day = []
-    const subjects = new Set()
-    for (let k = 0; k < PER_DAY; k++) {
-      let pick = pool.findIndex((p) => !subjects.has(p.subject))
-      if (pick < 0) pick = 0
-      const [p] = pool.splice(pick, 1)
-      subjects.add(p.subject)
-      day.push(p)
-    }
-    days.push(day)
+// ---- the schedule ----
+// Append-only by design: every prompt carries an `added` date (YYYY-MM-DD) and
+// the schedule for day N depends only on prompts added on or before day N.
+// New prompts can be published at any time with a future `added` date without
+// changing any day that has already been played.
+//
+// Each day: up to FRESH_PER_DAY never-seen prompts debut (oldest-added first),
+// the rest are the prompts that have rested longest. Subjects are spread out.
+export const FRESH_PER_DAY = 2
+export const REST_DAYS = 21
+
+export function dayOfDate(ymd) {
+  return Math.round((ymdToUTC(ymd) - ymdToUTC(EPOCH)) / DAY_MS) + 1
+}
+function addedDay(p) { return p.added ? dayOfDate(p.added) : 1 }
+function retiredDay(p) { return p.retired ? dayOfDate(p.retired) : Infinity }
+
+const scheduleCache = new WeakMap()
+function getSchedule(bank) {
+  let sc = scheduleCache.get(bank)
+  if (!sc) {
+    // Launch prompts (no `added`) debut in a shuffled order; dated releases in file order.
+    const items = bank.map((p, i) => ({ p, from: addedDay(p), to: retiredDay(p), h: p.added ? i : hashString(p.id) }))
+      .sort((a, b) => a.from - b.from || (!!a.p.added - !!b.p.added) || a.h - b.h)
+    sc = { items, days: [null], lastUsed: new Map(), firstUse: new Map() }
+    scheduleCache.set(bank, sc)
   }
-  return days
+  return sc
 }
 
-const cycleCache = new Map()
+function pickDay(sc, d) {
+  const eligible = sc.items.filter((it) => it.from <= d && d < it.to)
+  const fresh = [], rested = [], recent = []
+  for (const it of eligible) {
+    const lu = sc.lastUsed.get(it.p.id)
+    if (lu == null) fresh.push(it)
+    else if (d - lu >= REST_DAYS) rested.push(it)
+    else recent.push(it)
+  }
+  // fresh is already in debut order (added date, then file order)
+  const tie = (it) => hashString(`${it.p.id}:${d}`)
+  const byAge = (a, b) => sc.lastUsed.get(a.p.id) - sc.lastUsed.get(b.p.id) || tie(a) - tie(b)
+  rested.sort(byAge)
+  recent.sort(byAge)
+  const order = [
+    ...fresh.slice(0, FRESH_PER_DAY), ...rested, ...fresh.slice(FRESH_PER_DAY), ...recent,
+  ]
+  // Debuts are guaranteed a slot.
+  const chosen = fresh.slice(0, FRESH_PER_DAY)
+  const taken = new Set(chosen.map((it) => it.p.id))
+  const subjects = new Set(chosen.map((it) => it.p.subject))
+  // Pass 1: best candidates with distinct subjects (look a little way down the list only).
+  const window = Math.max(PER_DAY * 3, FRESH_PER_DAY + PER_DAY)
+  for (const it of order.slice(0, window)) {
+    if (chosen.length >= PER_DAY) break
+    if (taken.has(it.p.id) || subjects.has(it.p.subject)) continue
+    chosen.push(it); taken.add(it.p.id); subjects.add(it.p.subject)
+  }
+  // Pass 2: fill strictly by priority.
+  for (const it of order) {
+    if (chosen.length >= PER_DAY) break
+    if (!taken.has(it.p.id)) { chosen.push(it); taken.add(it.p.id) }
+  }
+  // Show debuts first, then the rest in priority order.
+  chosen.sort((a, b) => order.indexOf(a) - order.indexOf(b))
+  for (const it of chosen) {
+    sc.lastUsed.set(it.p.id, d)
+    if (!sc.firstUse.has(it.p.id)) sc.firstUse.set(it.p.id, d)
+  }
+  return chosen.map((it) => it.p)
+}
+
 export function promptsForDay(n, bank) {
-  const perCycle = Math.floor(bank.length / PER_DAY)
-  if (perCycle < 1) throw new Error('Question bank too small')
-  const cycle = Math.floor((n - 1) / perCycle)
-  const key = `${cycle}:${bank.length}`
-  if (!cycleCache.has(key)) cycleCache.set(key, buildCycle(bank, cycle))
-  return cycleCache.get(key)[(n - 1) % perCycle]
+  if (n < 1) throw new Error('Day numbers start at 1')
+  const sc = getSchedule(bank)
+  while (sc.days.length <= n) sc.days.push(pickDay(sc, sc.days.length))
+  if (sc.days[n].length < PER_DAY) throw new Error(`Not enough prompts available on day ${n}`)
+  return sc.days[n]
+}
+
+// True when this is the first day a prompt has ever appeared.
+export function isDebut(promptId, n, bank) {
+  promptsForDay(n, bank)
+  return getSchedule(bank).firstUse.get(promptId) === n
 }
 
 // Practice rounds: random prompts, never today's (so practice can't spoil the ranked game).

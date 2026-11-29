@@ -1,4 +1,4 @@
-// Rarity tiers, points, and the daily bird you earn.
+// Rarity tiers, points, and the daily ruling you earn.
 
 export const TIER_POINTS = [0, 10, 25, 45, 70, 100]
 
@@ -12,23 +12,24 @@ export function tierLabel(tier, labels = 'us') {
   return (TIER_LABELS[labels] || TIER_LABELS.us)[tier] || ''
 }
 
-// Seven prompts × 100 = 700 maximum. Your day's quills buy the best bird you can afford.
-export const BIRDS = [
-  { id: 'egg', name: 'Egg', emoji: '🥚', min: 0, blurb: 'Nothing hatched today. Tomorrow is a new docket.' },
-  { id: 'hatchling', name: 'Hatchling', emoji: '🐣', min: 1, blurb: 'Fresh out of orientation.' },
-  { id: 'sparrow', name: 'Sparrow', emoji: '🐦', min: 100, blurb: 'Small, quick, and surprisingly persistent.' },
-  { id: 'parrot', name: 'Parrot', emoji: '🦜', min: 200, blurb: 'Can recite the black-letter law on command.' },
-  { id: 'eagle', name: 'Eagle', emoji: '🦅', min: 300, blurb: 'Sharp-eyed. Spots the issue from altitude.' },
-  { id: 'owl', name: 'Owl', emoji: '🦉', min: 420, blurb: 'The wisest bench in the forest. A rare day.' },
+// Seven prompts × 100 = 700 maximum. Your day's quills earn the highest ruling
+// you reach; every ranked day adds one to your chambers.
+export const AWARDS = [
+  { id: 'dismissed', name: 'Dismissed', emoji: '🚫', min: 0, blurb: 'Case dismissed. Tomorrow is a new docket.' },
+  { id: 'summons', name: 'Summons', emoji: '📜', min: 1, blurb: 'You’ve been called to court. It’s a start.' },
+  { id: 'casebook', name: 'Casebook', emoji: '📚', min: 100, blurb: 'Solid black-letter law. Your 1L self would be proud.' },
+  { id: 'gavel', name: 'Gavel', emoji: '🔨', min: 200, blurb: 'Order in the court. You ran the room today.' },
+  { id: 'scales', name: 'Scales of Justice', emoji: '⚖️', min: 300, blurb: 'Balanced, sharp and persuasive. A strong day.' },
+  { id: 'landmark', name: 'Landmark', emoji: '🏛️', min: 420, blurb: 'A landmark ruling. They’ll be citing this one for years.' },
 ]
 
-export function birdFor(score) {
-  let b = BIRDS[0]
-  for (const bird of BIRDS) if (score >= bird.min) b = bird
-  return b
+export function awardFor(score) {
+  let a = AWARDS[0]
+  for (const award of AWARDS) if (score >= award.min) a = award
+  return a
 }
-export function nextBird(score) {
-  return BIRDS.find((b) => b.min > score) || null
+export function nextAward(score) {
+  return AWARDS.find((a) => a.min > score) || null
 }
 
 export function scoreAnswers(answers) {

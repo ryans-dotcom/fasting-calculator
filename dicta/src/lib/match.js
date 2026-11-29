@@ -177,8 +177,8 @@ export function matchAnswer(guess, prompt) {
   const { stop, entries } = getIndex(prompt)
   const key = keyOf(guess, stop)
   if (!key) return null
-  if (key.length < 2 && !/^\d+$/.test(key)) return null
   for (const e of entries) if (e.key === key) return { idx: e.idx, exact: true }
+  if (key.length < 2) return null // single characters only ever match exactly
   if (/^\d+$/.test(key)) return null // numbers must be exact: 7 ≠ 9
   let best = null
   for (const e of entries) {

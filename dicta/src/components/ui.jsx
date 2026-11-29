@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { tierLabel, birdFor, TIER_POINTS } from '../lib/scoring.js'
+import { tierLabel, awardFor, TIER_POINTS } from '../lib/scoring.js'
 import { msUntilNextDay } from '../lib/daily.js'
 
 export function TierChip({ tier, labels }) {
@@ -15,12 +15,12 @@ export function Squares({ tiers, size = 'md' }) {
   )
 }
 
-export function Bird({ score, big }) {
-  const b = birdFor(score)
+export function Award({ score, big }) {
+  const b = awardFor(score)
   return (
-    <span className={`bird ${big ? 'big' : ''}`} title={b.name}>
-      <span className="bird-emoji" aria-hidden="true">{b.emoji}</span>
-      {big && <span className="bird-name">{b.name}</span>}
+    <span className={`award ${big ? 'big' : ''}`} title={b.name}>
+      <span className="award-emoji" aria-hidden="true">{b.emoji}</span>
+      {big && <span className="award-name">{b.name}</span>}
     </span>
   )
 }

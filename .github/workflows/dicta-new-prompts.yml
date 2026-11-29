@@ -1,0 +1,98 @@
+name: Dicta new prompts
+
+# Keeps Dicta's question bank growing. Runs daily; the generator only calls the
+# Claude API when the runway of unreleased prompts (2 debuts a day for the next
+# 14 days) needs topping up, so most runs finish in seconds and cost nothing.
+#
+# GitHub's cron can run hours late or occasionally skip. That's harmless here:
+# prompts are written at least 2 days before release with a 14-day buffer.
+#
+# Setup (once): add the repository secret ANTHROPIC_API_KEY.
+# Optional: set the repository variable DICTA_PUBLISH_MODE to "pr" to get a pull
+# request to review instead of a direct commit to main.
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'Force this many new prompts (leave empty to just top up the runway)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dicta-new-prompts
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dicta
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: dicta/package-lock.json
+
+      - run: npm ci
+
+      - name: Generate prompts
+        id: gen
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ vars.DICTA_PUBLISH_MODE }}
+          COUNT: ${{ github.event.inputs.count }}
+        run: |
+          ARGS=""
+          if [ "$MODE" = "pr" ]; then
+            # Don't pile up batches while one is waiting for review.
+            if [ -n "$(gh pr list --state open --search 'head:dicta/prompts' --json number --jq '.[].number')" ]; then
+              echo "A prompts PR is still open; skipping."
+              echo "added=0" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            ARGS="--lead-days 7"   # leave a week to review before release
+          fi
+          if [ -n "$COUNT" ]; then ARGS="$ARGS --count $COUNT"; fi
+          node scripts/generate-prompts.mjs $ARGS
+
+      - name: Validate and test
+        if: steps.gen.outputs.added != '0'
+        run: |
+          npm run validate
+          npm test
+          npx vite build
+
+      - name: Publish
+        if: steps.gen.outputs.added != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ vars.DICTA_PUBLISH_MODE }}
+          ADDED: ${{ steps.gen.outputs.added }}
+        run: |
+          git config user.name "dicta-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/generated.js
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          MSG="Dicta: add $ADDED new prompt(s)"
+          if [ "$MODE" = "pr" ]; then
+            BRANCH="dicta/prompts-$(date -u +%Y%m%d-%H%M%S)"
+            git checkout -b "$BRANCH"
+            git commit -m "$MSG"
+            git push -u origin "$BRANCH"
+            gh pr create --title "$MSG" --body "New prompts written and fact-checked by Claude, cleaned and validated by \`scripts/generate-prompts.mjs\`. Each one goes live on its \`added\` date. Merge before the earliest date: merging after a release date would change days players have already seen." --base "${{ github.event.repository.default_branch }}"
+          else
+            git commit -m "$MSG"
+            git push
+          fi

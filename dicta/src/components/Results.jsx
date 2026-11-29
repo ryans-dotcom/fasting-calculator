@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { BY_ID } from '../data/index.js'
-import { birdFor, nextBird, tierLabel } from '../lib/scoring.js'
+import { awardFor, nextAward, tierLabel } from '../lib/scoring.js'
 import { prettyDate } from '../lib/daily.js'
 import { encodeResult, shareText, shareOrCopy, appUrl } from '../lib/share.js'
 import { setState } from '../store.js'
 import { navigate } from '../router.js'
-import { Bird, Squares, TierChip, AnswerBoard, Countdown, Toast } from './ui.jsx'
+import { Award, Squares, TierChip, AnswerBoard, Countdown, Toast } from './ui.jsx'
 import { FriendsBoard } from './pages.jsx'
 
 export default function Results({ state, kind, day, record, today }) {
@@ -22,8 +22,8 @@ export default function Results({ state, kind, day, record, today }) {
     )
   }
   const { answers, score } = record
-  const bird = birdFor(score)
-  const nb = nextBird(score)
+  const award = awardFor(score)
+  const nb = nextAward(score)
   const found = answers.filter((a) => a.tier > 0).length
   const tiers = answers.map((a) => a.tier)
 
@@ -46,8 +46,8 @@ export default function Results({ state, kind, day, record, today }) {
           {kind === 'practice' ? 'Practice round' : `Dicta #${day}`}{kind === 'archive' && ' · archive replay'}
           {kind !== 'practice' && <> · {prettyDate(day)}</>}
         </p>
-        <div className="hero-bird"><Bird score={score} big /></div>
-        <p className="bird-blurb">{bird.blurb}</p>
+        <div className="hero-award"><Award score={score} big /></div>
+        <p className="award-blurb">{award.blurb}</p>
         <div className="hero-score"><b>{score}</b> quills · {found}/{answers.length} accepted</div>
         <Squares tiers={tiers} size="lg" />
         {nb && <p className="fine">{nb.min - score} more quills would have made it {/^[aeiou]/i.test(nb.name) ? 'an' : 'a'} {nb.name} {nb.emoji}</p>}
