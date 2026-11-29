@@ -1,0 +1,22 @@
+{
+  "name": "dicta",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dicta — the daily law game. Seven prompts a day, the same for everyone. Rarer correct answers score more.",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run validate && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "validate": "node scripts/validate-content.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

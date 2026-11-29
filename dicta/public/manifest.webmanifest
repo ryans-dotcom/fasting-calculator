@@ -1,0 +1,11 @@
+{
+  "name": "Dicta — The Daily Law Game",
+  "short_name": "Dicta",
+  "description": "Seven law prompts a day. Rarer correct answers score more.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#7a1f2b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
