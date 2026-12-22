@@ -168,3 +168,9 @@ notification to your phone's lock/home screen at 9:30pm the night before.
 Once step 3 is configured, everything runs independently of any local
 machine, browser tab, or Claude session — the cron service calls GitHub
 directly on schedule.
+
+---
+
+## 🎳 Dustbowl Dillo
+
+A standalone browser bowling game lives in `public/dustbowl-dillo/index.html`. It has no build step; Vite copies it as is, so a deployed site serves it at `/dustbowl-dillo/index.html`.
