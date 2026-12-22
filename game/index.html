@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Grand Slam Justice</title>
-<meta name="claude:search" content="A side-view street brawler game. The player rides a motorcycle as rogue cop Rex Dinger, hops off at crimes in progress, dodges attacks and bats crooks over the skyline for home run distances, medals and upgrades. Cartoon city at sunset. Works with keyboard or touch. Beat 'em up, arcade, baseball bat, motorcycle cop game.">
+<meta name="claude:search" content="A side-view street brawler game. The player rides a motorcycle as rogue cop Rex Dinger, hops off at crimes in progress, dodges attacks and bats crooks over the skyline for home run distances, medals and upgrades. Realistically lit 3D city at sunset with wet, reflective streets. Works with keyboard or touch. Beat 'em up, arcade, baseball bat, motorcycle cop game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Bungee&display=swap">
 <style>
@@ -10,7 +10,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--night);color:var(--ink);font:500 17px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none;touch-action:none}
 #stage{position:relative;flex:none;overflow:hidden}
-canvas{display:block;width:100%;height:100%}
+canvas{display:block;width:100%;height:100%}#g{position:absolute;inset:0}#c{position:relative}#g[hidden]{display:none}
 h1,h2,button,b{font-family:Bungee,Impact,sans-serif;font-weight:400}
 h1{font-size:clamp(32px,6.5vmin,52px);line-height:1.02;margin:0;text-shadow:0 4px 0 #10292e}
 h2{font-size:clamp(26px,5vmin,40px);line-height:1.05;margin:0}
@@ -46,10 +46,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #acts button{border-radius:50%;padding:0;touch-action:none;pointer-events:auto}
 #bSwing{width:104px;height:104px;font-size:19px}#bDodge{width:76px;height:76px;font-size:14px;background:#fff3dc;color:#10292e;box-shadow:0 4px 0 #b39d75}
 </style></head><body>
-<div id="stage"><canvas id="c" aria-label="Game view"></canvas>
+<div id="stage"><canvas id="g" aria-hidden="true" hidden></canvas><canvas id="c" aria-label="Game view"></canvas>
 <div id="top"><button id="bMute" aria-label="Toggle sound">Sound on</button><button id="bPause">Pause</button></div>
 <div id="ui"></div></div>
 <div id="pad"><div id="stick"><div id="nub"></div></div><div id="acts"><button id="bDodge">Dodge</button><button id="bSwing">Swing</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="render3d.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),c=cv.getContext('2d'),ui=$('ui');
@@ -143,7 +145,8 @@ function strike(e,dmg,power,perfect,dir){
 function yeet(e,power,perfect,dir){
   e.gone=true;G.combo=G.comboT>0?G.combo+1:1;G.comboT=3.4;
   const ft=Math.round(270+power*120+(perfect?70:0)+(P.dmg-1)*22+Math.min(8,G.combo)*9+rnd(0,45)),big=power>=1||e.kind==='boss';
-  F.push({kind:e.kind,k:e.k,sx:e.x-cam,sy:e.y,x:e.x-cam,y:e.y,t:0,s:1,ft,dir,h:rnd(70,120),tx:clamp(e.x-cam+dir*rnd(160,420),W*.08,W*.92),ty:rnd(92,150)});
+  gfx?.aim({W,camX:cam});const at=gfx?gfx.scr(e.x,e.y,0):{x:e.x-cam,y:e.y};
+  F.push({kind:e.kind,k:e.k,sx:at.x,sy:at.y,x:e.x-cam,y:e.y,t:0,s:1,ft,dir,h:rnd(70,120),tx:clamp(e.x-cam+dir*rnd(160,420),W*.08,W*.92),ty:gfx?rnd(36,70):rnd(92,150)});
   const pts=Math.round((e.k.pts+ft)*(1+(G.combo-1)*.25));G.score+=pts;G.yeets++;G.total++;G.far=Math.max(G.far,ft);save.far=Math.max(save.far,ft);
   G.call={s:ft>=500?'Moonshot!':ft>=330?'Home run!':'Outta here!',ft,pts,t:0,p:perfect};
   G.stop=calm?0:(big?.13:.08);G.slow=calm?0:.35;G.shake=big?14:8;G.flash=calm?0:.12;snd.crack(true);
@@ -221,7 +224,26 @@ function foes(dt,L,R){
     if(G.mode==='brawl'&&e.cd<=0&&busy<cap&&Math.abs(dy)<(ranged?26:24)&&(ranged?ad<460&&ad>90&&e.x>cam&&e.x<cam+W:ad<k.reach*(k.heavy?1.9:1.05))){e.st='wind';e.act=ranged?'throw':'melee';e.t=k.wind*Math.max(.7,1-G.n*.03);busy++}
     if(b&&e.hp<e.max/2&&!e.called){e.called=1;foe('snatch',L-30,440);foe('thrower',R+30,460);text(e.x,e.y-200,'Boys! Get in here!','#fff',22,1.6)}}}
 
-/* ---------- drawing ---------- */
+/* ---------- 3D view ---------- */
+let gfx=null,g3=$('g'),lastDt=1/60,idle=0;
+function gfxOn(){const want=save.gfx||'auto';if(want==='classic'||!window.THREE||!window.makeRenderer3D){gfxOff();return}
+  if(!gfx){try{gfx=makeRenderer3D(g3,{mobile:matchMedia('(pointer: coarse)').matches})}catch(e){gfx=null;console.warn('3D view unavailable, using classic graphics.',e);save.gfx='classic';return}}
+  g3.hidden=false;gfx.quality(want);size()}
+function gfxOff(){g3.hidden=true;if(gfx){gfx=null;const n=g3.cloneNode();g3.replaceWith(n);g3=n;listen()}}
+function listen(){g3.addEventListener('webglcontextlost',e=>{e.preventDefault();save.gfx='classic';gfxOff()})}listen();
+function render3(){
+  idle=paused&&G.mode!=='menu'?idle+1:0;const riding=G.mode==='ride'||G.mode==='spot'||G.mode==='menu',q=!calm&&G.shake>0&&!paused?G.shake:0;
+  if(idle<24)gfx.frame({mode:G.mode,t:G.t,time:G.time,W,camX:cam,P,E,F,S,O,D,riding,bikeX:G.bikeX,bikeY:G.bikeY,sceneX:G.sceneX,prop:G.mode!=='menu'&&G.sceneX-cam<W+500?G.def[2]:'',move:paused?{x:0,y:0}:move(),calm,dt:lastDt,flash:G.flash*1.1,shx:rnd(-1,1)*q*.45,shy:rnd(-1,1)*q*.35});
+  c.setTransform(K,0,0,K,0,0);c.clearRect(0,0,W,H);
+  if(G.mode!=='menu'&&G.sceneX-cam<W+300){const b=gfx.scr(G.sceneX+110,372,112);if(G.mode==='clear')word('Thank you, officer!',clamp(b.x,120,W-120),b.y-8,18,'#fff3dc');else if(G.mode==='spot')word('Help!',b.x,b.y-4,26,'#fff3dc')}
+  for(const e of E){if(e.kind==='boss')continue;const p=gfx.scr(e.x,e.y,112*e.k.s);if(e.st==='wind')warn({x:p.x,y:p.y+134*e.k.s-10,k:e.k});else if(e.hp<e.max){rr(p.x-24,p.y-2,48,9,3,INK);rr(p.x-22,p.y,44*e.hp/e.max,5,2,'#ff6a3d')}}
+  if(P.ch>.08&&G.mode!=='down'){const p=gfx.scr(P.x,P.y,(G.mode==='ride'?138:118)+P.z),w=60,x=p.x-w/2,y=p.y-10;rr(x-3,y-3,w+6,14,5,INK);rr(x,y,w*Math.min(1,P.ch/.6),8,3,P.ch>=.6?(P.ch<.86?'#ffd166':'#ff6a3d'):'#fff3dc');if(P.ch>=.6&&P.ch<.86)word('Now!',p.x,y-9,17,'#ffd166')}
+  for(const f of F)if(f.t>=1)twinkle(f);
+  for(const t of T){c.globalAlpha=1-Math.pow(t.t/t.life,3);word(t.s,clamp(t.x-cam,90,W-90),t.y,t.size,t.col)}c.globalAlpha=1;
+  if(G.mode!=='menu')hud()}
+function twinkle(f){const q=1-Math.abs((f.t-1)/.5*2-1);c.save();c.translate(f.x,f.y);c.fillStyle='#fff';c.beginPath();for(let i=0;i<8;i++){const a=i*PI/4,r=(i%2?4:34)*q;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.fill();c.restore();if(W>560)word(f.ft+' ft',clamp(f.x,50,W-50),f.y+34,17,'#fff3dc')}
+
+/* ---------- classic 2D drawing, the fallback ---------- */
 function rr(x,y,w,h,r,fill,line=0){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(line){c.strokeStyle=INK;c.lineWidth=line;c.stroke()}}
 function ci(x,y,r,fill,line=0){c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=fill;c.fill();if(line){c.strokeStyle=INK;c.lineWidth=line;c.stroke()}}
 function po(pts,fill,line=0){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(line){c.lineWidth=line;c.strokeStyle=INK;c.stroke()}}
@@ -333,7 +355,7 @@ function thing(o){c.save();c.translate(o.x,o.y);
   if(o.k==='donut'){shadow(0,0,14);c.translate(0,-34);ci(0,0,18,'#d9954f',3);ci(0,-1,15,'#ff9fb0');ci(0,0,6,'#35474c',2.5);for(let i=0;i<6;i++){c.fillStyle=i%2?'#fff':'#ffd166';c.fillRect(Math.cos(i)*11-2,Math.sin(i)*11-1,5,2.5)}}
   if(o.k==='car'){shadow(0,0,84);const q=hash(Math.round(o.y))>.5?'#e0a92f':'#2f7f86';c.beginPath();c.moveTo(-44,-42);c.quadraticCurveTo(-34,-72,-8,-72);c.lineTo(20,-72);c.quadraticCurveTo(44,-70,52,-42);c.closePath();c.fillStyle=q;c.fill();c.strokeStyle=INK;c.lineWidth=3;c.stroke();po([[-34,-43],[-24,-64],[0,-64],[0,-43]],'#bfe3e0',2);po([[7,-43],[7,-64],[22,-64],[40,-43]],'#bfe3e0',2);rr(-82,-44,164,32,10,q,3);c.fillStyle='#0002';c.fillRect(-80,-24,160,10);wheel(-50,-13,15,-G.time*10);wheel(50,-13,15,-G.time*10);rr(-83,-37,9,10,3,'#ffe9a8',2)}
   c.restore()}
-function render(){
+function render(){if(gfx)return render3();
   c.setTransform(K,0,0,K,0,0);if(G.shake>0&&!calm)c.translate(rnd(-1,1)*G.shake*.5,rnd(-1,1)*G.shake*.4);
   city();const scene=G.mode!=='menu'&&G.sceneX-cam<W+300;if(scene)prop(G.def[2]);
   c.save();c.translate(-cam,0);
@@ -345,7 +367,7 @@ function render(){
   for(const d of D){c.globalAlpha=1-d.t/d.l;ci(d.x,d.y,d.r,d.c)}c.globalAlpha=1;
   c.restore();
   for(const f of F){if(f.t<1){c.save();c.translate(f.x,f.y);c.scale(f.s*f.dir*f.k.s,f.s*f.k.s);c.translate(0,-50);c.rotate(-f.t*16);c.translate(0,50);crook({k:f.k,kind:f.kind},true);c.restore()}
-    else{const q=1-Math.abs((f.t-1)/.5*2-1);c.save();c.translate(f.x,f.y);c.fillStyle='#fff';c.beginPath();for(let i=0;i<8;i++){const a=i*PI/4,r=(i%2?4:34)*q;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.fill();c.restore();if(W>560)word(f.ft+' ft',clamp(f.x,50,W-50),f.y+34,17,'#fff3dc')}}
+    else twinkle(f)}
   for(const t of T){c.globalAlpha=1-Math.pow(t.t/t.life,3);word(t.s,clamp(t.x-cam,90,W-90),t.y,t.size,t.col)}c.globalAlpha=1;
   if(G.flash>0){c.fillStyle=`rgba(255,243,220,${G.flash*3})`;c.fillRect(-20,-20,W+40,H+40)}
   if(G.mode!=='menu')hud()}
@@ -353,7 +375,7 @@ function heart(x,y,on){c.beginPath();c.moveTo(x,y+9);c.bezierCurveTo(x-17,y-3,x-
 function hud(){
   for(let i=0;i<P.max;i++)heart(26+i*27,28,i<P.hp);word(G.score.toLocaleString(),14,64,24,'#fff3dc','left');word('Block '+(G.n+1),14,88,16,'#ffd166','left',4);
   if(G.combo>1){word('x'+G.combo+' chain',14,114,20,'#ff9a6b','left')}
-  const b=E.find(e=>e.kind==='boss');if(b){const w=Math.min(420,W-60),x=(W-w)/2;rr(x-4,H-26,w+8,18,5,INK);rr(x,H-22,w*Math.max(0,b.hp)/b.max,10,3,'#ff4f3d');word('Big Vault',W/2,H-31,16,'#fff3dc');if(b.st==='wind')c.save(),c.translate(-cam,0),warn(b),c.restore()}
+  const b=E.find(e=>e.kind==='boss');if(b){const w=Math.min(420,W-60),x=(W-w)/2;rr(x-4,H-26,w+8,18,5,INK);rr(x,H-22,w*Math.max(0,b.hp)/b.max,10,3,'#ff4f3d');word('Big Vault',W/2,H-31,16,'#fff3dc');if(b.st==='wind'){if(gfx){const p=gfx.scr(b.x,b.y,112*b.k.s);warn({x:p.x,y:p.y+134*b.k.s-10,k:b.k})}else{c.save();c.translate(-cam,0);warn(b);c.restore()}}}
   if(G.mode==='ride'){const w=Math.min(220,W*.36),x=(W-w)/2,v=clamp(1-(G.sceneX-250-P.x)/(3250+Math.min(1500,G.n*250)),0,1);rr(x,H-20,w,8,4,INK);rr(x,H-20,Math.max(8,w*v),8,4,'#ffd166');if(G.t<5&&G.n===0){word('Ride to the crime',W/2,150,W<560?22:30,'#fff3dc');word('Steer up and down. Swing at crooks you pass.',W/2,178,W<560?14:18,'#ffd166','center',4)}}
   if(G.mode==='spot'){const q=Math.min(1,G.t*5),big=W<560?19:32;c.fillStyle='#c4402a';c.fillRect(0,130,W*q,74);word(G.def[0],W/2,164,big,'#fff3dc','center',0);word(G.def[1],W/2,190,17,'#ffd9b0','center',0);if(G.t>.5&&(calm||Math.floor(G.t*3)%3))word(touch?'Tap Swing to hop off':'Press Space to hop off',W/2,H-12,W<560?18:24,'#ffd166')}
   if(G.mode==='brawl'&&G.n===0&&G.t<7&&!G.call){word(touch?'Hold Swing, let go at the flash':'Hold Space, let go at the flash',W/2,150,W<560?17:24,'#fff3dc');word(touch?'Tap Dodge when you see the red !':'Shift dodges when you see the red !',W/2,176,W<560?14:18,'#ffd166','center',4)}
@@ -364,18 +386,19 @@ function hud(){
 /* ---------- screens ---------- */
 function show(html,cls){paused=true;keys={};P.ch=-1;stick={x:0,y:0};document.body.classList.add('paused');$('bPause').hidden=true;ui.className=cls;ui.innerHTML=html;ui.hidden=false;ui.scrollTop=0;const b=ui.querySelector('button');if(b)b.focus({preventScroll:true})}
 function hide(){ui.hidden=true;ui.innerHTML='';paused=false;view='';$('bPause').hidden=false;document.body.classList.remove('paused');document.activeElement?.blur()}
+const GFX={auto:'Auto',high:'High',low:'Low',classic:'Classic'},gfxBtn=()=>window.THREE?`<button class="quiet" data-a="gfx">Graphics: ${GFX[save.gfx||'auto']}</button>`:'';
 const medalList=only=>'<div class="medals">'+Object.entries(MEDALS).filter(([k])=>!only||only.includes(k)).map(([k,m])=>`<div class="${save.medals[k]?'on':''}"><i></i><span><strong>${m[0]}</strong>${m[1]}</span></div>`).join('')+'</div>';
 function showMenu(){fresh();G.mode='menu';O=[];E=[];view='menu';
-  show(`<h1>Grand Slam Justice</h1><p>Officer Rex Dinger got kicked out of the minors, then off the force. He kept the bike and the bat.</p><div class="row"><button data-a="new">Start patrol</button><button class="quiet" data-a="medals">Medals ${Object.keys(save.medals).length}/8</button></div>${save.best?`<p>Best score ${save.best.toLocaleString()}. Longest yeet ${save.far} ft.</p>`:''}<p>${touch?'Stick to move. Hold Swing to charge. Dodge to roll.':'Arrows or WASD to move. Hold Space to charge a swing. Shift to dodge.'}</p>`,'menu')}
+  show(`<h1>Grand Slam Justice</h1><p>Officer Rex Dinger got kicked out of the minors, then off the force. He kept the bike and the bat.</p><div class="row"><button data-a="new">Start patrol</button><button class="quiet" data-a="medals">Medals ${Object.keys(save.medals).length}/8</button>${gfxBtn()}</div>${save.best?`<p>Best score ${save.best.toLocaleString()}. Longest yeet ${save.far} ft.</p>`:''}<p>${touch?'Stick to move. Hold Swing to charge. Dodge to roll.':'Arrows or WASD to move. Hold Space to charge a swing. Shift to dodge.'}</p>`,'menu')}
 function showMedals(){view='medals';show(`<h2>Medal case</h2>${medalList()}<button data-a="menu">Back</button>`,'dim')}
 function showClear(){if(view==='clear')return;view='clear';const p=Object.keys(PERKS).filter(k=>k!=='dog'||P.hp<P.max).sort(()=>Math.random()-.5).slice(0,3);const boss=G.def[2]==='bank';
   show(`<h2>${boss?'Big Vault is out of the park':'Block cleared'}</h2><p>${G.yeets} yeeted. Longest ${G.far} ft. Score ${G.score.toLocaleString()}.${boss?' The city is yours, but the night shift goes on.':''}</p>${G.newMedals.length?medalList(G.newMedals):''}<p>Pick a reward for the next block:</p><div class="row">${p.map(k=>`<button class="pick" data-k="${k}">${PERKS[k][0]}<span>${PERKS[k][1]}</span></button>`).join('')}</div>`,'dim');keep()}
 function showDown(){if(view==='down')return;view='down';save.best=Math.max(save.best,G.score);store();show(`<h2>Struck out</h2><p>The crooks got away on block ${G.n+1}. Score ${G.score.toLocaleString()}, ${G.total} yeeted this patrol.</p>${G.newMedals.length?medalList(G.newMedals):''}<div class="row"><button data-a="retry">Retry block</button><button class="quiet" data-a="menu">Main menu</button></div><p>Retrying keeps your upgrades but halves your score.</p>`,'dim')}
-function pause(){if(paused||G.mode==='menu')return;view='pause';show(`<h2>Paused</h2><p>${touch?'Hold Swing until the bar turns gold, then let go. Dodge rolls through attacks.':'Hold Space until the bar turns gold, then let go. Shift rolls through attacks. M mutes.'} You can bat thrown bottles back.</p><div class="row"><button data-a="resume">Resume</button><button class="quiet" data-a="menu">Quit patrol</button></div>`,'dim')}
+function pause(){if(paused||G.mode==='menu')return;view='pause';show(`<h2>Paused</h2><p>${touch?'Hold Swing until the bar turns gold, then let go. Dodge rolls through attacks.':'Hold Space until the bar turns gold, then let go. Shift rolls through attacks. M mutes.'} You can bat thrown bottles back.</p><div class="row"><button data-a="resume">Resume</button><button class="quiet" data-a="menu">Quit patrol</button>${gfxBtn()}</div>`,'dim')}
 const carry=()=>({score:G.score,total:G.total,P:{hp:P.hp,max:P.max,dmg:P.dmg,sp:P.sp,cs:P.cs,reach:P.reach}});
 let kept=null;function keep(){kept={n:G.n,...carry()}}
 ui.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;audio();const a=b.dataset.a,k=b.dataset.k;
-  if(a==='new'){fresh();hide();keep()}if(a==='medals')showMedals();if(a==='menu'){kept=null;showMenu()}if(a==='resume')hide();
+  if(a==='new'){fresh();hide();keep()}if(a==='medals')showMedals();if(a==='menu'){kept=null;showMenu()}if(a==='resume')hide();if(a==='gfx'){const k=Object.keys(GFX);save.gfx=k[(k.indexOf(save.gfx||'auto')+1)%4];store();idle=0;gfxOn();b.textContent='Graphics: '+GFX[save.gfx]}
   if(a==='retry'){const s=carry();s.P.hp=s.P.max;s.score=s.score>>1;fresh(G.n,s);hide();keep()}
   if(k){if(k==='cork')P.dmg++;if(k==='heart'){P.max=Math.min(9,P.max+1);P.hp=Math.min(P.max,P.hp+2)}if(k==='boots')P.sp*=1.15;if(k==='wrist')P.cs*=1.25;if(k==='reach')P.reach=Math.min(1.6,P.reach+.15);if(k==='dog')P.hp=P.max;G.n++;hide();startRide();keep()}});
 
@@ -395,14 +418,14 @@ cv.onpointerdown=e=>{if(e.pointerType==='mouse')press()};addEventListener('point
 
 /* ---------- loop ---------- */
 function size(){document.body.classList.toggle('touch',touch);const vw=innerWidth,vh=innerHeight,tall=vh/vw>1.15;$('pad').classList.toggle('over',!tall);
-  const ah=touch&&tall?Math.max(vh*.5,vh-190):vh,as=clamp(vw/ah,.833,2.4),w=Math.min(vw,ah*as),h=w/as;W=H*as;const s=$('stage').style;s.width=w+'px';s.height=h+'px';const d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);K=cv.height/H;
+  const ah=touch&&tall?Math.max(vh*.5,vh-190):vh,as=clamp(vw/ah,.833,2.4),w=Math.min(vw,ah*as),h=w/as;W=H*as;const s=$('stage').style;s.width=w+'px';s.height=h+'px';const d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);K=cv.height/H;if(gfx){gfx.size(w,h,devicePixelRatio||1);idle=0}
   skyG=c.createLinearGradient(0,0,0,340);skyG.addColorStop(0,'#1d6470');skyG.addColorStop(.5,'#e98a63');skyG.addColorStop(1,'#ffc27d')}
 addEventListener('resize',size);
-let last=0;function frame(t){const dt=Math.min(.034,(t-last)/1000||0);last=t;tick(dt);requestAnimationFrame(frame)}
+let last=0;function frame(t){const dt=Math.min(.034,(t-last)/1000||0);const ms=t-last;last=t;lastDt=dt||1/60;if(gfx&&!document.hidden&&!(paused&&G.mode!=='menu')&&gfx.timing(ms)){save.gfx='classic';gfxOff()}tick(dt);requestAnimationFrame(frame)}
 function tick(dt){if(!paused||G.mode==='menu'){if(G.stop>0)G.stop-=dt;else{const s=G.slow>0?.45:1;G.slow-=dt;update(dt*s)}}music();render()}
-function start(d){size();showMenu();if(d?.kept){kept=d.kept;fresh(kept.n,kept);pauseAfter()}requestAnimationFrame(frame)}
+function start(d){size();gfxOn();showMenu();if(d?.kept){kept=d.kept;fresh(kept.n,kept);pauseAfter()}requestAnimationFrame(frame)}
 function pauseAfter(){paused=false;pause()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({kept}));if(hot?.ready)hot.ready(start);else start(hot?.data);
-if(location.hash==='#test')window.T={sim:dt=>{if(paused)return;if(G.stop>0)G.stop-=dt;else{const s=G.slow>0?.45:1;G.slow-=dt;update(dt*s)}},get g(){return{G,P,E,S,F,view,paused,W}},tick,press,release,dodge,keys:k=>{keys=k},go(n){fresh(n);hide()},skip(){P.x=G.sceneX-300;O=[]}};
+if(location.hash==='#test')window.T={get gfx(){return gfx},draw:()=>{idle=0;render()},sim:dt=>{if(paused)return;if(G.stop>0)G.stop-=dt;else{const s=G.slow>0?.45:1;G.slow-=dt;update(dt*s)}},get g(){return{G,P,E,S,F,view,paused,W}},tick,press,release,dodge,keys:k=>{keys=k},go(n){fresh(n);hide()},skip(){P.x=G.sceneX-300;O=[]}};
 }
 </script></body></html>
