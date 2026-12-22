@@ -1,5 +1,16 @@
 // Foldfall: level and physics. No drawing in here, so tools/check.js can run it in Node.
 (function (root) {
+  const VERSION = 'c22a1d8f'; // tools/check.js keeps this honest: replays only match the same rules
+  // Browsers disagree in the last digit of Math.sin, cos and hypot. The server replays every
+  // run, so these use only + - * / and sqrt, which are identical everywhere.
+  const PI2 = Math.PI / 2;
+  function sin(x) {
+    const k = Math.floor(x / PI2 + 0.5), r = x - k * PI2, q = r * r, m = ((k % 4) + 4) % 4;
+    const v = m % 2 ? 1 - q / 2 * (1 - q / 12 * (1 - q / 30 * (1 - q / 56 * (1 - q / 90 * (1 - q / 132)))))
+      : r * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72 * (1 - q / 110)))));
+    return m > 1 ? -v : v;
+  }
+  const cos = x => sin(x + PI2), hypot = (a, b) => Math.sqrt(a * a + b * b);
   const C = {
     dt: 1 / 120, g: 26, jump: 9.4, walk: 4.2, run: 7, groundAcc: 42, airAcc: 12,
     half: 0.3, foot: 0.2, tall: 1.2, coyote: 0.09, buffer: 0.12,
@@ -144,7 +155,7 @@
   }
   const RIGHT = [[1, 0], [0, -1], [-1, 0], [0, 1]], FWD = [[0, -1], [-1, 0], [0, 1], [1, 0]];
   const axis = S => (S.yaw % 2 ? 'z' : 'x');
-  const at = (p, ax, t) => p[ax] + (p.axis === ax ? p.amp * Math.sin(t * 2 * Math.PI / p.period) : 0);
+  const at = (p, ax, t) => p[ax] + (p.axis === ax ? p.amp * sin(t * 2 * Math.PI / p.period) : 0);
   const size = (p, ax) => (ax === 'x' ? p.w : p.d);
   function crumbleAge(S, p) { const c = S.crumbled[p.id]; return c === undefined ? -1 : S.t - c; }
   function solid(S, p) {
@@ -205,7 +216,7 @@
       else { w.phase = 'calm'; w.left = 2 + rnd(S, 'wseed') * 2.2; }
     }
     w.s += ((w.phase === 'gust' ? 1 : 0) - w.s) * C.dt * 5;
-    w.x = Math.cos(w.ang) * w.s * max; w.z = Math.sin(w.ang) * w.s * max;
+    w.x = cos(w.ang) * w.s * max; w.z = sin(w.ang) * w.s * max;
   }
   function birds(S) {
     if (!S.flat || S.y < S.birdsFrom || S.won) { S.birds = []; S.poops = []; return; }
@@ -252,13 +263,13 @@
 
     const R = RIGHT[S.yaw], F = FWD[S.yaw];
     let r = can ? inp.r : 0, f = can && !S.flat ? inp.f : 0;
-    const len = Math.hypot(r, f); if (len > 1) { r /= len; f /= len; }
+    const len = hypot(r, f); if (len > 1) { r /= len; f /= len; }
     const run = inp.run && S.hp === 3, sp = run ? C.run : S.hp === 1 ? C.walk * 0.8 : C.walk;
     let tx = (R[0] * r + F[0] * f) * sp, tz = (R[1] * r + F[1] * f) * sp;
     const air = S.ground === null, moving = len > 0.05;
     if (!air && run && moving) { tx += S.wind.x * 0.3; tz += S.wind.z * 0.3; }
     const acc = (air ? (moving ? C.airAcc : 2.5) : S.down > 0 ? 9 : C.groundAcc) * C.dt;
-    const dx = tx - S.vx, dz = tz - S.vz, m = Math.hypot(dx, dz);
+    const dx = tx - S.vx, dz = tz - S.vz, m = hypot(dx, dz);
     if (m > acc) { S.vx += dx / m * acc; S.vz += dz / m * acc; } else { S.vx = tx; S.vz = tz; }
     if (air) { S.vx += S.wind.x * C.dt; S.vz += S.wind.z * C.dt; }
     if (S.flat) S[axis(S) === 'x' ? 'vz' : 'vx'] = 0;
@@ -304,7 +315,7 @@
      the flat player's page, so the rope ignores depth. */
   function ropeGap(A, B) {
     const F = A.flat ? A : B, a = axis(F);
-    return A.flat === B.flat ? Infinity : Math.hypot(A[a] - B[a], A.y - B.y);
+    return A.flat === B.flat ? Infinity : hypot(A[a] - B[a], A.y - B.y);
   }
   function stepPair(A, B, ia, ib) {
     const both = [[A, ia, B], [B, ib, A]];
@@ -336,6 +347,55 @@
     const top = S => S.ground !== null && L.P[S.ground].summit;
     if (!A.won && top(A) && top(B)) { A.won = B.won = true; A.ev.push({ k: 'win' }); }
   }
-  const api = { use, solo, pair, stepPair, ropeGap, C, L, create, step, flip, turn, at, size, solid, over, axis, crumbleAge, windPower, RIGHT, FWD };
+  /* ---------- Runs, tapes and replays ----------
+     A run is a seed plus a tape: how many ticks passed, then what changed. replay() gives
+     the same climb on any machine, so a score is worked out from the tape, never claimed. */
+  const MODES = ['climb', 'birds', 'practice', 'duo', 'duop'], isDuo = m => m === 'duo' || m === 'duop';
+  function begin(mode, seed) {
+    const n = isDuo(mode) ? 2 : 1; use(n > 1);
+    return prepare(mode, Array.from({ length: n }, (_, i) => create({ seed: seed + i | 0, wseed: seed | 0, coop: n > 1, x: n > 1 ? i * 2 - 1 : 0 })));
+  }
+  function prepare(mode, all) { // also used when a saved run is picked up again
+    for (const S of all) Object.assign(S, { ev: [], birds: [], poops: [], pull: null, rope: false, held: false, ropeHeld: false, crumbled: all[0].crumbled, t: all[0].t, birdRate: mode === 'birds' ? 1.8 : 1, birdsFrom: mode === 'birds' ? 4 : C.birdsFrom });
+    return all;
+  }
+  const act = (S, op) => S.down <= 0 && !S.pull && !S.rope && (op === 'flip' ? flip(S) : turn(S, op === 'left' ? -1 : 1));
+  const tick = (all, inp) => { if (all.length > 1) stepPair(all[0], all[1], inp[0], inp[1]); else step(all[0], inp[0]); };
+  // Sticks are rounded to eighths: small tapes, and the tape is exactly what was played
+  const eighth = v => Math.round(Math.max(-1, Math.min(1, v)) * 8) / 8 + 0;
+  const inputCode = i => (eighth(i.r) * 8 + 8) | (eighth(i.f) * 8 + 8) << 5 | (i.run ? 1 : 0) << 10 | (i.jump ? 1 : 0) << 11 | (i.rope ? 1 : 0) << 12;
+  const inputFrom = c => ({ r: ((c & 31) - 8) / 8, f: ((c >> 5 & 31) - 8) / 8, run: !!(c >> 10 & 1), jump: !!(c >> 11 & 1), rope: !!(c >> 12 & 1) });
+  const IDLE = 264, END = 8, RESUME = 9, OPS = ['flip', 'left', 'right'];
+  function Tape(bytes) { this.b = bytes || []; this.n = 0; this.last = [IDLE, IDLE]; if (bytes) this.put(RESUME); }
+  Tape.prototype = {
+    put(code, extra) { let n = this.n; while (n > 127) { this.b.push(n & 127 | 128); n = Math.floor(n / 128); } this.b.push(n, code); if (extra !== undefined) this.b.push(extra & 255, extra >> 8); this.n = 0; },
+    inputs(all) { all.forEach((i, k) => { const c = inputCode(i); if (c !== this.last[k]) { this.last[k] = c; this.put(k, c); } }); },
+    act(k, op) { this.put(2 + k * 3 + OPS.indexOf(op)); },
+    bytes() { const t = Object.create(Tape.prototype); t.b = this.b.slice(); t.n = this.n; t.put(END); return t.b; },
+  };
+  // Returns { ticks, top (cm), time (ms, 0 if the summit was not reached) }, or null for a broken tape
+  function replay(mode, seed, b, maxTicks) {
+    const n = isDuo(mode) ? 2 : 1, ev = []; let total = 0;
+    for (let i = 0; i < b.length;) {
+      let t = 0, m = 1, c; do { c = b[i++]; if (c === undefined || m > 2097152) return null; t += (c & 127) * m; m *= 128; } while (c & 128);
+      const code = b[i++]; let x = 0; if (code === undefined || code > 9 || (code === 1 && n < 2) || (code > 4 && code < 8 && n < 2)) return null;
+      if (code < 2) { if (i + 1 >= b.length) return null; x = b[i] | b[i + 1] << 8; i += 2; if ((x & 31) > 16 || (x >> 5 & 31) > 16 || x > 8191) return null; }
+      if ((total += t) > maxTicks) return null; ev.push(t, code, x);
+    }
+    let all = begin(mode, seed), inp = [inputFrom(IDLE), inputFrom(IDLE)], ticks = 0, time = 0; const top = [0, 0];
+    for (let e = 0; e < ev.length; e += 3) {
+      for (let k = ev[e]; k > 0 && !time; k--) {
+        tick(all, inp); ticks++;
+        for (let j = 0; j < n; j++) { const S = all[j]; S.ev.length = 0; if (S.ground !== null && S.y > top[j]) top[j] = S.y; }
+        if (all[0].won) time = Math.max(1, Math.round(ticks * 1000 / 120));
+      }
+      if (time) break;
+      const code = ev[e + 1];
+      if (code < 2) inp[code] = inputFrom(ev[e + 2]); else if (code < 8) act(all[code < 5 ? 0 : 1], OPS[(code - 2) % 3]);
+      else if (code === RESUME) { all = prepare(mode, all); inp = [inputFrom(IDLE), inputFrom(IDLE)]; }
+    }
+    return { ticks, top: Math.floor(Math.min(top[0], n > 1 ? top[1] : top[0]) * 100 + 1e-6), time, end: all.map(S => [S.x, S.y, S.z]) };
+  }
+  const api = { VERSION, MODES, isDuo, begin, prepare, act, tick, inputCode, inputFrom, Tape, replay, sin, cos, use, solo, pair, stepPair, ropeGap, C, L, create, step, flip, turn, at, size, solid, over, axis, crumbleAge, windPower, RIGHT, FWD };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);

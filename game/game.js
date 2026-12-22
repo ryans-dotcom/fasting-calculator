@@ -3,6 +3,7 @@
 const $ = id => document.getElementById(id), { C } = Sim, T = window.THREE;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t);
+const fill = (e, ...kids) => { e.textContent = ''; e.append(...kids); }; // replaceChildren is missing on older phones
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('foldfall.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('foldfall.' + k, JSON.stringify(v)); } catch {} } };
 
 /* ---------- Run state ----------
@@ -17,8 +18,9 @@ else start();
 
 function start() {
 /* ---------- Scene ---------- */
+let quality = 1; const lib = !!window.foldfallUp;
 let R; try { R = new T.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true }); } catch { $('load').textContent = 'This browser has 3D graphics turned off. Try Chrome, Safari or Firefox.'; return; }
-R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const sharp = () => R.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * quality); sharp();
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, 1, 0.1, 400);
 const amb = new T.AmbientLight(0xffffff, 0.55), sun = new T.DirectionalLight(0xfff0d0, 0.75);
@@ -157,7 +159,7 @@ function events(P) {
     if (e.k === 'land') {
       thud(0.12, 500 + Math.min(900, e.fall * 60), Math.min(0.5, 0.12 + e.fall * 0.03));
       const p = L.P[e.id];
-      if (e.fall > 3) { run.falls++; run.lost += e.fall; run.worst = Math.max(run.worst, e.fall); if (e.fall > 4) postRun(); P.shake = Math.min(0.6, e.fall * 0.04); taunt(P, e.fall); burst(S.x, S.y, S.z, 10, M.cap, 5); }
+      if (e.fall > 3) { run.falls++; run.lost += e.fall; run.worst = Math.max(run.worst, e.fall); if (e.fall > 4) postRun(false, true); P.shake = Math.min(0.6, e.fall * 0.04); taunt(P, e.fall); burst(S.x, S.y, S.z, 10, M.cap, 5); }
       if (p.main && e.id > run.cp) run.cp = e.id;
       if (p.type === 'crumble') { burst(S.x, S.y, S.z, 6, M.crumble, 3); thud(0.5, 300, 0.25); }
       const zi = L.zones.findIndex(z => z.id === e.id);
@@ -218,7 +220,7 @@ function makePlayer(i, S, run) {
 }
 function setPlayers(list) { // [{S, run}]
   players.forEach(P => { P.el.sky.remove(); P.el.hud.remove(); }); heroes.forEach(h => h.hide());
-  const two = list.length > 1; if (Sim.L !== (two ? Sim.pair : Sim.solo)) { L = Sim.use(two); build(); }
+  const two = list.length > 1; const need = two ? Sim.pair : Sim.solo; Sim.use(two); if (L !== need) { L = need; build(); }
   splats.forEach(s => { s.visible = false; s.life = 0; });
   players = list.map((o, i) => makePlayer(i, o.S, o.run)); document.documentElement.classList.toggle('duo', two); layout();
 }
@@ -239,7 +241,8 @@ const KEYS = {
 };
 const keys = {}, live = () => playing && !paused && !won;
 const free = P => live() && freeze <= 0 && P.S.down <= 0 && !P.S.pull && !P.S.rope;
-const doFlip = P => free(P) && Sim.flip(P.S), doTurn = (P, d) => free(P) && Sim.turn(P.S, d);
+let tape = null; // every input of a ranked run, so the score server can replay it
+const doAct = (P, op) => { if (!free(P)) return; if (tape) tape.act(P.i, op); Sim.act(P.S, op); }, doFlip = P => doAct(P, 'flip'), doTurn = (P, d) => doAct(P, d < 0 ? 'left' : 'right');
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -283,16 +286,19 @@ const time = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2
 const NAMES = { climb: 'The climb', birds: 'Bird season', practice: 'Practice', duo: 'Two players', duop: 'Two players, practice' };
 const isDuo = m => m.startsWith('duo'), easy = () => mode === 'practice' || mode === 'duop';
 function setMute(m) { muted = m; store.set('mute', m); $('mute').textContent = m ? 'Sound off' : 'Sound on'; if (gustGain) gustGain.gain.value = 0; }
-const pack = () => ({ mode, all: players.map(P => ({ S: Object.assign({}, P.S, { ev: [], birds: [], poops: [], pull: null, rope: false }), run: P.run })) });
+const pack = () => ({ mode, all: players.map(P => ({ S: Object.assign({}, P.S, { ev: [], birds: [], poops: [], pull: null, rope: false }), run: P.run })), rec: tape && ticket ? { ticket, v: Sim.VERSION, b: base64(tape.bytes()) } : null });
+let ticket = null;
+function base64(b) { let s = ''; for (let i = 0; i < b.length; i += 8190) s += btoa(String.fromCharCode.apply(null, b.slice(i, i + 8190))); return s; } // 8190 divides by 3, so the pieces join cleanly
 const valid = d => !!(d && NAMES[d.mode] && Array.isArray(d.all) && d.all.length === (isDuo(d.mode) ? 2 : 1) && d.all.every(o => o.S && o.run && Number.isFinite(o.S.x + o.S.y + o.S.z) && (o.S.ground === null || (isDuo(d.mode) ? Sim.pair : Sim.solo).P[o.S.ground])));
 function begin(m, saved) {
   audio(); mode = m; won = paused = raged = false; playing = true; freeze = 0; letGo();
-  const seed = Math.floor(Math.random() * 1e9), n = isDuo(m) ? 2 : 1;
-  setPlayers(Array.from({ length: n }, (_, i) => { const o = saved && saved.all[i]; return { S: Sim.create(o ? o.S : { seed: seed + i, wseed: seed, coop: n > 1, x: n > 1 ? i * 2 - 1 : 0 }), run: Object.assign(fresh(), o && o.run) }; }));
-  for (const { S } of players) { S.ev = []; S.crumbled = players[0].S.crumbled; S.t = players[0].S.t; S.birdRate = m === 'birds' ? 1.8 : 1; S.birdsFrom = m === 'birds' ? 4 : C.birdsFrom; }
+  const n = isDuo(m) ? 2 : 1, rec = saved && saved.rec, home = Board.home; tape = ticket = null;
+  if (saved) { if (rec && rec.v === Sim.VERSION) { try { tape = new Sim.Tape(Array.from(atob(rec.b), c => c.charCodeAt(0))); ticket = rec.ticket; } catch { tape = null; } } }
+  else if (!easy() && home.take) { ticket = home.take(); if (ticket) tape = new Sim.Tape(); }
+  const all = saved ? Sim.prepare(m, saved.all.map(o => Sim.create(o.S))) : Sim.begin(m, ticket ? +ticket.split('.')[1] : Math.floor(Math.random() * 1e9));
+  setPlayers(all.map((S, i) => ({ S, run: Object.assign(fresh(), saved && saved.all[i].run) })));
   $('menu').hidden = $('card').hidden = true; huds.hidden = $('pause').hidden = false;
   for (const P of players) { P.look.set(P.S.x, P.S.y + 1, P.S.z); if (!saved) { P.run.seen[0] = 1; say(P, n > 1 ? 'Stay close. Flatten to cross deep gaps, and hold the rope key to open a portal for your partner.' : L.zones[0].note, L.zones[0].name, 7); } }
-  if (!saved) Board.start(players[0].run, m);
   cv.focus();
 }
 function toMenu() {
@@ -303,7 +309,7 @@ function toMenu() {
 function showStats() {
   readyShare();
   const all = f => players.map(f).join(' / '), rows = [['Height', all(P => P.S.y.toFixed(1)) + ' m'], ['Highest', all(P => P.run.top.toFixed(1)) + ' m'], ['Time', time(players[0].run.t)], ['Flips', all(P => P.run.flips)], ['Falls', all(P => P.run.falls)], ['Height lost', all(P => P.run.lost.toFixed(0)) + ' m'], duo() ? ['Partners thrown', all(P => P.run.throws)] : ['Worst fall', players[0].run.worst.toFixed(1) + ' m'], ['Bird hits', all(P => P.run.hits)]];
-  $('stats').replaceChildren(...rows.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; }));
+  fill($('stats'), ...rows.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; }));
 }
 function setPause(p) {
   if (won || raged) return; paused = p; if (p) postRun(); $('card').hidden = !p; if (!p) { letGo(); cv.focus(); return; }
@@ -457,6 +463,7 @@ function brag() {
 }
 function readyShare() { const b = brag(); $('tweet').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(b.text) + '&url=' + encodeURIComponent(b.url); }
 if (window.foldfallSteam) document.querySelector('.share').hidden = true; if (window.claude) $('pic').hidden = true; // no downloads inside those
+$('shot').querySelector('button').onclick = () => { $('shot').hidden = true; };
 $('pic').onclick = () => { // the scene behind the menu, with the damage written on it
   const b = brag(), c = document.createElement('canvas'), x = c.getContext('2d'), P = players[0]; c.width = 1200; c.height = 675;
   x.fillStyle = P.S.flat ? '#f7b52c' : '#4fa9a6'; x.fillRect(0, 0, 1200, 675); players.forEach(Q => draw(Q, 0)); // same task, so the pixels are still there to copy
@@ -466,16 +473,20 @@ $('pic').onclick = () => { // the scene behind the menu, with the damage written
   c.toBlob(async blob => {
     const f = new File([blob], 'foldfall.png', { type: 'image/png' });
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: b.text + ' ' + b.url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    if (matchMedia('(pointer: coarse)').matches) { const o = $('shot'), im = o.querySelector('img'); im.src = c.toDataURL('image/jpeg', 0.9); o.hidden = false; o.querySelector('button').focus(); return; } // the browser inside X can't download, but a held image can be saved
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'foldfall.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });
 };
 
 /* ---------- Leaderboard ---------- */
-function postRun(finished) { // two players count the lower climber: you get there together
-  if (easy()) return;
-  const r0 = players[0].run; Board.post(mode + '_height', Math.min(...players.map(P => P.run.top)) * 100, r0);
-  if (finished) Board.post(mode + '_time', r0.t * 1000, r0);
+let sentAt = 0;
+function postRun(finished, quiet) { // two players count the lower climber: you get there together
+  if (easy() || !players.length) return;
+  const r0 = players[0].run, cm = Math.floor(Math.min(...players.map(P => P.run.top)) * 100 + 1e-6), ms = finished ? Math.round(r0.k * 1000 / 120) : 0;
+  Board.post(mode + '_height', cm); if (ms) Board.post(mode + '_time', ms);
+  if (tape && ticket && Board.home.submit && (!quiet || performance.now() - sentAt > 30000)) { sentAt = performance.now(); Board.home.submit(mode, cm, ms, ticket, () => base64(tape.bytes())); }
 }
+addEventListener('pagehide', () => { if (playing && !won) { if (players.every(P => P.S.ground !== null)) store.set('save', pack()); postRun(); } });
 let tab = { m: 'climb', k: 'time' }, unwatch = () => {}, boardFrom = null;
 const LAB = { climb: 'The climb', birds: 'Bird season', duo: 'Two players', time: 'Fastest to the top', height: 'Highest climb' };
 function renderBoard() {
@@ -487,7 +498,7 @@ function renderBoard() {
     const msg = d.error || (d.loading ? 'Loading scores' : d.rows.length ? '' : tab.k === 'time' ? 'Nobody has reached the top yet.' : 'No climbs yet.');
     if (d.rank && !(d.rows || []).some(x => x.me)) $('bnote').textContent = `You are number ${d.rank.rank.toLocaleString()} of ${d.rank.of.toLocaleString()}.`;
     $('bmsg').textContent = msg; $('bmsg').hidden = !msg;
-    $('rows').replaceChildren(...(d.rows || []).map(x => { const li = document.createElement('li'); if (x.me) li.className = 'me'; for (const v of [x.rank, x.name, Board.show(id, x.value)]) { const s = document.createElement('span'); s.textContent = v; li.append(s); } return li; }));
+    fill($('rows'), ...(d.rows || []).map(x => { const li = document.createElement('li'); if (x.me) li.className = 'me'; for (const v of [x.rank, x.name, Board.show(id, x.value)]) { const s = document.createElement('span'); s.textContent = v; li.append(s); } return li; }));
   });
 }
 $('nameform').onsubmit = e => { e.preventDefault(); Board.home.rename($('pname').value.trim()); $('pname').blur(); };
@@ -500,15 +511,21 @@ $('bopen').onclick = () => openBoard($('menu')); $('scores').onclick = () => ope
 
 /* ---------- Loop ---------- */
 let last = 0, acc = 0, saveIn = 2;
+let slow = 0, seen = 0;
+function pace(ms) { // drop shadows, then sharpness, on phones that can't keep up
+  if (ms > 250 || document.hidden) return; seen++; slow += ms > 24 ? 1 : 0; if (seen < 90) return;
+  if (slow > 45 && quality > 0.4) { if (R.shadowMap.enabled) { R.shadowMap.enabled = false; sun.castShadow = false; for (const q of mats) q.m.needsUpdate = true; } else { quality *= 0.75; sharp(); layout(); } }
+  seen = slow = 0;
+}
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); if (last) pace(now - last);
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
   if (live()) {
     if (freeze > 0) freeze -= dt; else acc += dt;
-    const inp = players.map(input);
+    const inp = players.map(P => Sim.inputFrom(Sim.inputCode(input(P))));
     while (live() && acc >= C.dt && freeze <= 0) {
-      acc -= C.dt; if (duo()) Sim.stepPair(players[0].S, players[1].S, inp[0], inp[1]); else Sim.step(players[0].S, inp[0]);
-      for (const P of players) { if (!P.S.won) P.run.t += C.dt; events(P); }
+      acc -= C.dt; const over = players[0].S.won; if (tape) { tape.inputs(inp); tape.n++; } Sim.tick(players.map(P => P.S), inp);
+      for (const P of players) { if (!over) P.run.t = (P.run.k = (P.run.k || Math.round(P.run.t * 120)) + 1) / 120; events(P); }
     }
     if (dared && players.some(P => P.S.ground !== null && P.S.y > dare)) { dared = false; players.forEach(P => say(P, 'Now send them yours from the pause menu.', `You beat ${dare} m`, 6)); }
     for (const P of players) {
@@ -516,7 +533,7 @@ function frame(now) {
       if (S.ground !== null) { run.top = Math.max(run.top, S.y); if (duo() ? S.y > bestDuo : S.y > best) { if (duo()) store.set('bestDuo', bestDuo = S.y); else store.set('best', best = S.y); } }
       if (easy() && S.ground !== null && S.y < L.P[run.cp].y - 2.5) { if ((P.stuck += dt) > 1.1) respawn(P); } else P.stuck = 0;
     }
-    if ((saveIn -= dt) < 0 && players.every(P => P.S.ground !== null && !P.S.won)) { saveIn = 1.5; store.set('save', pack()); }
+    if ((saveIn -= dt) < 0 && players.every(P => P.S.ground !== null && !P.S.won)) { saveIn = 1.5 + (tape ? tape.b.length / 40000 : 0); store.set('save', pack()); if (tape && tape.b.length > 2300000) tape = null; }
     if (gustGain && !muted) gustGain.gain.value = players[0].S.wind.s * Math.max(...players.map(P => Sim.windPower(P.S.y))) * 0.022;
   }
   for (const P of players) if ((P.sayT -= dt) < 0) P.el.say.classList.remove('on');
@@ -526,7 +543,10 @@ function respawn(P) {
   const { S, run } = P; P.stuck = 0; while (run.cp > 1 && L.P[run.cp].type === 'crumble') run.cp--; const p = L.P[run.cp];
   Object.assign(S, { x: Sim.at(p, 'x', S.t), y: p.y, z: Sim.at(p, 'z', S.t), vx: 0, vy: 0, vz: 0, ground: p.id, peak: p.y, hp: 3, down: 0, ko: 0, flat: p.type === 'paper', birds: [], poops: [], rope: false });
 }
-$('load').remove(); toMenu();
+$('load').remove(); if (lib) window.foldfallUp(); toMenu();
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (live()) setPause(true); say(players[0], 'Your phone took the graphics back. Reload the page to carry on from your last ledge.', '', 60); });
+for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => { if (e.target.tagName !== 'IMG') e.preventDefault(); });
+addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') audio(); });
 const hot = window.claude && window.claude.hot;
 const boot = d => { if (valid(d)) { begin(d.mode, d); setPause(true); } };
 if (hot) { hot.snapshot(() => (playing && !won ? pack() : {})); hot.ready ? hot.ready(boot) : boot(hot.data); }

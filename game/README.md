@@ -13,11 +13,23 @@ A rage-quit climbing game that flips between 2D and 3D. Separate from the calcul
 ## The website
 
 `node site/build.js` writes the public site to `dist-web/`; `api/scores.js` is its leaderboard.
-`node game/tools/check-api.js` tests the leaderboard. To launch on Vercel:
 
-1. Add New Project, import this repo, set **Root Directory** to `game`, Deploy.
-2. In the project: Storage, create **Upstash for Redis** (free tier), connect it to the project.
+To launch on Vercel:
+
+1. Add New Project, import the repo, set **Root Directory** to `game`, Deploy.
+2. In the project: Storage, create **Upstash for Redis**, connect it.
 3. Deployments, Redeploy. The board goes live and X link cards get the right address.
 
-Remove a bad score in the Upstash console: `ZREM z:climb_time <player>` (the player code is in the
-`who` field of `/api/scores?board=climb_time`).
+How scores stay honest: the server hands each run a signed ticket holding its random seed. The browser
+sends back the button presses, and the server replays the climb with the same `sim.js` to work out the
+score. It never reads a claimed one. A ticket belongs to one player, and a run can't be longer than the
+time since its ticket. A bot that really plays the game well can still post a real run: remove those
+with `site/moderate.js`.
+
+Before every change goes out:
+
+    node game/tools/check.js --stamp   # only after editing sim.js; runs in progress become unranked
+    node game/tools/check.js           # both towers can be climbed, and replays match
+    node game/tools/check-api.js       # the score server, honest and hostile
+
+Keep the code to 2019-era JavaScript so older phones can run it.

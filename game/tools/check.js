@@ -3,6 +3,14 @@
 // 2. A bot climbs the whole tower using ordinary inputs, with wind and birds on.
 // 3. The two-player tower: its high ledges can't be jumped, and rope throws get both players up.
 const M = require('../sim.js'), { C } = M; let L = M.L;
+// the version must change whenever the rules do, or old replays would be judged by new physics
+const fs = require('fs'), src = fs.readFileSync(__dirname + '/../sim.js', 'utf8'), want = require('crypto').createHash('sha256').update(src.replace(/VERSION = '\w+'/, '')).digest('hex').slice(0, 8);
+if (M.VERSION !== want) { if (process.argv.includes('--stamp')) { fs.writeFileSync(__dirname + '/../sim.js', src.replace(/VERSION = '\w+'/, `VERSION = '${want}'`)); console.log('stamped', want); process.exit(0); } console.log('sim.js changed: run node game/tools/check.js --stamp'); process.exit(1); }
+{ // bots play through the same rounding and tape as people do
+  const { step, flip, turn } = M, log = (S, e) => { if (S.log) S.log.push(e); };
+  M.step = (S, i) => { const c = M.inputCode(i); log(S, c); return step(S, M.inputFrom(c)); };
+  M.flip = S => { log(S, 'flip'); return flip(S); }; M.turn = (S, d) => { log(S, d < 0 ? 'left' : 'right'); return turn(S, d); };
+}
 const clone = o => { const e = o.ev; o.ev = []; const c = structuredClone(o); o.ev = e; return c; };
 
 function reach(axes) { // flood fill with an over-generous jump
@@ -101,9 +109,13 @@ function climb(S, i, limit) {
   return null;
 }
 for (const seed of [1, 2, 3, 4]) {
-  const S = climb(M.create({ seed }), 0);
+  const S = climb(Object.assign(M.begin('climb', seed)[0], { log: [] }), 0);
   console.log(`seed ${seed}:`, S && S.won ? `bot reached the summit in ${S.t.toFixed(0)} s, hp ${S.hp}` : 'FAILED');
-  if (!S || !S.won) bad = true;
+  if (!S || !S.won) { bad = true; continue; }
+  const tape = new M.Tape(); for (const e of S.log) { if (typeof e === 'string') tape.act(0, e); else { tape.inputs([M.inputFrom(e)]); tape.n++; } }
+  const R = M.replay('climb', seed, tape.bytes(), 1e7);
+  if (Math.abs(R.time - (S.t - 14 / 120) * 1000) > 2 || R.top !== Math.round(L.top * 100) /* the bot idles 14 ticks after landing */) { bad = true; console.log('REPLAY DIFFERS', R, S.t); }
+  if (seed === 1 && process.env.TAPE) fs.writeFileSync(process.env.TAPE, JSON.stringify({ seed, tape: Buffer.from(tape.bytes()).toString('base64'), ...R }));
 }
 
 /* ---------- Two players ---------- */

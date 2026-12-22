@@ -1,22 +1,35 @@
 // node game/tools/check-api.js : the score server against an in-memory stand-in for Redis
 process.env.KV_REST_API_URL = 'http://fake'; process.env.KV_REST_API_TOKEN = 'k';
 const Z = {}, H = {}, N = {}, assert = require('assert'), real = globalThis.fetch;
-const sorted = k => Object.entries(Z[k] || {}).sort((a, b) => a[1] - b[1]);
-const run = ([c, k, ...a]) => ({ INCR: () => (N[k] = (N[k] || 0) + 1), EXPIRE: () => 1, HSET: () => (H[a[0]] = a[1], 1), HMGET: () => a.map(x => H[x] ?? null),
+const X = {}, B = new Set(); let cmds = 0, down = false; const sorted = k => Object.entries(Z[k] || {}).sort((a, b) => a[1] - b[1]);
+const run = ([c, k, ...a]) => (cmds++, { EXPIRE: () => 1, SET: () => (X[k] = X[k] || a[0], 'OK'), GET: () => X[k], SISMEMBER: () => (B.has(a[0]) ? 1 : 0), HEXISTS: () => (a[0] in H ? 1 : 0), INCR: () => (N[k] = (N[k] || 0) + 1), HSET: () => (H[a[0]] = a[1], 1), HMGET: () => a.map(x => H[x] ?? null),
   ZADD: () => { const z = (Z[k] = Z[k] || {}), [m, v, w] = a; if (z[w] === undefined || (m === 'LT' ? v < z[w] : v > z[w])) z[w] = v; return 1; }, ZCARD: () => sorted(k).length,
   ZRANK: () => sorted(k).findIndex(e => e[0] === a[0]), ZREVRANK: () => sorted(k).reverse().findIndex(e => e[0] === a[0]), ZRANGE: () => (a.includes('REV') ? sorted(k).reverse() : sorted(k)).flat().map(String) }[c]());
-globalThis.fetch = async (u, o) => (String(u).startsWith('http://fake') ? { ok: true, json: async () => JSON.parse(o.body).map(c => ({ result: run(c) })) } : real(u, o));
+globalThis.fetch = async (u, o) => (down && String(u).startsWith('http://fake') ? { ok: false, status: 500 } : String(u).startsWith('http://fake') ? { ok: true, json: async () => JSON.parse(o.body).map(c => ({ result: run(c) })) } : real(u, o));
 const api = require('../api/scores.js'); module.exports = api;
-const hit = (body, ip = '1') => new Promise(done => { const r = { setHeader() {}, end: t => done([r.statusCode, JSON.parse(t)]) }; api(typeof body === 'string' ? { method: 'GET', url: '/api/scores?board=' + body, headers: {} } : { method: 'POST', body, headers: { 'x-forwarded-for': ip } }, r); });
+const hit = (body, ip = '1', headers = {}) => new Promise(done => { const r = { setHeader() {}, end: t => done([r.statusCode, JSON.parse(t)]) }; api(typeof body === 'string' ? { method: 'GET', url: '/api/scores?board=' + body, headers } : { method: 'POST', body, headers: { 'x-real-ip': ip, ...headers } }, r); });
+module.exports.fake = { B, down: v => { down = v; }, count: () => cmds };
 if (require.main === module) (async () => {
-  const now = Date.now, id = 'a'.repeat(32), id2 = 'b'.repeat(32); const { ticket } = (await hit({ a: 'start', mode: 'climb' }))[1];
-  const post = o => hit({ a: 'post', board: 'climb_time', value: 90000, ticket, id, name: 'Ana', ...o });
-  assert.equal((await post())[0], 403, 'faster than the clock'); assert.equal((await post({ board: 'climb_height', value: 8000 }))[0], 403);
+  const os = require('os'), f = require('path').join(os.tmpdir(), 'foldfall-run-' + process.pid + '.json'), Sim = require('../sim.js'), crypto = require('crypto');
+  require('child_process').execFileSync(process.execPath, [__dirname + '/check.js'], { env: { ...process.env, TAPE: f } }); const win = JSON.parse(require('fs').readFileSync(f)); require('fs').unlinkSync(f);
+  // tickets carry a random seed; force the one the bot played
+  const ri = crypto.randomInt; crypto.randomInt = () => win.seed; const t1 = (await hit({ a: 'start' }))[1].ticket, spare = (await hit({ a: 'start' }))[1].ticket; crypto.randomInt = ri; const other = (await hit({ a: 'start' }))[1].ticket;
+  const now = Date.now, id = 'a'.repeat(32), id2 = 'b'.repeat(32), code = async (want, o, why) => { const r = await hit({ a: 'post', mode: 'climb', id, name: 'Ana', ticket: t1, tape: win.tape, ...o }, '1'); assert.equal(r[0], want, why + ' ' + JSON.stringify(r)); return r[1]; };
+  await code(403, {}, 'an 78 s run posted at once');
   Date.now = () => now() + 200000;
-  assert.deepEqual((await post())[1].rank, 1); assert.equal((await post({ id: id2, value: 80000, name: '<b>Bo</b>' }))[1].rank, 1); assert.equal((await post({ value: 150000 }))[1].rank, 2);
-  for (const o of [{ ticket: ticket + 'x' }, { ticket: 'climb.1.x' }, { board: 'birds_time' }, { value: 5 }, { value: '90000' }, { value: 300000 }]) assert.equal((await post(o))[0], 403, JSON.stringify(o));
-  assert.equal((await post({ board: 'names' }))[0], 400); assert.equal((await post({ id: 'x' }))[0], 400); assert.equal((await hit('names'))[0], 400);
-  const rows = (await hit('climb_time'))[1].rows; assert.deepEqual(rows.map(r => [r.name, r.value]), [['bBob', 80000], ['Ana', 90000]]); assert(!JSON.stringify(rows).includes(id));
-  assert.equal((await hit({ a: 'name', id, name: 'f.u.c.k' }))[1].name, 'A climber');
-  let last; for (let i = 0; i < 61; i++) last = await hit({ a: 'start', mode: 'climb' }, '9'); assert.equal(last[0], 429); console.log('score server ok');
+  { const r = await code(200, { ticket: other, id: 'f'.repeat(32) }, 'copied presses, other weather'); assert(!r.time && r.height.value < 4000); } // they get what really happens: a fall
+  for (const [o, c, why] of [[{ ticket: t1 + 'x' }, 403, 'forged ticket'], [{ ticket: t1.replace('.1.', '.2.') }, 403, 'edited seed'], [{ ticket: {} }, 403, 'odd ticket'], [{ mode: 'practice' }, 400, 'practice'], [{ mode: ['climb'] }, 400, 'array mode'], [{ tape: 'AAAA' }, 403, 'empty tape'], [{ tape: '<b>' }, 400, 'not base64'], [{ tape: 5 }, 400, 'number'], [{ tape: '////////' }, 403, 'huge count'], [{ id: 'x' }, 400, 'id'], [{ id: ['a'.repeat(32)] }, 400, 'array id'], [{ value: 1, tape: win.tape.slice(0, 400), ticket: other, id: 'e'.repeat(32) }, 200, 'a claimed value is ignored']]) { const r = await hit({ a: 'post', mode: 'climb', id, ticket: t1, tape: win.tape, ...o }, 'z' + Math.random()); assert(c === 200 ? r[0] === 200 || r[0] === 403 : r[0] === c, why + JSON.stringify(r)); if (r[0] === 200) assert(!r[1].time); }
+  const a = await code(200, {}, 'the honest run'); assert.equal(a.time.value, win.time); assert.equal(a.height.value, 8080); assert.equal(a.time.rank, 1); assert.equal(a.height.rank, 1);
+  await code(200, {}, 'sending twice is harmless'); await code(403, { id: id2 }, 'the same run under another name');
+  assert.equal((await hit({ a: 'start' }, '1', { origin: 'https://evil.example', host: 'foldfall.app' }))[0], 403); assert.equal((await hit({ a: 'start' }, '1', { origin: 'https://foldfall.app', host: 'foldfall.app' }))[0], 200);
+  assert.equal((await hit('names'))[0], 400); assert.equal((await hit('climb_time&x=1'))[0], 400);
+  const rows = (await hit('climb_time'))[1].rows; assert.deepEqual(rows.map(r => [r.name, r.value]), [['Ana', win.time]]); assert(!JSON.stringify(rows).includes(id), 'secret id leaked');
+  const c0 = cmds; for (let i = 0; i < 500; i++) await hit('climb_time'); assert.equal(cmds, c0, 'reads reach the database'); 
+  Date.now = () => now() + 400000; down = true; assert.equal((await hit('climb_time'))[1].rows.length, 1, 'board survives a database outage'); assert.equal((await hit({ a: 'post', mode: 'climb', id, ticket: t1, tape: win.tape }, 'q'))[0], 500); assert.equal((await hit({ a: 'start' }))[0], 200); down = false;
+  const nm = async n => (await hit({ a: 'name', id, name: n }, 'n' + Math.random()))[1].name;
+  for (const [n, want] of [['f.u.c.k', 'A climber'], ['n1gg4', 'A climber'], ['Grapes', 'Grapes'], ['José 山田', 'José 山田'], ['<img onerror=x>', 'img onerrorx'], ['', 'A climber'], [{ x: 1 }, 'object Object']]) assert.equal(await nm(n), want);
+  const h0 = Object.keys(H).length; await hit({ a: 'name', id: 'd'.repeat(32), name: 'Spam' }, 'k'); assert.equal(Object.keys(H).length, h0, 'strangers cannot store names');
+  B.add(a.who); await (async () => assert.equal((await hit({ a: 'post', mode: 'climb', id, ticket: spare, tape: win.tape }, 'b'))[0], 403, 'banned'))();
+  let last; for (let i = 0; i < 61; i++) last = await hit({ a: 'post', mode: 'climb', id: id2, ticket: spare, tape: 'AAAA' }, '9'); assert.equal(last[0], 429); for (let i = 0; i < 241; i++) last = await hit({ a: 'start' }, '8'); assert.equal(last[0], 429);
+  Date.now = () => now() + 61 * 86400000; assert.equal((await hit({ a: 'post', mode: 'climb', id, ticket: t1, tape: win.tape }, 'o'))[0], 403, 'old ticket'); console.log('score server ok');
 })().catch(e => { console.error(e.message); process.exit(1); });

@@ -57,32 +57,56 @@
   }
 
   function site(url) { // the public website: anonymous players, a name of their choosing
-    let me = {}; try { me = JSON.parse(localStorage.getItem('foldfall.me')) || {}; } catch {}
-    const save = () => { try { localStorage.setItem('foldfall.me', JSON.stringify(me)); } catch {} };
-    if (!me.id) { me.id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); me.name = ''; save(); }
-    const call = async o => { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }); if (!r.ok) throw new Error(r.status); return r.json(); };
-    const P = {
-      note: 'Worldwide. Anyone can play.', canPost: true, name: () => me.name, rank: {},
-      start: (run, mode) => call({ a: 'start', mode }).then(d => { run.ticket = d.ticket; }).catch(() => {}),
-      rename(n) { me.name = n.slice(0, 16); save(); return call({ a: 'name', id: me.id, name: me.name }).then(d => { me.who = d.who; me.name = d.name === 'A climber' ? '' : d.name; save(); Board.changed(); }).catch(() => {}); },
-      post(id, v, run) { if (!run || !run.ticket) return; return call({ a: 'post', board: id, value: v, ticket: run.ticket, id: me.id, name: me.name }).then(d => { me.who = d.who; save(); P.rank[id] = d; Board.changed(id); }).catch(() => {}); },
+    const load = (k, d) => { try { return JSON.parse(localStorage.getItem('foldfall.' + k)) || d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem('foldfall.' + k, JSON.stringify(v)); return true; } catch { return false; } };
+    const me = load('me', {}), waiting = load('waiting', {}), rank = {}, busy = {};
+    if (!/^[0-9a-f]{32}$/.test(me.id)) { me.id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); me.name = ''; }
+    me.best = me.best || {}; put('me', me);
+    const call = async o => {
+      const body = JSON.stringify(o), r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: body.length < 60000 });
+      if (!r.ok) { const e = new Error('score server ' + r.status); e.code = r.status; throw e; } return r.json();
+    };
+    let next = null, asking = false; // a ticket is fetched ahead of time, so pressing play never waits
+    const fetchTicket = () => { if (next || asking) return; asking = true; call({ a: 'start' }).then(d => { next = d.ticket; }).catch(() => {}).then(() => { asking = false; }); };
+    async function push(mode) {
+      const w = waiting[mode]; if (!w || busy[mode]) return; busy[mode] = true;
+      try {
+        const d = await call({ a: 'post', mode, ticket: w.ticket, tape: w.tape, id: me.id, name: me.name });
+        me.who = d.who; for (const k of KINDS) if (d[k]) { const id = mode + '_' + k; rank[id] = d[k]; if (better(id, d[k].value, me.best[id])) me.best[id] = d[k].value; }
+        put('me', me); if (waiting[mode] === w) { delete waiting[mode]; put('waiting', waiting); } Board.changed();
+      } catch (e) { if (e.code >= 400 && e.code < 429) { if (waiting[mode] === w) { delete waiting[mode]; put('waiting', waiting); } } } // anything else is kept and tried again
+      busy[mode] = false; if (waiting[mode] && waiting[mode] !== w) push(mode);
+    }
+    const retry = () => { MODES.forEach(push); fetchTicket(); };
+    addEventListener('online', retry); setTimeout(retry, 400);
+    return {
+      note: 'Worldwide. Every climb is replayed and checked.', canPost: true, name: () => me.name,
+      take() { const t = next; next = null; fetchTicket(); return t; },
+      rename(n) { me.name = n.slice(0, 16); put('me', me); return call({ a: 'name', id: me.id, name: me.name }).then(d => { me.name = d.name === 'A climber' ? '' : d.name; put('me', me); Board.changed(); }).catch(() => {}); },
+      post() {},
+      submit(mode, height, time, ticket, tape) { // only a personal best is worth sending
+        const h = mode + '_height', t = mode + '_time'; if (height < 100 || !(better(h, height, me.best[h]) || (time && better(t, time, me.best[t])))) return;
+        waiting[mode] = { ticket, tape: tape() }; put('waiting', waiting); push(mode);
+      },
       watch(id, cb) {
         let on = true; cb({ loading: true });
-        fetch(url + '?board=' + id).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => on && cb({ rank: P.rank[id], rows: d.rows.filter(r => ok(id, r.value)).map((r, i) => ({ rank: i + 1, name: String(r.name), value: r.value, me: r.who === me.who })) }))
-          .catch(() => on && cb({ error: 'The leaderboard did not answer. Your bests are safe on this device.' }));
+        fetch(url + '?board=' + id).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+          if (!on) return;
+          const rows = d.rows.filter(r => ok(id, r.value)).map(r => ({ who: r.who, name: String(r.name), value: r.value })), mine = me.best[id]; // the shared copy can be a minute old: show your own best at once
+          const old = rows.findIndex(r => r.who === me.who); if (old >= 0 && !better(id, mine, rows[old].value)) rows[old].name = me.name || rows[old].name; else if (me.who && ok(id, mine)) { if (old >= 0) rows.splice(old, 1); if (rows.length < 100 || better(id, mine, rows[rows.length - 1].value)) rows.push({ who: me.who, name: me.name || 'A climber', value: mine }); }
+          rows.sort((a, b) => (kind(id).low ? a.value - b.value : b.value - a.value));
+          cb({ rank: rank[id], rows: rows.slice(0, 100).map((r, i) => ({ rank: i + 1, name: r.name, value: r.value, me: r.who === me.who })) });
+        }).catch(() => on && cb({ error: 'The leaderboard did not answer. Your bests are safe on this device.' }));
         return () => { on = false; };
       },
     };
-    return P;
   }
 
   const Board = {
     MODES, KINDS, BOARDS, ok, show, better, home: local('Your bests on this device.'), changed() {},
     watch: (id, cb) => Board.home.watch(id, cb),
-    start(run, mode) { if (Board.home.start && !mode.startsWith('practice') && mode !== 'duop') Board.home.start(run, mode); },
-    post(id, value, run) { // call as often as you like: only personal bests go anywhere
+    post(id, value) { // call as often as you like: only personal bests go anywhere
       value = Math.round(value); if (!ok(id, value)) return;
-      const m = mine(); if (better(id, value, m[id])) { m[id] = value; keep(m); Board.home.post(id, value, run); }
+      const m = mine(); if (better(id, value, m[id])) { m[id] = value; keep(m); Board.home.post(id, value); }
     },
   };
   const move = home => { Board.home = home; const m = mine(); for (const id of BOARDS) if (ok(id, m[id])) home.post(id, m[id]); Board.changed(); };
