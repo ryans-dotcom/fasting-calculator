@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Train Tokyo</title>
+<meta name="claude:search" content="A 3D train driving game set in a compressed Tokyo. You drive a commuter train from the cab or from chase, helicopter and trackside cameras, pick a direction at every fork, stop at 33 stations to let passengers on and off, and launch empty trains off the line to win time. Dusk, neon rain, fireworks and snow scenes. Also known as Shuden, a train simulator or arcade railway game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body class="loading">
+<canvas id="view" aria-label="Game view"></canvas>
+
+<section id="hud" hidden>
+  <div id="clock"><div id="time" role="timer">3:00</div><div id="meta"><span id="hour">17:00</span><b id="yen">¥0</b></div><ul id="riders" aria-label="Passengers on board by destination"></ul></div>
+  <div id="centre"><div id="sign"><i id="band"></i><div id="sjp"></div><div id="sen"></div><div id="sdist"></div></div><div id="fork"></div></div>
+  <div id="tools"><button id="bcam" title="Camera (C)">Camera</button><button id="bmap" title="Map (M)">Map</button><button id="bpause" title="Pause (P)">Pause</button></div>
+  <button id="mini" title="Open the map (M)"><canvas id="minic"></canvas></button>
+  <div id="drive"><div id="comfort"><span>Ride comfort</span><i><b></b></i></div><canvas id="gauge"></canvas></div>
+  <div id="target"><b></b><span></span></div>
+  <div id="toast" aria-live="polite"></div><div id="hint" aria-live="polite"></div>
+  <div id="stop"><div id="sbar"><i></i><b></b></div><p></p></div>
+  <div id="touch"><div id="lever"><i></i><span>P5</span><span>N</span><span>B7</span><b></b></div><div id="tl"><button data-k="ArrowLeft" aria-label="Fork left">‹</button><button data-k="ArrowRight" aria-label="Fork right">›</button></div><div id="tr"><button data-k="KeyE" id="tdoor">Doors</button><button data-k="Space" id="tyeet">Yeet</button><button data-k="KeyV">Point</button><button data-k="KeyH">Horn</button></div></div>
+</section>
+
+<section id="title">
+  <header><h1><span lang="ja">終電</span>Last Train Tokyo</h1><p>You have the cab, a full platform and a clock. Choose the line at every fork, decide how long to hold the doors, and launch anything that gets in your way.</p></header>
+  <div id="scenes" role="radiogroup" aria-label="Scene"></div>
+  <div id="opts"><div id="livery" role="radiogroup" aria-label="Train colour"></div><div class="seg" id="mode" role="radiogroup" aria-label="Mode"><button data-v="shift" aria-checked="true" role="radio">Timed shift</button><button data-v="free" aria-checked="false" role="radio">Free drive</button></div><button id="go" disabled><span>Preparing the city</span><i></i></button></div>
+  <p id="best"></p><p id="foot">Every other train out tonight is an empty, driverless <span lang="ja">回送</span>. Yeet with a clear conscience.</p>
+</section>
+
+<section id="map" hidden><canvas id="mapc"></canvas><div id="mapbar"><h2>Pick a station to steer toward</h2><p>Circle size shows how many people are waiting. Numbers are riders on board who want to get off there.</p><button id="mapx">Back to the cab</button></div></section>
+
+<section id="pause" class="sheet" hidden><div><h2>Paused</h2>
+  <dl id="keys"></dl>
+  <div class="set"><label>Graphics <select id="qual"><option value="auto">Automatic</option><option value="ultra">Ultra</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".05" value=".8"></label><label><input id="cradio" type="checkbox" checked> Cab radio</label><label><input id="cvoice" type="checkbox" checked> Announcements</label><label><input id="cassist" type="checkbox" checked> Brake assist into stations</label><label><input id="cblur" type="checkbox" checked> Motion blur and shake</label></div>
+  <p><button id="resume" class="main">Resume</button> <button id="quit">End shift</button></p></div></section>
+
+<section id="over" class="sheet" hidden><div id="ticket"><p id="olabel"></p><h2 id="rank"></h2><p id="ojp" lang="ja"></p><div id="oyen"></div><dl id="stats"></dl><p><button id="again" class="main">Drive again</button> <button id="home">Change scene</button></p></div></section>
+<p id="fail" hidden>This game needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari with hardware acceleration switched on.</p>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
