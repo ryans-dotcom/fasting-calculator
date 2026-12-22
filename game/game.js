@@ -157,7 +157,7 @@ function events(P) {
     if (e.k === 'land') {
       thud(0.12, 500 + Math.min(900, e.fall * 60), Math.min(0.5, 0.12 + e.fall * 0.03));
       const p = L.P[e.id];
-      if (e.fall > 3) { run.falls++; run.lost += e.fall; run.worst = Math.max(run.worst, e.fall); P.shake = Math.min(0.6, e.fall * 0.04); taunt(P, e.fall); burst(S.x, S.y, S.z, 10, M.cap, 5); }
+      if (e.fall > 3) { run.falls++; run.lost += e.fall; run.worst = Math.max(run.worst, e.fall); if (e.fall > 4) postRun(); P.shake = Math.min(0.6, e.fall * 0.04); taunt(P, e.fall); burst(S.x, S.y, S.z, 10, M.cap, 5); }
       if (p.main && e.id > run.cp) run.cp = e.id;
       if (p.type === 'crumble') { burst(S.x, S.y, S.z, 6, M.crumble, 3); thud(0.5, 300, 0.25); }
       const zi = L.zones.findIndex(z => z.id === e.id);
@@ -241,6 +241,7 @@ const doFlip = P => free(P) && Sim.flip(P.S), doTurn = (P, d) => free(P) && Sim.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'KeyM' && !e.repeat) { setMute(!muted); return; }
+  if (!$('board').hidden) { if (e.code === 'Escape') closeBoard(); return; }
   if ((e.code === 'Escape' || e.code === 'KeyP') && playing && !e.repeat) { won ? toMenu() : setPause(!paused); return; }
   if (!live()) return;
   if (/^(Space|Arrow|Enter|Slash|Quote)/.test(e.code)) e.preventDefault();
@@ -300,12 +301,12 @@ function showStats() {
   $('stats').replaceChildren(...rows.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; }));
 }
 function setPause(p) {
-  if (won || raged) return; paused = p; $('card').hidden = !p; if (!p) { letGo(); cv.focus(); return; }
+  if (won || raged) return; paused = p; if (p) postRun(); $('card').hidden = !p; if (!p) { letGo(); cv.focus(); return; }
   if (gustGain) gustGain.gain.value = 0;
   $('ct').textContent = 'Paused'; $('cp').textContent = `${NAMES[mode]}. Your spot is saved when you leave.`; $('resume').textContent = 'Keep climbing'; $('mute').hidden = $('rage').hidden = false; showStats(); $('resume').focus();
 }
 function finish() {
-  if (!playing) return; won = true; store.set('save', null); $('card').hidden = false; showStats(); const falls = players.reduce((a, P) => a + P.run.falls, 0);
+  if (!playing) return; won = true; postRun(true); store.set('save', null); $('card').hidden = false; showStats(); const falls = players.reduce((a, P) => a + P.run.falls, 0);
   $('ct').textContent = 'You reached the top'; $('cp').textContent = duo() ? (falls ? `Both of you, together. Falls: ${falls}. Decide between yourselves whose fault they were.` : 'Both of you, together, without one fall. Suspicious.') : falls ? `You fell ${falls === 1 ? 'once' : falls + ' times'} and got up every time. There is nothing up here, but it is your nothing.` : 'Without one fall. Nobody will believe you.';
   $('resume').textContent = 'Back to the menu'; $('mute').hidden = $('rage').hidden = true; $('resume').focus();
   [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.4, 'triangle', 0.16, i * 0.14));
@@ -313,7 +314,7 @@ function finish() {
 $('resume').onclick = () => (won || raged ? toMenu() : setPause(false));
 $('mute').onclick = () => setMute(!muted);
 $('rage').onclick = () => { // keep the spot: they will be back
-  store.set('save', pack()); raged = true; paused = true; thud(0.5, 900, 0.6); players.forEach(P => { P.shake = 0.8; });
+  store.set('save', pack()); postRun(); raged = true; paused = true; thud(0.5, 900, 0.6); players.forEach(P => { P.shake = 0.8; });
   $('ct').textContent = 'You rage quit'; $('cp').textContent = `${Math.max(...players.map(P => P.run.top)).toFixed(0)} m was the closest you got. Your spot is saved, for when you come back in four minutes.`; $('resume').textContent = 'Fine'; $('mute').hidden = $('rage').hidden = true; showStats(); $('resume').focus();
 };
 $('pause').onclick = () => setPause(true);
@@ -439,6 +440,32 @@ function hudFor(P, pow, wx, wz) {
     set(el.mate, S.flat === O.flat ? `Partner also ${O.flat ? '2D' : '3D'}` : ok ? (O.rope ? 'Grab the rope!' : 'In rope reach') : `Rope: ${(d - C.rope).toFixed(1)} m short`);
   }
 }
+
+/* ---------- Leaderboard ---------- */
+function postRun(finished) { // two players count the lower climber: you get there together
+  if (easy()) return;
+  Board.post(mode + '_height', Math.min(...players.map(P => P.run.top)) * 100);
+  if (finished) Board.post(mode + '_time', players[0].run.t * 1000);
+}
+let tab = { m: 'climb', k: 'time' }, unwatch = () => {}, boardFrom = null;
+const LAB = { climb: 'The climb', birds: 'Bird season', duo: 'Two players', time: 'Fastest to the top', height: 'Highest climb' };
+function renderBoard() {
+  const id = tab.m + '_' + tab.k; unwatch();
+  document.querySelectorAll('#board [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab.m || b.dataset.tab === tab.k));
+  $('bnote').textContent = Board.home.note;
+  unwatch = Board.watch(id, d => {
+    $('bnote').textContent = Board.home.note;
+    const msg = d.error || (d.loading ? 'Loading scores' : d.rows.length ? '' : tab.k === 'time' ? 'Nobody has reached the top yet.' : 'No climbs yet.');
+    $('bmsg').textContent = msg; $('bmsg').hidden = !msg;
+    $('rows').replaceChildren(...(d.rows || []).map(x => { const li = document.createElement('li'); if (x.me) li.className = 'me'; for (const v of [x.rank, x.name, Board.show(id, x.value)]) { const s = document.createElement('span'); s.textContent = v; li.append(s); } return li; }));
+  });
+}
+function openBoard(from) { boardFrom = from; from.hidden = true; if (NAMES[mode] && from === $('card')) tab = { m: LAB[mode] ? mode : tab.m, k: won ? 'time' : 'height' }; $('board').hidden = false; renderBoard(); $('bclose').focus(); }
+function closeBoard() { unwatch(); unwatch = () => {}; $('board').hidden = true; if (boardFrom) boardFrom.hidden = false; boardFrom = null; }
+Board.changed = () => { if (!$('board').hidden) renderBoard(); };
+$('board').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; if (Board.MODES.includes(b.dataset.tab)) tab.m = b.dataset.tab; else tab.k = b.dataset.tab; renderBoard(); });
+if (window.foldfallSteam) { $('exit').hidden = false; $('exit').onclick = () => window.close(); }
+$('bopen').onclick = () => openBoard($('menu')); $('scores').onclick = () => openBoard($('card')); $('bclose').onclick = closeBoard;
 
 /* ---------- Loop ---------- */
 let last = 0, acc = 0, saveIn = 2;

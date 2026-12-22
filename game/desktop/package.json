@@ -1,0 +1,31 @@
+{
+  "name": "foldfall",
+  "productName": "Foldfall",
+  "version": "1.0.0",
+  "description": "A rage climber that flips between 2D and 3D",
+  "private": true,
+  "main": "main.js",
+  "steamAppId": 0,
+  "scripts": {
+    "bundle": "node bundle.js",
+    "start": "node bundle.js && electron .",
+    "build:win": "node bundle.js && electron-builder --win dir --x64",
+    "build:linux": "node bundle.js && electron-builder --linux dir --x64",
+    "build:mac": "node bundle.js && electron-builder --mac dir"
+  },
+  "dependencies": { "steamworks-ffi-node": "0.12.0" },
+  "devDependencies": {
+    "@fontsource/lilita-one": "5.2.6",
+    "@fontsource/nunito-sans": "5.2.6",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.1",
+    "three": "0.128.0"
+  },
+  "build": {
+    "appId": "com.foldfall.game",
+    "asar": false,
+    "files": ["main.js", "preload.js", "scores.js", "app/**"],
+    "extraResources": [{ "from": "steamworks_sdk", "to": "steamworks_sdk" }],
+    "directories": { "output": "dist" }
+  }
+}
