@@ -17,7 +17,7 @@ else start();
 
 function start() {
 /* ---------- Scene ---------- */
-const R = new T.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true });
+let R; try { R = new T.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true }); } catch { $('load').textContent = 'This browser has 3D graphics turned off. Try Chrome, Safari or Firefox.'; return; }
 R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, 1, 0.1, 400);
@@ -175,6 +175,8 @@ function events(P) {
     if (e.k === 'heal') { tone(500, 760, 0.2, 'triangle', 0.12); if (S.hp === 3) say(P, 'All bones accounted for. You can sprint again.', '', 2.5); }
     if (e.k === 'gust') thud(0.5, 700, 0.12);
     if (e.k === 'land' && duo() && L.path.some(q => q.kind === 'Y' && q.from === e.id) && !run.taught) { run.taught = 1; say(P, 'Too high to jump. One of you goes 2D, the other 3D. Hold the rope key and aim left or right, and your partner taps theirs to grab on.', 'Rope ledge', 9); }
+    if (e.k === 'land' && !run.taughtF && L.path.some(q => q.kind === 'F' && q.from === e.id)) { run.taughtF = 1; const tap = document.documentElement.classList.contains('touch'); say(P, `The next ledge is too deep to jump to. ${tap ? 'Tap Flip' : P.i ? 'Press /' : 'Press F'} and the depth vanishes. Then jump.`, 'Flatten it', 8); }
+    else if (e.k === 'land' && !run.taughtS && L.path.some(q => q.kind === 'S' && q.from === e.id)) { run.taughtS = 1; const tap = document.documentElement.classList.contains('touch'); say(P, `This gap runs the other way. In 3D, turn the world with ${tap ? 'the round arrows' : P.i ? ', or .' : 'Q or E'}, then flatten.`, 'Turn it', 8); }
     if (e.k === 'portal') { tone(180, 420, 0.3, 'sine', 0.14); say(P, 'Aim with left and right. Keep holding.', 'Portal open', 2.5); }
     if (e.k === 'norope') { tone(130, 90, 0.2, 'square', 0.1); say(P, e.why === 'same' ? 'The rope only runs between dimensions. One of you has to flip.' : `The rope is ${(e.d - C.rope).toFixed(1)} m out of reach.`, '', 3); }
     if (e.k === 'grab') tone(300, 1200, 0.3, 'sawtooth', 0.06);
@@ -239,6 +241,7 @@ const keys = {}, live = () => playing && !paused && !won;
 const free = P => live() && freeze <= 0 && P.S.down <= 0 && !P.S.pull && !P.S.rope;
 const doFlip = P => free(P) && Sim.flip(P.S), doTurn = (P, d) => free(P) && Sim.turn(P.S, d);
 addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'KeyM' && !e.repeat) { setMute(!muted); return; }
   if (!$('board').hidden) { if (e.code === 'Escape') closeBoard(); return; }
@@ -289,6 +292,7 @@ function begin(m, saved) {
   for (const { S } of players) { S.ev = []; S.crumbled = players[0].S.crumbled; S.t = players[0].S.t; S.birdRate = m === 'birds' ? 1.8 : 1; S.birdsFrom = m === 'birds' ? 4 : C.birdsFrom; }
   $('menu').hidden = $('card').hidden = true; huds.hidden = $('pause').hidden = false;
   for (const P of players) { P.look.set(P.S.x, P.S.y + 1, P.S.z); if (!saved) { P.run.seen[0] = 1; say(P, n > 1 ? 'Stay close. Flatten to cross deep gaps, and hold the rope key to open a portal for your partner.' : L.zones[0].note, L.zones[0].name, 7); } }
+  if (!saved) Board.start(players[0].run, m);
   cv.focus();
 }
 function toMenu() {
@@ -297,6 +301,7 @@ function toMenu() {
   const s = store.get('save'), ok = valid(s); $('cont').hidden = !ok; if (ok) $('contl').textContent = `${NAMES[s.mode]}, ${Math.max(...s.all.map(o => o.S.y)).toFixed(0)} m up`;
 }
 function showStats() {
+  readyShare();
   const all = f => players.map(f).join(' / '), rows = [['Height', all(P => P.S.y.toFixed(1)) + ' m'], ['Highest', all(P => P.run.top.toFixed(1)) + ' m'], ['Time', time(players[0].run.t)], ['Flips', all(P => P.run.flips)], ['Falls', all(P => P.run.falls)], ['Height lost', all(P => P.run.lost.toFixed(0)) + ' m'], duo() ? ['Partners thrown', all(P => P.run.throws)] : ['Worst fall', players[0].run.worst.toFixed(1) + ' m'], ['Bird hits', all(P => P.run.hits)]];
   $('stats').replaceChildren(...rows.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; }));
 }
@@ -441,11 +446,35 @@ function hudFor(P, pow, wx, wz) {
   }
 }
 
+/* ---------- Sharing and dares ---------- */
+const SITE = document.querySelector('meta[name=foldfall-url]').content, onSite = !!document.querySelector('meta[name=foldfall-api]');
+const dare = onSite ? clamp(parseInt(new URLSearchParams(location.search).get('beat'), 10) / 10 || 0, 0, 80) : 0; let dared = dare > 0;
+if (dared) { $('dare').hidden = false; $('dare').textContent = `Someone made it to ${dare} m and dared you to beat it.`; }
+function brag() {
+  const top = Math.max(...players.map(P => P.run.top)), worst = Math.max(...players.map(P => P.run.worst)), t = players[0].run.t;
+  const [big, line] = won ? [time(t), duo() ? 'We reached the top of Foldfall together.' : 'I reached the top of Foldfall.'] : worst > 6 ? [`-${worst.toFixed(0)} m`, `I climbed ${top.toFixed(0)} m in Foldfall, then fell ${worst.toFixed(0)} of them.`] : [`${top.toFixed(1)} m`, `I got ${top.toFixed(1)} m up Foldfall before it broke me.`];
+  return { big, line, text: won ? `${line} It took ${time(t)}. Beat that.` : `${line} Bet you can't do better.`, url: SITE + (onSite && top >= 1 ? '?beat=' + Math.floor(top * 10) : '') };
+}
+function readyShare() { const b = brag(); $('tweet').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(b.text) + '&url=' + encodeURIComponent(b.url); }
+if (window.foldfallSteam) document.querySelector('.share').hidden = true; if (window.claude) $('pic').hidden = true; // no downloads inside those
+$('pic').onclick = () => { // the scene behind the menu, with the damage written on it
+  const b = brag(), c = document.createElement('canvas'), x = c.getContext('2d'), P = players[0]; c.width = 1200; c.height = 675;
+  x.fillStyle = P.S.flat ? '#f7b52c' : '#4fa9a6'; x.fillRect(0, 0, 1200, 675); players.forEach(Q => draw(Q, 0)); // same task, so the pixels are still there to copy
+  const s = Math.max(1200 / cv.width, 675 / cv.height); x.drawImage(cv, 600 - cv.width * s / 2, 337 - cv.height * s / 2, cv.width * s, cv.height * s);
+  x.fillStyle = '#2c0f33'; x.fillRect(0, 495, 1200, 180); x.fillStyle = '#f7b52c'; x.font = '130px "Lilita One",Impact,sans-serif'; x.fillText(b.big, 40, 630); const w = x.measureText(b.big).width + 80;
+  x.fillStyle = '#fff4dc'; x.font = '44px "Lilita One",Impact,sans-serif'; x.fillText('Foldfall', w, 565); x.font = '700 27px "Nunito Sans",sans-serif'; x.fillText(b.line, w, 612, 1170 - w); x.fillText(SITE.replace(/^https?:\/\/|\/$/g, ''), w, 650, 1170 - w);
+  c.toBlob(async blob => {
+    const f = new File([blob], 'foldfall.png', { type: 'image/png' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: b.text + ' ' + b.url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'foldfall.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+};
+
 /* ---------- Leaderboard ---------- */
 function postRun(finished) { // two players count the lower climber: you get there together
   if (easy()) return;
-  Board.post(mode + '_height', Math.min(...players.map(P => P.run.top)) * 100);
-  if (finished) Board.post(mode + '_time', players[0].run.t * 1000);
+  const r0 = players[0].run; Board.post(mode + '_height', Math.min(...players.map(P => P.run.top)) * 100, r0);
+  if (finished) Board.post(mode + '_time', r0.t * 1000, r0);
 }
 let tab = { m: 'climb', k: 'time' }, unwatch = () => {}, boardFrom = null;
 const LAB = { climb: 'The climb', birds: 'Bird season', duo: 'Two players', time: 'Fastest to the top', height: 'Highest climb' };
@@ -456,11 +485,13 @@ function renderBoard() {
   unwatch = Board.watch(id, d => {
     $('bnote').textContent = Board.home.note;
     const msg = d.error || (d.loading ? 'Loading scores' : d.rows.length ? '' : tab.k === 'time' ? 'Nobody has reached the top yet.' : 'No climbs yet.');
+    if (d.rank && !(d.rows || []).some(x => x.me)) $('bnote').textContent = `You are number ${d.rank.rank.toLocaleString()} of ${d.rank.of.toLocaleString()}.`;
     $('bmsg').textContent = msg; $('bmsg').hidden = !msg;
     $('rows').replaceChildren(...(d.rows || []).map(x => { const li = document.createElement('li'); if (x.me) li.className = 'me'; for (const v of [x.rank, x.name, Board.show(id, x.value)]) { const s = document.createElement('span'); s.textContent = v; li.append(s); } return li; }));
   });
 }
-function openBoard(from) { boardFrom = from; from.hidden = true; if (NAMES[mode] && from === $('card')) tab = { m: LAB[mode] ? mode : tab.m, k: won ? 'time' : 'height' }; $('board').hidden = false; renderBoard(); $('bclose').focus(); }
+$('nameform').onsubmit = e => { e.preventDefault(); Board.home.rename($('pname').value.trim()); $('pname').blur(); };
+function openBoard(from) { $('nameform').hidden = !Board.home.rename; if (Board.home.name) $('pname').value = Board.home.name(); boardFrom = from; from.hidden = true; if (NAMES[mode] && from === $('card')) tab = { m: LAB[mode] ? mode : tab.m, k: won ? 'time' : 'height' }; $('board').hidden = false; renderBoard(); $('bclose').focus(); }
 function closeBoard() { unwatch(); unwatch = () => {}; $('board').hidden = true; if (boardFrom) boardFrom.hidden = false; boardFrom = null; }
 Board.changed = () => { if (!$('board').hidden) renderBoard(); };
 $('board').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; if (Board.MODES.includes(b.dataset.tab)) tab.m = b.dataset.tab; else tab.k = b.dataset.tab; renderBoard(); });
@@ -479,6 +510,7 @@ function frame(now) {
       acc -= C.dt; if (duo()) Sim.stepPair(players[0].S, players[1].S, inp[0], inp[1]); else Sim.step(players[0].S, inp[0]);
       for (const P of players) { if (!P.S.won) P.run.t += C.dt; events(P); }
     }
+    if (dared && players.some(P => P.S.ground !== null && P.S.y > dare)) { dared = false; players.forEach(P => say(P, 'Now send them yours from the pause menu.', `You beat ${dare} m`, 6)); }
     for (const P of players) {
       const { S, run } = P; events(P);
       if (S.ground !== null) { run.top = Math.max(run.top, S.y); if (duo() ? S.y > bestDuo : S.y > best) { if (duo()) store.set('bestDuo', bestDuo = S.y); else store.set('best', best = S.y); } }

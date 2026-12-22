@@ -56,17 +56,39 @@
     return P;
   }
 
+  function site(url) { // the public website: anonymous players, a name of their choosing
+    let me = {}; try { me = JSON.parse(localStorage.getItem('foldfall.me')) || {}; } catch {}
+    const save = () => { try { localStorage.setItem('foldfall.me', JSON.stringify(me)); } catch {} };
+    if (!me.id) { me.id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); me.name = ''; save(); }
+    const call = async o => { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+    const P = {
+      note: 'Worldwide. Anyone can play.', canPost: true, name: () => me.name, rank: {},
+      start: (run, mode) => call({ a: 'start', mode }).then(d => { run.ticket = d.ticket; }).catch(() => {}),
+      rename(n) { me.name = n.slice(0, 16); save(); return call({ a: 'name', id: me.id, name: me.name }).then(d => { me.who = d.who; me.name = d.name === 'A climber' ? '' : d.name; save(); Board.changed(); }).catch(() => {}); },
+      post(id, v, run) { if (!run || !run.ticket) return; return call({ a: 'post', board: id, value: v, ticket: run.ticket, id: me.id, name: me.name }).then(d => { me.who = d.who; save(); P.rank[id] = d; Board.changed(id); }).catch(() => {}); },
+      watch(id, cb) {
+        let on = true; cb({ loading: true });
+        fetch(url + '?board=' + id).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => on && cb({ rank: P.rank[id], rows: d.rows.filter(r => ok(id, r.value)).map((r, i) => ({ rank: i + 1, name: String(r.name), value: r.value, me: r.who === me.who })) }))
+          .catch(() => on && cb({ error: 'The leaderboard did not answer. Your bests are safe on this device.' }));
+        return () => { on = false; };
+      },
+    };
+    return P;
+  }
+
   const Board = {
     MODES, KINDS, BOARDS, ok, show, better, home: local('Your bests on this device.'), changed() {},
     watch: (id, cb) => Board.home.watch(id, cb),
-    post(id, value) { // call as often as you like: only personal bests go anywhere
+    start(run, mode) { if (Board.home.start && !mode.startsWith('practice') && mode !== 'duop') Board.home.start(run, mode); },
+    post(id, value, run) { // call as often as you like: only personal bests go anywhere
       value = Math.round(value); if (!ok(id, value)) return;
-      const m = mine(); if (better(id, value, m[id])) { m[id] = value; keep(m); Board.home.post(id, value); }
+      const m = mine(); if (better(id, value, m[id])) { m[id] = value; keep(m); Board.home.post(id, value, run); }
     },
   };
   const move = home => { Board.home = home; const m = mine(); for (const id of BOARDS) if (ok(id, m[id])) home.post(id, m[id]); Board.changed(); };
   (async () => {
     if (root.foldfallSteam) { if (await root.foldfallSteam.ready()) move(steam(root.foldfallSteam)); else { Board.home = local('Steam is not connected, so these are your bests on this device.'); Board.changed(); } return; }
+    const api = document.querySelector('meta[name=foldfall-api]'); if (api) { Board.home = site(api.content); Board.changed(); return; }
     if (!root.claude || !root.claude.use) return;
     const [db, user] = await Promise.all([root.claude.use('db'), root.claude.use('user')]);
     if (!db || !user) { Board.home = local('Sign in to see everyone. These are your bests on this device.'); Board.changed(); return; }

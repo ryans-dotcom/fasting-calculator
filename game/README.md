@@ -9,3 +9,15 @@ A rage-quit climbing game that flips between 2D and 3D. Separate from the calcul
 - `leaderboard.js`: fastest and highest boards for each mode. Uses Steam in the desktop app, the
   page's shared database on the web, and this device only anywhere else.
 - `desktop/`: the Steam version. See `desktop/README.md`.
+
+## The website
+
+`node site/build.js` writes the public site to `dist-web/`; `api/scores.js` is its leaderboard.
+`node game/tools/check-api.js` tests the leaderboard. To launch on Vercel:
+
+1. Add New Project, import this repo, set **Root Directory** to `game`, Deploy.
+2. In the project: Storage, create **Upstash for Redis** (free tier), connect it to the project.
+3. Deployments, Redeploy. The board goes live and X link cards get the right address.
+
+Remove a bad score in the Upstash console: `ZREM z:climb_time <player>` (the player code is in the
+`who` field of `/api/scores?board=climb_time`).

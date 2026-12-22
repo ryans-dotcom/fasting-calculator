@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <title>Foldfall</title>
 <meta name="claude:search" content="Foldfall is a brutally hard rage-quit climbing game in the spirit of Getting Over It and Jump King, with the perspective flipping of Fez. The player guides a small mountaineer up a floating maze, switching between flat 2D and full 3D to cross impossible gaps, while wind shoves jumps off course and birds bomb anyone who stays flat. Solo or two-player split screen, where partners in different dimensions haul each other through portals. Shared leaderboards for fastest and highest climbs. Paper-cut colours, keyboard and touch.">
+<meta name="foldfall-url" content="https://claude.ai/artifact/FYymsAWLZwg2ZtHcCfXPjE">
+<link rel="artifact-thumbnail" href="thumb.jpg">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@500;700;800&display=swap">
 <style>
@@ -88,6 +90,9 @@ dl.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px}
 #rows li:nth-child(-n+3) span:first-child{font:400 22px/1 "Lilita One",Impact,sans-serif;color:var(--red)}
 #rows .me{background:var(--gold);border-color:transparent}#bclose{background:var(--gold)}
 #exit{width:100%;margin-top:10px}
+#dare{margin:0 0 12px;padding:12px 16px;border-radius:12px;background:var(--gold);font:400 22px/1.15 "Lilita One",Impact,sans-serif}
+.share{display:flex;gap:8px}.share>*{flex:1}#tweet{font:400 18px/1 "Lilita One",Impact,sans-serif;display:grid;place-items:center;min-height:48px;border-radius:12px;background:#111;color:#fff;text-decoration:none;box-shadow:0 4px 0 var(--ink)}#tweet:focus-visible{outline:4px solid var(--red);outline-offset:3px}
+#nameform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font-weight:700;font-size:14px}#nameform label{grid-column:1/-1}#nameform input{font:700 16px "Nunito Sans",sans-serif;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
 #bopen{width:100%;margin-top:14px;font-size:22px;background:var(--gold)}
 #load{position:fixed;inset:auto 0 24px;text-align:center;color:#fff;font-weight:800}
 @media(max-width:480px){#menu h1{font-size:64px}}
@@ -104,6 +109,7 @@ dl.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px}
   <div>
   <h1>Foldfall</h1>
   <p class="lead">Climb 81 metres. Flip between 2D and 3D to cross gaps that can't be crossed. If you fall, you fall all the way.</p>
+  <p id="dare" hidden></p>
   <div class="modes" id="modes">
     <button id="cont" hidden>Continue<small id="contl"></small></button>
     <button class="go" data-m="climb">The climb<small>No checkpoints. Birds from 25 m.</small></button>
@@ -123,12 +129,13 @@ dl.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px}
 <div id="card" class="panel" hidden role="dialog" aria-modal="true" aria-labelledby="ct"><div>
   <h2 id="ct">Paused</h2><p id="cp"></p>
   <dl id="stats"></dl>
-  <button id="resume">Keep climbing</button><button id="scores">Leaderboard</button><button id="mute">Sound on</button><button id="rage">Rage quit</button>
+  <button id="resume">Keep climbing</button><div class="share"><a id="tweet" target="_blank" rel="noopener">Post on X</a><button id="pic">Save picture</button></div><button id="scores">Leaderboard</button><button id="mute">Sound on</button><button id="rage">Rage quit</button>
 </div></div>
 <div id="board" class="panel" hidden role="dialog" aria-modal="true" aria-labelledby="bt"><div>
   <h2 id="bt">Leaderboard</h2>
   <div class="tabs" role="group" aria-label="Mode"><button data-tab="climb">The climb</button><button data-tab="birds">Bird season</button><button data-tab="duo">Two players</button></div>
   <div class="tabs" role="group" aria-label="Ranked by"><button data-tab="time">Fastest to the top</button><button data-tab="height">Highest climb</button></div>
+  <form id="nameform" hidden><label for="pname">Your name on the board</label><input id="pname" maxlength="16" autocomplete="nickname" placeholder="A climber"><button>Save</button></form>
   <ol id="rows"></ol><p id="bmsg" role="status"></p><p id="bnote"></p>
   <button id="bclose">Back</button>
 </div></div>
