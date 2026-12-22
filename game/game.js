@@ -190,20 +190,19 @@ function events(P) {
 }
 
 /* ---------- Panes: one screen, or half a screen each ---------- */
-const BONE = '<svg viewBox="0 0 28 16"><path d="M6 1a4 4 0 0 1 4 5h8a4 4 0 1 1 7 2 4 4 0 1 1-7 2h-8a4 4 0 1 1-7-2 4 4 0 0 1 3-7z" fill="#d93a2b"/></svg>';
 const TURN = '<svg viewBox="0 0 24 24" fill="none" stroke="#2c0f33" stroke-width="4"><path d="M20 19a9 9 0 0 0-14-9M5 3v8h8"/></svg>';
 const skies = $('skies'), huds = $('huds');
 function makePane() {
   const sky = document.createElement('div'); sky.className = 'sky'; sky.innerHTML = '<i></i><i></i>'; skies.append(sky);
   const hud = document.createElement('div'); hud.className = 'pane'; hud.innerHTML = `
-    <div class="tl"><div class="chip"><div class="big hm">0 m</div><span class="hb"></span></div><div class="chip bones">${BONE.repeat(3)}</div><div class="chip mate" hidden></div></div>
+    <div class="tl"><div class="chip"><div class="big hm">0 m</div><span class="hb"></span></div><div class="chip mate" hidden></div></div>
     <div class="tr"><div class="chip big dim">3D</div><div class="chip wind"><svg viewBox="-17 -17 34 34"><path class="arrow" d="M-14-3.500H2V-11L15 0 2 11V3.500H-14z" fill="currentColor"/></svg><span></span></div></div>
     <div class="say" role="status"></div>
     <div class="pad"><div class="stick"><div class="knob"></div></div><div class="btns">
       <button class="tq" aria-label="Turn left">${TURN}</button><button class="te" aria-label="Turn right">${TURN}</button><button class="rp">Rope</button><button class="tf">Flip</button><button class="tj">Jump</button></div></div>`;
   huds.append(hud);
   const q = c => hud.querySelector('.' + c), el = { sky3: sky.children[0], sky2: sky.children[1], sky, hud };
-  for (const c of ['hm', 'hb', 'bones', 'mate', 'dim', 'wind', 'arrow', 'say', 'stick', 'knob', 'tq', 'te', 'tf', 'tj', 'rp']) el[c] = q(c);
+  for (const c of ['hm', 'hb', 'mate', 'dim', 'wind', 'arrow', 'say', 'stick', 'knob', 'tq', 'te', 'tf', 'tj', 'rp']) el[c] = q(c);
   el.wl = el.wind.querySelector('span'); return el;
 }
 function makePlayer(i, S, run) {
@@ -440,7 +439,6 @@ function draw(P, dt) {
 function hudFor(P, pow, wx, wz) {
   const { S, el } = P, set = (e, v) => { if (e.textContent !== v) e.textContent = v; };
   set(el.hm, S.y.toFixed(1) + ' m'); set(el.hb, `Best ${(duo() ? bestDuo : best).toFixed(0)} m, ${time(P.run.t)}`); set(el.dim, S.flat ? '2D' : '3D');
-  [...el.bones.children].forEach((b, i) => b.classList.toggle('off', i >= S.hp));
   el.wind.hidden = pow === 0; el.wind.classList.toggle('gust', S.wind.phase === 'gust');
   const Rr = Sim.RIGHT[S.yaw], F = Sim.FWD[S.yaw], sr = wx * Rr[0] + wz * Rr[1], sf = wx * F[0] + wz * F[1], along = Math.abs(sr) > 0.4;
   el.arrow.style.opacity = S.wind.phase !== 'calm' && (!S.flat || along) ? 1 : 0.2; el.arrow.setAttribute('transform', `rotate(${S.flat ? (sr > 0 ? 0 : 180) : -Math.atan2(sf, sr) * 180 / Math.PI})`);
