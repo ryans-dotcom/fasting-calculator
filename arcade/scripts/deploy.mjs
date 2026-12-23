@@ -69,7 +69,7 @@ say('2 of 4  Storage for games')
 const bucket = wrangler(['r2', 'bucket', 'create', BUCKET])
 if (bucket.ok) console.log('Created.')
 else if (/already (exists|own)|10004/i.test(bucket.all)) console.log('Already there.')
-else if (/enable R2|10042/i.test(bucket.all)) stop('R2 storage is not switched on yet. In the Cloudflare dashboard, open “R2 Object Storage”, press the button to start, add a payment method (10 GB is free), then run this again.')
+else if (/enable R2|10042/i.test(bucket.all)) stop('R2 storage is not switched on yet. In the Cloudflare dashboard, open “Storage & databases”, “R2”, “Overview”, add a payment method (10 GB is free), then run this again.')
 else stop(`Could not create the storage bucket.\n${bucket.all.slice(-600)}`)
 
 // The setup key proves you are the owner when you create your account.

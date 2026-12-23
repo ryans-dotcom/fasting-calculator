@@ -65,7 +65,7 @@ document.addEventListener("securitypolicyviolation",function(e){post({t:"ip:bloc
 var g=HTMLCanvasElement.prototype.getContext;
 HTMLCanvasElement.prototype.getContext=function(k,o){if(/webgl/.test(k))o=Object.assign({},o,{preserveDrawingBuffer:true});return g.call(this,k,o)};
 W.addEventListener("message",function(e){if(e.source!==W.parent||!e.data||e.data.t!=="ip:snap")return;
-W.requestAnimationFrame(function(){try{var best=null;document.querySelectorAll("canvas").forEach(function(c){if(!best||c.width*c.height>best.width*best.height)best=c});
-if(!best||best.width<64)return post({t:"ip:snap",error:"no-canvas"});post({t:"ip:snap",image:best.toDataURL("image/webp",.92)})}catch(x){post({t:"ip:snap",error:String(x.message||x)})}})});
+var done=false,go=function(){if(done)return;done=true;try{var best=null;document.querySelectorAll("canvas").forEach(function(c){if(!best||c.width*c.height>best.width*best.height)best=c});
+if(!best||best.width<64)return post({t:"ip:snap",error:"no-canvas"});post({t:"ip:snap",image:best.toDataURL("image/webp",.92)})}catch(x){post({t:"ip:snap",error:String(x.message||x)})}};W.requestAnimationFrame(go);setTimeout(go,500)});
 }
 })();`
