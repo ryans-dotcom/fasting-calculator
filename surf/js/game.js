@@ -169,7 +169,7 @@ export class Game {
   playback(dt, inp) {
     const w = this.world, R = this.replay, st = this.state; if (R.n < 30) { w.render(); return; } if (st === 'replay' && (inp.taps.has('pause') || inp.taps.has('trickPress'))) return this.waveCard();
     const o = this.cycle(dt), was = this.playT; const g = w.s; this.playT += dt * this.rate; if (this.playT > this.to0) { if (st === 'replay') return this.waveCard(); this.shot++; const keep = this.shot; this.beginPlay(this.shots); this.shot = keep; return; }
-    R.apply(this.playT, w.field); this.effects(R.between(was, this.playT), st === 'replay' ? .8 : .25); this.rig.update(dt * this.rate, w, g.mode === 'wipe' ? { still: true, portrait: this.portrait } : o); if (st === 'card' && innerWidth > 820) this.shift(); this.present(dt * this.rate, dt);
+    R.apply(this.playT, w.field); this.effects(R.between(was, this.playT), st === 'replay' ? .8 : .25); this.rig.update(dt * this.rate, w, g.mode === 'wipe' ? { still: true, portrait: this.portrait } : o); if (st === 'card' && (innerWidth > 820 || innerHeight > innerWidth)) this.shift(); this.present(dt * this.rate, dt);
   }
 
   // ------------------------------------------------------------ intro

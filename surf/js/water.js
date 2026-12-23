@@ -13,7 +13,7 @@ vec3 lastP; vec4 lastProf;
 vec3 waveAt(float x,float u,out vec4 pr,out float T,out vec4 sc,out float e){
   sc=sect(x);T=stageOf(x,sc.x);
   // torn, uneven lip
-  float rag=(n1(x*1.9/sqrt(uH0))*.16+n1(x*4.3/sqrt(uH0))*.06)*uRag*smoothstep(-.35,.35,T)*(1.-smoothstep(3.,6.,T));
+  float rag=(n1(x*1.1/sqrt(uH0))*.13+n1(x*2.9/sqrt(uH0))*.05)*uRag*smoothstep(-.35,.35,T)*(1.-smoothstep(3.,6.,T));
   float lipZone=smoothstep(.30,.42,u)*(1.-smoothstep(.50,.60,u));
   pr=profAt(u,T+rag*lipZone,sc.y);
   e=envelope(x);
@@ -81,6 +81,10 @@ void main(){
   float nearF=exp(-dist*.010),nn=exp(-dist*.045);
   vec2 s=texture(uS0,vMat/uL.x).xy*mix(uChop,.16,vFace)+texture(uS1,vMat/uL.y).xy*mix(uChop,.34,vFace)*(.25+.75*nearF)+texture(uS2,vMat/uL.z).xy*mix(uChop,.60,vFace)*nn;
   // water being drawn up a steep face stretches into ribs
+  // the falling edge of the lip frays into threads
+  float lipD=abs(vU-.46),lipE=smoothstep(-.25,.35,vT)*(1.-smoothstep(3.2,4.6,vT))*vEnv,lipF=0.;
+  if(lipE>.01&&lipD<.06){float iq=1./sqrt(uH0);float th=texture(uFoamTex,vec2(vMat.x*1.15*iq,vT*.10+uTimeF*.03)).b*.45+texture(uFoamTex,vec2(vMat.x*3.4*iq+vU*2.,vU*7.-uTimeF*.25)).r*.65;
+    if(lipD<.020*lipE*smoothstep(.34,.80,th))discard;lipF=lipE*(1.-smoothstep(.008,.045,lipD+.012*th));}
   float rib=vFace*smoothstep(-7.,-.5,vT)*(1.-smoothstep(3.2,5.,vT));
   vec2 ru=vec2(vMat.x*.62,vMat.y*.060)/pow(uH0*.4,.6);
   float r0=texture(uFoamTex,ru).a,r1=texture(uFoamTex,ru+vec2(.012,0.)).a,r2=texture(uFoamTex,ru*vec2(3.1,1.7)+.31).a,r3=texture(uFoamTex,ru*vec2(3.1,1.7)+.31+vec2(.012,0.)).a;
@@ -180,7 +184,7 @@ void main(){
   float old=texture(uFoamTex,vMat/97.).a;
   float drift=(1.-inCore*vFace)*smoothstep(.50,.72,old)*uDrift*exp(-abs(vP.x-uXcF)/160.)*smoothstep(-.5,2.,vP.z);
   float cov=vFoam*mix(1.,vEnv,inCore);
-  cov=max(cov,max(caps,drift));
+  cov=max(cov,max(caps,drift));cov=max(cov,lipF*.72);
   // streaks of foam sucked up the face
   float fs=texture(uFoamTex,vec2(vMat.x*.34,vMat.y*.075)/pow(uH0*.4,.5)).r;
   float streak=rib*smoothstep(.30,.85,fs)*smoothstep(-3.5,.6,vT)*.30;
