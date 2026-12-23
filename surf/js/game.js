@@ -75,12 +75,12 @@ export class Game {
         await w.loadRider(d.rider, d.board, d.paint, w.def.flip); if (n === this.gearN && this.state === 'attract') { w.sel = this.sel(); w.rider.first = true; if (a === 'board') this.attract(true); } return;
       }
       case 'settings': case 'how': case 'credits': this.from = this.screen; return this.show(a, a === 'settings' ? { s: this.set, tier: TIERS[this.autoTier].name, fs: document.fullscreenEnabled } : { flip: this.playing || this.state === 'paused' ? this.def.flip : 0 });
-      case 'back': return this.show(this.from || 'title', this.from === 'title' ? { def: this.def } : undefined);
+      case 'back': return this.from === 'pause' && this.state === 'paused' ? this.show('pause') : this.show('title', { def: this.def });
       case 'set': return this.change(x.key, x.value);
       case 'full': try { await (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()); } catch { this.ui.toast('Full screen is not available here.'); } return;
       case 'skip': return this.skipIntro();
-      case 'next': return this.heat.over ? this.endHeat() : this.startWave();
-      case 'replay': return this.startReplay();
+      case 'next': return this.state !== 'card' ? undefined : this.heat.over ? this.endHeat() : this.startWave();
+      case 'replay': return this.state === 'card' ? this.startReplay() : undefined;
       case 'replayend': return this.waveCard();
       case 'resume': return this.resume();
       case 'photo': return this.startPhoto();

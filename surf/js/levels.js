@@ -70,11 +70,11 @@ export const LEVELS = [
     flip: 1, difficulty: .5, assist: 1, board: 'short', unlock: 8,
     wave: { height: 2.9, peel: 7.1, hollow: .62, length: 450, plan: [{ kind: 'wall', len: 60, hollow: .5 }, { kind: 'tube', len: 62, hollow: 1.02 }, { kind: 'ramp', len: 36, hollow: .66, size: 1.1 }, { kind: 'wall', len: 60, hollow: .45 }] },
     ocean: { wind: 4.4, fetch: 70, dir: -1.45, chop: 1.0, amp: .85 }, windZ: -2.8,
-    sky: { id: 'aurora', sunU: .6007, el: 26, az: 2.35, sun: [.80, .98, 1.25], tint: [.16, .21, .30], aurora: 1.15, disc: .25, moon: .9, ambient: 1.35, gain: .8 },
+    sky: { id: 'aurora', sunU: .6007, el: 26, az: 2.35, sun: [.80, .98, 1.25], tint: [.16, .21, .30], aurora: 1.15, disc: .25, moon: .9, ambient: 2.5, gain: .8 },
     water: { uAbsorb: [.42, .13, .12], uScatter: [.010, .060, .068], uDeep: [.005, .030, .042], uRough: .05 },
     exp: 1.5, fog: .00010, grade: { sat: 1.08, con: 1.04, high: [1.0, 1.02, 1.02], shadow: [.90, 1.0, 1.12] },
     shore: 140, floor: { depth: 3.6, relief: 1.0, cover: .85, tint: [.45, .5, .42], tex: 'coral_gravel' }, coral: 0, kelp: 1,
-    terrain: { sector: [-2.7, 3.55], r0: 150, r1: 9000, mat: { green: [.20, .27, .20], sand: [.42, .42, .45], rock: [.62, .68, .80], rockSat: .25, slope: .58, beach: 2.6, snow: 60, treeTop: 230 },
+    terrain: { sector: [-2.7, 3.55], r0: 150, r1: 9000, mat: { green: [.20, .27, .20], sand: [.42, .42, .45], rock: [.62, .68, .80], rockSat: .25, slope: .58, beach: 2.6, snow: 60, treeTop: 230, amb: 1.25 },
       glsl: `float land(vec2 p){float w=(fbmT(p*.0017+2.,3)-.5)*300.;float s=smax(p.y-330.-w,p.x-2600.-w+abs(p.y+300.)*.25,300.);s=smax(s,-p.y-2100.-w+p.x*.05,300.);float h=min(s*.06,3.)+smoothstep(10.,120.,s)*5.*fbmT(p*.016,3);
         float r=ridged(p*.00058+vec2(3.1,1.2),8),e=eroded(p*.0015+4.,9),big=fbmT(p*.0005+6.,3);float m=(.35+1.3*big)*(pow(r,1.1)*1250.+e*460.);m-=max(m-950.,0.)*.4;h+=smoothstep(80.,1250.,s)*m;return h;}` },
     plants: { fir: { n: 900, z: [18, 420], h: [2.6, 190], size: [.7, 1.5] } },
@@ -88,12 +88,13 @@ export const LEVELS = [
     flip: 1, difficulty: .45, assist: 1.05, board: 'fish', unlock: 11,
     wave: { height: 2.45, peel: 6.5, hollow: .6, length: 420, plan: [{ kind: 'tube', len: 50, hollow: 1.0 }, { kind: 'wall', len: 64, hollow: .4 }, { kind: 'ramp', len: 36, hollow: .62, size: 1.1 }] },
     ocean: { wind: 3.6, fetch: 50, dir: -1.45, chop: 1.0, amp: .8 }, windZ: -1.8,
-    sky: { id: 'glow', sunU: .599, el: 26, az: -.42, sun: [.95, 1.08, 1.38], tint: [.13, .17, .25], disc: .16, moon: 1.1, ambient: 1.25, gain: .85 },
-    water: { uAbsorb: [.34, .10, .075], uScatter: [.007, .050, .080], uDeep: [.003, .025, .05], uRough: .05 }, glow: 1.25,
+    sky: { id: 'glow', sunU: .599, el: 16, az: -.42, sun: [.95, 1.08, 1.38], tint: [.13, .17, .25], disc: .16, moon: 1.1, ambient: 3.0, gain: .85 },
+    water: { uAbsorb: [.34, .10, .075], uScatter: [.007, .050, .080], uDeep: [.003, .025, .05], uRough: .05 }, glow: .85,
     exp: 1.45, fog: .00012, grade: { sat: 1.12, con: 1.05, high: [.98, 1.0, 1.04], shadow: [.92, .98, 1.14] },
     shore: 150, floor: { depth: 2.8, relief: 1, cover: .8, tint: [.8, .95, 1.1], tex: 'coral_ground_02' }, coral: 1, glowCoral: 1,
-    terrain: { sector: [-1.6, 3.6], r0: 130, r1: 8000, mat: { green: [.34, .52, .36], sand: [1, .95, .9], rock: [1.1, 1.08, 1.05], slope: .55, beach: 3, strata: .7 },
-      glsl: `float karst(vec2 p,float g,float s,float amt){vec2 id=floor(p/g);float h=-20.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 k=id+vec2(i,j);vec3 r=hash32(k+s);if(r.z>amt)continue;vec2 c=(k+.2+.6*r.xy)*g;h=max(h,stack(p,c,g*(.14+.16*r.x),g*(.30+.42*r.y),r.z*50.));}return h;}
+    terrain: { sector: [-1.6, 3.6], r0: 130, r1: 8000, mat: { green: [.34, .52, .36], sand: [1, .95, .9], rock: [1.1, 1.08, 1.05], slope: .55, beach: 3, strata: .7, amb: 2.7 },
+      glsl: `float tower(vec2 p,vec2 c,float r,float h,float s){vec2 d=p-c;float l=length(d)+(fbmT(p*.03+s,4)-.5)*r*1.0+(fbmT(p*.12+s,3)-.5)*r*.25;float e=smoothstep(r,r*.80,l),q=min(max(l,0.)/r,1.);return e*h*(.14+.42*fbmT(p*.022+s*3.,4)+.78*sqrt(1.-q*q))-(1.-e)*20.;}
+        float karst(vec2 p,float g,float s,float amt){vec2 id=floor(p/g);float h=-20.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 k=id+vec2(i,j);vec3 r=hash32(k+s);if(r.z>amt)continue;vec2 c=(k+.2+.6*r.xy)*g;h=max(h,tower(p,c,g*(.14+.16*r.x),g*(.30+.42*r.y),r.z*50.));}return h;}
         float land(vec2 p){float w=(fbmT(p*.003+4.,3)-.5)*160.;float s=smax(p.y-300.-w,p.x-3300.-w,200.);float h=min(s*.05,3.)+smoothstep(30.,140.,s)*8.*fbmT(p*.012,3)-smoothstep(0.,-80.,s)*15.;
         h=max(h,karst(p,430.,3.,step(520.,p.x)*step(-1500.,-p.y)*step(-2400.,p.y)*.55));h=max(h,smoothstep(60.,160.,s)*karst(p,360.,8.,.8));return h;}` },
     plants: { palm: { n: 260, z: [5, 120], h: [1.8, 30], size: [.8, 1.3] } },

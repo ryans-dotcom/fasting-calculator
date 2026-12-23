@@ -87,7 +87,7 @@ export class World {
     const lift = s.mode === 'air' ? 0 : .015 + .05 * smooth(3, 10, s.speed); const p = V(...s.pos).addScaledVector(n, lift);
     // the board banks into turns and the tail digs in
     const side = n.clone().cross(f).normalize(), lean = s.lean * (s.mode === 'ride' ? .52 : .1); this.lean = damp(this.lean ?? 0, lean, 14, dt);
-    const bn = n.clone().multiplyScalar(Math.cos(this.lean)).addScaledVector(side, Math.sin(this.lean)).normalize(), nose = .05 + .10 * s.stalling + .05 * Math.abs(s.lean); const bf = f.clone().multiplyScalar(Math.cos(nose)).addScaledVector(bn, Math.sin(nose)).normalize(); bn.copy(bf).cross(side.copy(bn).cross(bf).normalize()).normalize();
+    const bn = n.clone().multiplyScalar(Math.cos(this.lean)).addScaledVector(side, Math.sin(this.lean)).normalize(), nose = .05 + .10 * s.stalling + .05 * Math.abs(s.lean); const bf = f.clone().multiplyScalar(Math.cos(nose)).addScaledVector(bn, Math.sin(nose)).normalize(); side.copy(bn).cross(bf).normalize(); bn.copy(bf).cross(side).normalize();
     if (wipe && !this.boardFree) this.boardFree = { p: p.clone(), v: V(s.vw[0] * .5, 3 + Math.random() * 2, s.vw[2] * .3 + 2), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, bn, bf)), w: V(3 - Math.random() * 6, 2, 3 - Math.random() * 6) };
     let bp = p, bfw = bf, bup = bn;
     if (this.boardFree && !wipe) this.boardFree = null;

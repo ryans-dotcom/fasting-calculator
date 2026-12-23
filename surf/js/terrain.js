@@ -53,12 +53,12 @@ export class Terrain {
     const M = def.mat || {}, V = (a) => new THREE.Vector3(...a);
     this.u = {
       ...SH, uH: { value: this.ht.texture }, uN: { value: this.nt.texture }, uCam: { value: V([0, 0, 0]) }, uSand: { value: tex.sand }, uRock: { value: tex.rock }, uRockN: { value: tex.rockN }, uGreen: { value: tex.green }, uSnow: { value: tex.snow },
-      uRockCol: { value: V(M.rock || [1, 1, 1]) }, uRockSat: { value: M.rockSat ?? 1 }, uGreenCol: { value: V(M.green || [1, 1, 1]) }, uSandCol: { value: V(M.sand || [1, 1, 1]) }, uSnowLine: { value: M.snow ?? 1e5 }, uSlope: { value: M.slope ?? .72 }, uStrata: { value: M.strata || 0 }, uForest: { value: M.forest ?? 1 }, uTreeTop: { value: M.treeTop ?? 1e5 }, uBeach: { value: M.beach ?? 4 },
+      uRockCol: { value: V(M.rock || [1, 1, 1]) }, uRockSat: { value: M.rockSat ?? 1 }, uGreenCol: { value: V(M.green || [1, 1, 1]) }, uSandCol: { value: V(M.sand || [1, 1, 1]) }, uSnowLine: { value: M.snow ?? 1e5 }, uSlope: { value: M.slope ?? .72 }, uStrata: { value: M.strata || 0 }, uForest: { value: M.forest ?? 1 }, uTreeTop: { value: M.treeTop ?? 1e5 }, uBeach: { value: M.beach ?? 4 }, uLandA: { value: M.amb ?? 1 },
     };
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: this.u, side: THREE.DoubleSide,
       vertexShader: `precision highp float;precision highp sampler2D;\n${maps}uniform sampler2D uH;out vec2 vUv;out vec3 vL,vP;void main(){vUv=uv;float h=textureLod(uH,uv,0.).r;vec2 p=polar(uv);vL=vec3(p.x,h,p.y);vP=(modelMatrix*vec4(vL,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
       fragmentShader: `precision highp float;precision highp sampler2D;in vec2 vUv;in vec3 vL,vP;layout(location=0) out vec4 o;${COMMON}${ENV}${FOG}
-        uniform sampler2D uN,uSand,uRock,uRockN,uGreen,uSnow,uFoamTex;uniform vec3 uCam,uRockCol,uGreenCol,uSandCol;uniform float uRockSat,uSnowLine,uSlope,uStrata,uForest,uTreeTop,uBeach,uTime;
+        uniform sampler2D uN,uSand,uRock,uRockN,uGreen,uSnow,uFoamTex;uniform vec3 uCam,uRockCol,uGreenCol,uSandCol;uniform float uRockSat,uSnowLine,uSlope,uStrata,uForest,uTreeTop,uBeach,uTime,uLandA;
         vec3 lin(vec3 c){return pow(c,vec3(2.2));}
         void main(){if(vL.y<-7.)discard;vec4 m=texture(uN,vUv);vec2 nx=m.xy*2.-1.;vec3 n=vec3(nx.x,sqrt(max(0.,1.-dot(nx,nx))),nx.y);n=normalize(n);
           float dist=length(uCam-vP);vec2 q=vL.xz;float far=smoothstep(200.,2400.,dist);
@@ -77,14 +77,15 @@ export class Terrain {
           vec3 vn=normalize(n+vec3(c0-cx,0.,c0-cz)*7.*uForest);
           vec3 rnn=normalize(n+(an.x>an.z?vec3(0.,rn.y,rn.x):vec3(rn.x,rn.y,0.))*.55);
           float snow=smoothstep(uSnowLine-60.,uSnowLine+130.,vL.y+(mac-.5)*260.)*smoothstep(.42,.60,steep);
+          veg*=1.-snow;
           float beach=(1.-smoothstep(uBeach-.5,uBeach+2.,vL.y+(mic-.5)*3.))*smoothstep(.72,.9,n.y);
           vec3 c=mix(rk,gr*mix(1.,.55+.75*c0,uForest),veg),N=mix(rnn,vn,veg);
           c=mix(c,sd,beach);N=normalize(mix(N,n,beach));
-          c=mix(c,lin(texture(uSnow,q/70.).rgb)*vec3(1.08,1.1,1.14),snow);N=normalize(mix(N,normalize(n+rnn*.15),snow));
+          c=mix(c,mix(vec3(.80),lin(texture(uSnow,q/83.).rgb)*.55+lin(texture(uSnow,q.yx/391.).rgb)*.55,.55)*vec3(1.02,1.07,1.14)*(.86+.28*mac),snow);N=normalize(mix(N,normalize(n+rnn*.15),snow));
           // wet band and shore wash
           float run=.55+.35*sin(uTime*.45+q.x*.012)+.5*(mic-.5);float wet=smoothstep(2.2,.4,vL.y);c*=mix(1.,.55,wet*(1.-snow));
           float sh=m.a,nl=saturate(dot(N,uSunDir));
-          vec3 amb=irradiance(N)*m.b*mix(1.,.6+.5*c0,veg*uForest);
+          vec3 amb=irradiance(N)*uLandA*m.b*mix(1.,.6+.5*c0,veg*uForest);
           float back=pow(saturate(dot(normalize(vP-uCam),uSunDir)),4.)*veg*.35;
           vec3 col=c*(uSunCol*sh*(nl+back)*.30+amb*.50);
           float wash=smoothstep(run+.55,run-.25,vL.y)*step(-1.,vL.y);float lc=texture(uFoamTex,q/14.+uTime*.004).r;

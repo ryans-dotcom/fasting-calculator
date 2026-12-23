@@ -14,7 +14,7 @@ vec3 skyTex(vec3 d,float l){
 }
 vec3 aurora(vec3 d){
   if(d.y<.02||uAurora<=0.)return vec3(0.);
-  vec3 c=vec3(0.);float t=uTimeA*.03;
+  vec3 c=vec3(0.);float t=uTimeA*.03;d.xz=mat2(.42,.91,-.91,.42)*d.xz;
   // three curtains, marched upward from their bright lower edge
   for(int k=0;k<3;k++){float fk=float(k);
     for(int i=0;i<22;i++){float h=float(i)/22.;float y=(.95+h*1.15+fk*.12);vec2 p=d.xz/(d.y+.10)*y;
@@ -25,7 +25,7 @@ vec3 aurora(vec3 d){
       float fall=exp(-h*3.6)*smoothstep(0.,.05,h+.02);
       vec3 col=mix(vec3(.08,1.,.42),vec3(.52,.10,.95),smoothstep(.18,.85,h));
       c+=col*band*ray*fall;}}
-  return c*uAurora*.24*smoothstep(.02,.16,d.y);
+  return c*uAurora*.34*smoothstep(.02,.16,d.y);
 }`;
 
 export class Sky {

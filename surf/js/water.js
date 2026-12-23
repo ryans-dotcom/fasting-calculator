@@ -119,7 +119,7 @@ void main(){
   float rough=uRough*mix(1.,.62,vFace)+.10*smoothstep(20.,700.,dist)+.05*(1.-exp(-dist*.02));
   // ---- refraction
   vec2 uv=vScr.xy/vScr.w*.5+.5;float zS=vScr.w;
-  vec3 vn=(viewMatrix*vec4(n,0.)).xyz;
+  vec3 vn=(viewMatrix*vec4(normalize(mix(N,n,.14)),0.)).xyz; // fine ripples would shred what is seen through them
   vec2 off=vn.xy*vec2(uRes.y/uRes.x,1.)*.55/(1.+zS*.25);
   float zO=linZ(texture(uOpaqueZ,uv).r),wet=max(zO-zS,0.);
   off*=smoothstep(0.,1.2,wet);
@@ -208,7 +208,8 @@ void main(){
   float cav=mix(1.,(.50+.45*b0+.28*c0)*(.70+.30*saturate(vLumpA)),thick*smoothstep(.04,.6,vLumpA));
   float wrapL=saturate((dot(fn,uSunDir)+.35)/1.35);
   float sv=mix(sunVis,1.,.15);
-  vec3 fc=uFoamCol*(uSunCol*sv*wrapL*.225+irradiance(fn)*mix(.42,1.,skyVis)*.36+uSunCol*uScatter*.35*back*(1.-sunVis))*cav*(.80+.28*mix(fine,fzz*1.1,bo));
+  vec3 fc=uFoamCol*(uSunCol*sv*wrapL*.225+irradiance(normalize(fn+vec3(0.,.45,0.)))*mix(.42,1.,skyVis)*.36+uSunCol*uScatter*.35*back*(1.-sunVis))*cav*(.80+.28*mix(fine,fzz*1.1,bo));
+  fc=mix(fc,max(fc,body*1.12+uFoamCol*.02*ambUp),cor*step(vLumpA,.2)); // lace on a lit sheet of water lets the light through
   // aerated water just under the foam goes pale and minty
   float halo=smoothstep(.0,.75,cov)*(1.-a)*.55;
   col=mix(col,(uScatter*3.0+.05)*(uSunCol*sunVis*.22+ambUp*.55),halo*.75);
@@ -219,7 +220,7 @@ void main(){
     for(int i=0;i<6;i++){float d=length(vP-uGlowAt[i].xyz);act+=uGlowAt[i].w*exp(-d*d*1.4)*(.45+lc);}
     float tw=.75+.5*texture(uFoamTex,vMat/3.1+uTimeF*.03).g;
     col+=vec3(.035,.42,1.)*act*uGlow*tw*mix(1.,.55,a);
-    col+=vec3(.10,.75,1.)*pow(saturate(act*tw*1.05),4.)*uGlow*.9;
+    col+=vec3(.10,.75,1.)*pow(saturate(act*tw*1.05),4.)*uGlow*.55;
   }
   col+=uFlash*vec3(.6,.7,1.)*(.05+.5*F+.35*a);
   col=applyFog(col,uCam,vP);
