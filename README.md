@@ -46,6 +46,19 @@ Then open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ---
 
+## 🛩️ Bonus: Saltwind Flying Club
+
+An original 3D island flying game lives in `public/saltwind/`. It is separate from the calculator and has no build step.
+
+- **Play locally:** `npm run dev`, then open [http://localhost:5173/saltwind/index.html](http://localhost:5173/saltwind/index.html)
+- **Play when deployed:** `https://your-site/saltwind/`
+- **What is in it:** six aircraft, 24 scored lessons, free flight with letters, landmarks and badges to find, split screen, and online rooms with four party games
+- **Flying with friends:** choose *Fly with friends*, *Open a room*, then send the link or the four-letter code. Players connect straight to each other. The free public PeerJS service introduces them, so some strict work or school networks may block it
+- **Controls:** keyboard, gamepad or touch. The pause screen lists them
+- **Code:** `js/lessons.js` holds the lessons, `js/layout.js` the map, `js/physics.js` the flight model and `js/net.js` the online part. `vendor/` holds three.js and PeerJS, both MIT licensed
+
+---
+
 ## 🌐 Custom domain (optional, ~$10–15/year)
 
 1. Buy a domain at [namecheap.com](https://namecheap.com) or [cloudflare.com](https://cloudflare.com/products/registrar/) (Cloudflare is cheapest, at-cost pricing)

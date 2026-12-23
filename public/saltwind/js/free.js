@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { SIGHTS, DRIFTS, RUNWAYS } from './layout.js';
 import { Shade } from './player.js';
 import { Tour } from './brain.js';
+import { GLIDERS } from './lessons.js';
 const rand = Math.random;
 
 const V3 = THREE.Vector3, v = new V3();
@@ -71,7 +72,7 @@ export class Free {
   step(dt) {
     this.t += dt; const g = this.game, S = g.save, a = this.w.atmos; if (this.drift) a.hour = (a.hour + dt / 150) % 24; for (const t of this.tours) t.update(dt, this.t);
     g.players.forEach((P, i) => {
-      const f = P.flight, s = this.st[i], p = f.pos; if (f.crashed) { if (f.crashT > 2.6) this.again(P); return; }
+      const f = P.flight, s = this.st[i], p = f.pos; if (f.crashed) { if (f.crashT > 2.6) this.again(P); return; } if (f.rested && GLIDERS[f.kind] && g.input.state[P.slot].power > 0.5) { this.again(P); g.cue('whoosh'); return; }
       for (const L of [...this.letters]) if (L.touch(p, P.look.craft === 'marrow' ? 5 : 2.5)) { this.letters.splice(this.letters.indexOf(L), 1); S.post.push(L.i); g.keep(); this.w.fx.spark(L.x, L.y, L.z, 0xfff0c0, 24, 9); g.props.remove(L); g.cue('find'); g.card(`Letter ${S.post.length} of ${POST.length}`, '', POST[L.i][3]); const n = S.post.length; if (n === 10) this.unlock('Confetti smoke is in the hangar.'); if (n === 20) this.unlock('Rainbow smoke is in the hangar.'); if (n === POST.length) { this.badge('post'); this.unlock('The gold paint is in the hangar. Tell no one.'); } }
       if ((this.t * 4 + i) % 1 < dt * 4) for (const q of SIGHTS) if (!S.sights.includes(q.id) && Math.hypot(p.x - q.x, p.z - q.z) < q.r && Math.abs(p.y - q.y) < q.r) { S.sights.push(q.id); g.keep(); g.cue('find'); g.card(`Landmark ${S.sights.length} of ${SIGHTS.length}`, q.name, q.note); if (S.sights.length === SIGHTS.length) this.badge('sights'); }
       if (f.airspeed > 11 && !f.ground && f.surf.kind === 'water' && f.agl < 4) { s.skim += f.airspeed * dt; if (s.skim > 800) this.badge('skim'); } else if (f.agl > 7 || f.ground) s.skim = 0; if (p.y > 1500) this.badge('high'); if (a.weather.bolt && !f.ground && (s.storm += dt) > 60) this.badge('storm'); if (a.isNight && this.w.atmos.weather.grey < 0.3 && Math.hypot(p.x + 1350, p.z + 3080) < 1500 && p.y > 200) this.badge('aurora');
@@ -83,7 +84,7 @@ export class Free {
     const f = P.flight, s = this.st[this.game.players.indexOf(P)]; if (e.type === 'crash') { if (e.why === 'lava') this.badge('lava'); return; }
     if (e.type === 'stunt') { s.combo++; s.comboT = 5; const pts = e.pts * s.combo; s.score += pts; this.game.toastTo(P, e.name + (s.combo > 1 ? ` ×${s.combo}` : ''), `+${pts}`); this.game.cue('stunt'); if (/oop/.test(e.name)) this.badge('loop'); }
     if (e.type === 'touch') { this.game.cue(e.surface === 'water' ? 'splash' : e.soft > 0.6 ? 'soft' : 'thud'); s.touch = e; }
-    if (e.type === 'rest') { if (e.surface === 'whale') { this.badge('whale'); this.game.cue('whale'); this.say('Marigold has noticed you. She is being polite about it.', 5); } const t = this.w.isles.spireTop; if (e.surface === 'pad' && Math.hypot(e.x - t[0], e.z - t[2]) < 18 && e.y > 200) this.badge('spire'); if (DRIFTS.some((d) => Math.hypot(e.x - d.x, e.z - d.z) < d.r && Math.abs(e.y - d.y) < 8)) this.badge('orchard'); if (s.touch && s.touch.soft > 0.93 && f.kind !== 'marrow' && f.kind !== 'damsel') { this.game.toastTo(P, 'Feather landing'); this.badge('feather'); } P.home = { x: e.x, y: e.y + 1, z: e.z, heading: f.headingNow, ground: e.surface !== 'whale' }; }
+    if (e.type === 'rest') { if (e.surface === 'whale') { this.badge('whale'); this.game.cue('whale'); this.say('Marigold has noticed you. She is being polite about it.', 5); } const t = this.w.isles.spireTop; if (e.surface === 'pad' && Math.hypot(e.x - t[0], e.z - t[2]) < 18 && e.y > 200) this.badge('spire'); if (DRIFTS.some((d) => Math.hypot(e.x - d.x, e.z - d.z) < d.r && Math.abs(e.y - d.y) < 8)) this.badge('orchard'); if (s.touch && s.touch.soft > 0.93 && f.kind !== 'marrow' && f.kind !== 'damsel') { this.game.toastTo(P, 'Feather landing'); this.badge('feather'); } if (GLIDERS[f.kind]) this.say(`Stay as long as you like. ${{ touch: 'Hold the big button', pad: 'Hold RT' }[this.game.input.device] || (P.slot ? 'Hold /' : 'Hold Space')} and a helpful gust will take you back up.`, 6); P.home = { x: e.x, y: e.y + 1, z: e.z, heading: f.headingNow, ground: e.surface !== 'whale' }; }
   }
   again(P) { const f = P.flight, g = Math.max(0, this.w.terrain.at(f.pos.x, f.pos.z)); if (f.kind === 'kettle' || f.kind === 'damsel') P.spawn({ x: f.pos.x, y: g + 40, z: f.pos.z, heading: f.headingNow }); else { const up = f.kind === 'gadabout' ? 700 : f.kind === 'bellows' ? 260 : 110; P.spawn({ x: f.pos.x, y: Math.max(g, 0) + up, z: f.pos.z, heading: f.headingNow }); } this.st[this.game.players.indexOf(P)].prev.copy(P.flight.pos); }
   act() { return false; }

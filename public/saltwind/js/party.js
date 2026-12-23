@@ -5,7 +5,7 @@ import { Brain } from './brain.js';
 import { Shade } from './player.js';
 import { PILOTS } from './pilots.js';
 import { Rng, TAU } from './math.js';
-import { clock } from './lessons.js';
+import { clock, GLIDERS } from './lessons.js';
 import { now } from './net.js';
 
 const V3 = THREE.Vector3, v = new V3(), w = new V3();
@@ -53,7 +53,7 @@ export class Party {
     // Alone, the clock waits for you while the game is paused. In a room it belongs to everybody.
     const T = now(); if (!this.game.net?.on && this.seen && T - this.seen > 0.3) this.spec.at += T - this.seen - dt; this.seen = T;
     this.t = T - this.spec.at; if (this.paused) return; const c = Math.ceil(-this.t); if (c !== this.last && c >= 0 && c < 4) this.game.cue(c > 0 ? 'count' : 'go'); this.last = c; this.live = this.t >= 0 && !this.over; for (const e of this.ents) if (e.bot) e.bot.update(dt, this.live ? this.plan(e) : null, this.live); if (!this.live) return;
-    for (const e of this.ents) { const f = e.P?.flight || e.bot.flight; if (e.P && f.crashed && f.crashT > 2) { const g = Math.max(0, this.w.terrain.at(f.pos.x, f.pos.z)) + 70; const back = this.spec.k === 'rally' && e.n ? this.gates[e.n - 1] : null; e.P.spawn(back ? { x: back.p.x, y: back.p.y, z: back.p.z, heading: Math.atan2(back.dir.x, -back.dir.z) } : { x: f.pos.x, y: g, z: f.pos.z, heading: f.headingNow }); e.prev.copy(f.pos); } if (!f.crashed) this[this.spec.k](e, f, dt); e.prev.copy(f.pos); }
+    for (const e of this.ents) { const f = e.P?.flight || e.bot.flight; if (e.P && ((f.crashed && f.crashT > 2) || (f.rested && GLIDERS[f.kind]))) { const g = Math.max(0, this.w.terrain.at(f.pos.x, f.pos.z)) + (GLIDERS[f.kind] ? 180 : 70); const back = this.spec.k === 'rally' && e.n ? this.gates[e.n - 1] : null; e.P.spawn(back ? { x: back.p.x, y: back.p.y, z: back.p.z, heading: Math.atan2(back.dir.x, -back.dir.z) } : { x: f.pos.x, y: g, z: f.pos.z, heading: f.headingNow }); e.prev.copy(f.pos); } if (!f.crashed) this[this.spec.k](e, f, dt); e.prev.copy(f.pos); }
     if (this.spec.k === 'pop') this.claims(); this.share(); const list = this.all, end = this.t > this.secs || (this.spec.k === 'rally' && list.every((e) => e.done)) || (this.spec.k === 'pop' && this.balls.every((b) => b.owner)); if (end) this.finish();
   }
   rally(e, f) {

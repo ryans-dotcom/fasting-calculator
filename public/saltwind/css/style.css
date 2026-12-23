@@ -118,6 +118,7 @@ kbd { font: 700 .88em/1 var(--body); background: var(--sail); border: 1.5px soli
 .chart { position: relative; width: min(74vh, calc(100vw - 72px)); aspect-ratio: 1; margin: 0 auto; border-radius: 12px; overflow: hidden; } .chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* --- in flight --- */
+.club { pointer-events: auto; position: absolute; top: calc(12px + var(--st)); right: calc(14px + var(--sr)); display: flex; gap: 8px; align-items: center; --claude-color: var(--ink); --claude-background: var(--sail); --claude-radius: 22px; --claude-height: 44px; }
 #say { position: fixed; left: 50%; top: calc(58px + var(--st)); transform: translate(-50%, -10px); width: max-content; max-width: min(560px, calc(100vw - 32px)); padding: 11px 20px 12px; border-radius: 22px; background: var(--sail); color: var(--ink); font-weight: 600; font-size: 17px; opacity: 0; transition: opacity .25s, transform .25s; z-index: 10; pointer-events: none; text-align: center; box-shadow: 0 5px 18px rgba(5, 30, 36, .3); }
 #say.on { opacity: 1; transform: translate(-50%, 0); } #say b { color: var(--lagoon-d); font-weight: 800; }
 #cards { position: fixed; right: calc(20px + var(--sr)); top: calc(78px + var(--st)); width: min(330px, calc(100vw - 40px)); display: grid; gap: 10px; z-index: 11; pointer-events: none; }

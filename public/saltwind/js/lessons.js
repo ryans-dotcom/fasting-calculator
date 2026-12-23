@@ -101,7 +101,7 @@ export const LESSONS = [
   { id: 'g4', craft: 'gadabout', title: 'The Orchard Drop', place: 'The floating islands', hour: 17.6, weather: 'fair', wind: 2, par: 100, max: 190, time: 15, need: 'g3',
     brief: 'Dive past the Attic, between the drifting islands, and land under canopy on an orchard in the sky.',
     tips: ['Miss the Orchard and it is a long way down. You will have time to think about it.', 'Open early, over the top of the island, and spiral in.'],
-    start: { at: [1700, -3640, { y: 1420 }], to: [1500, -3400] }, goals: [{ t: 'gates', pts: 40, list: [[1500, -3390, { y: 1282 }, 18], [1310, -3140, { y: 1142 }, 18], [1140, -2920, { y: 1022 }, 17], [990, -2690, { y: 900 }, 17], [780, -2560, { y: 790 }, 17]] }, { t: 'land', pts: 45, at: [1020, -2700], roof: 'orchard', r: 13 }] },
+    start: { at: [1700, -3640, { y: 1420 }], to: [1500, -3400] }, goals: [{ t: 'gates', pts: 40, list: [[1500, -3390, { y: 1282 }, 18], [1310, -3140, { y: 1142 }, 18], [1140, -2920, { y: 1022 }, 17], [990, -2690, { y: 900 }, 17], [806, -2502, { y: 802 }, 19]] }, { t: 'land', pts: 45, at: [1020, -2700], roof: 'orchard', r: 13 }] },
 
   // --- Old Marrow ---
   { id: 'm1', craft: 'marrow', title: 'Light Breeze', place: 'Pellin', hour: 8, weather: 'clear', wind: 1.5, par: 170, max: 360, time: 10,
@@ -159,6 +159,8 @@ export class Lesson {
   }
   event(e) {
     if (e.type === 'crash') { if (this.over) return; this.falls++; this.say(pick(LINES.crash)); this.recover = 2.6; this.goal?.fell?.(); return; } if (this.over || !this.live) return; this.goal?.event?.(e, this.player.flight);
+    // Down too soon, in something that cannot take off again: a tumble, and back up you go.
+    if (e.type === 'rest' && GLIDERS[this.def.craft] && !(this.goal instanceof GOAL.land) && this.recover <= 0) { this.falls++; this.recover = 2.6; this.say('A lovely landing, and far too soon. Up you go.'); this.goal?.fell?.(); }
   }
   act(on) { return this.goal?.act?.(on, this.player.flight) || false; }
   finish() {
@@ -173,6 +175,9 @@ export const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).
 const inside = (d) => (d < 0.4 ? 1 : lerp(1, 0.7, (d - 0.4) / 0.6));
 
 class Base { constructor(L, g) { this.L = L; this.g = g; this.done = false; this.got = 0; this.key = Math.random(); } begin() {} step() {} }
+
+/** Aircraft that go down very nicely and do not go up from there. */
+export const GLIDERS = { bellows: 1, gadabout: 1 };
 
 const GOAL = {
   gates: class extends Base {
@@ -212,9 +217,9 @@ const GOAL = {
       this.line = g.runway ? `Land at ${this.rw.name}` : g.water === true ? 'Land on the water inside the buoys' : g.raft ? 'Land on the raft' : 'Land on the target';
     }
     begin() { const { g, p, L } = this; if (g.runway) this.prop = L.props.beam({ x: p.x, y: p.y, z: p.z, r: 10, color: 0x1fb5a8 }); else if (g.water) { this.prop = L.props.beam({ x: p.x, y: 0, z: p.z, r: 12, color: 0xff5a3c }); this.buoys = L.props.gate && ring(L, p, this.r); } else this.prop = L.props.target({ x: p.x, z: p.z, r: this.r, y: g.roof ? p.y : undefined, raft: g.raft }); this.bounce = 0; this.L.keep(); }
-    event(e, f) { if (e.type === 'touch') { this.last = e; this.bounce++; this.L.game.cue(e.soft > 0.6 ? 'soft' : 'thud'); } if (e.type === 'rest') { const D = Math.hypot(e.x - this.p.x, e.z - this.p.z); if (this.rw) { const r = this.rw, u = (e.x - r.x) * Math.sin(r.rot) - (e.z - r.z) * Math.cos(r.rot), s = Math.abs((e.x - r.x) * Math.cos(r.rot) + (e.z - r.z) * Math.sin(r.rot)); if (Math.abs(u) > r.len / 2 + 60 || s > 60) return this.L.say('Nice field. Wrong field.'); this.place = s < r.w / 2 ? 1 : 0.55; } else if (D < this.r) this.place = this.g.water === true ? 1 - 0.35 * (D / this.r) : lerp(1, 0.6, smooth(0.15, 1, D / this.r)); else if (this.g.skip || (D < this.r * 5 && this.L.def.craft !== 'puddle')) this.place = this.g.skip ? 0.5 : 0.35 * (1 - D / (this.r * 5)) + 0.1; else return this.L.say('Good landing. Now do it where we painted the target.'); this.soft = this.last?.soft ?? 1; this.off = D; this.done = true; if (this.soft > 0.5) this.L.w.fx.confetti(e.x, e.y + 2, e.z); this.L.say(pick(LINES.land)); this.L.game.cue('big'); } }
+    event(e, f) { if (e.type === 'touch') { this.last = e; this.bounce++; this.L.game.cue(e.soft > 0.6 ? 'soft' : 'thud'); } if (e.type === 'rest') { const D = Math.hypot(e.x - this.p.x, e.z - this.p.z); if (this.rw) { const r = this.rw, u = (e.x - r.x) * Math.sin(r.rot) - (e.z - r.z) * Math.cos(r.rot), s = Math.abs((e.x - r.x) * Math.cos(r.rot) + (e.z - r.z) * Math.sin(r.rot)); if (Math.abs(u) > r.len / 2 + 60 || s > 60) return this.L.say('Nice field. Wrong field.'); this.place = s < r.w / 2 ? 1 : 0.55; } else if (D < this.r) this.place = this.g.water === true ? 1 - 0.35 * (D / this.r) : lerp(1, 0.6, smooth(0.15, 1, D / this.r)); else if (this.g.skip || (D < this.r * 5 && this.L.def.craft !== 'puddle')) this.place = this.g.skip ? 0.5 : 0.35 * (1 - D / (this.r * 5)) + 0.1; else if (GLIDERS[this.L.def.craft]) this.place = 0; else return this.L.say('Good landing. Now do it where we painted the target.'); this.soft = this.last?.soft ?? 1; this.off = D; this.done = true; if (this.soft > 0.5) this.L.w.fx.confetti(e.x, e.y + 2, e.z); this.L.say(pick(LINES.land)); this.L.game.cue('big'); } }
     fell() { if (this.L.def.craft === 'gadabout' || this.L.def.craft === 'bellows') this.L.safe = this.L.safe || this.L.startAt; }
-    finish(late) { const p = this.g.pts; this.L.mark(this.rw ? 'On the runway' : this.off !== undefined && this.g.water !== true ? `On target, ${this.off.toFixed(0)} m out` : 'In the right place', late ? 0 : p * 0.6 * this.place, p * 0.6); this.L.mark(`Touch${this.bounce > 2 ? `, ${this.bounce - 1} bounces` : ''}`, late ? 0 : p * 0.4 * clamp(this.soft - Math.max(0, this.bounce - 2) * 0.15, 0, 1), p * 0.4); }
+    finish(late) { const p = this.g.pts; this.L.mark(this.rw ? 'On the runway' : this.off !== undefined && this.g.water !== true ? `${this.off < this.r ? 'On' : 'Off'} target, ${this.off.toFixed(0)} m out` : 'In the right place', late ? 0 : p * 0.6 * this.place, p * 0.6); this.L.mark(`Touch${this.bounce > 2 ? `, ${this.bounce - 1} bounces` : ''}`, late ? 0 : p * 0.4 * clamp(this.soft - Math.max(0, this.bounce - 2) * 0.15, 0, 1), p * 0.4); }
     markers() { return [{ p: this.p, next: true, land: true }]; }
     aim() { return { p: this.p, r: this.r, land: this.rw ? 'runway' : this.g.water === true ? 'water' : 'spot', rot: this.rw?.rot, len: this.rw?.len || 300, key: this.key }; }
   },
