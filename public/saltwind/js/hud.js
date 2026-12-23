@@ -30,8 +30,8 @@ export class Hud {
     // Dials
     const R = 54 * k, by = touch ? pad + safe[0] + R + (small ? 40 * k : 34) : H - pad - R, kph = s('v', r.speed * 3.6), alt = s('a', r.alt, 14), cl = s('c', r.climb, 6); const cx = touch ? W - pad - safe[1] - R : W / 2 + R * 1.12, sx = touch ? cx - R * 2.16 : W / 2 - R * 1.12; this.speedo(sx, by, R, kph, r, P.look.craft, s); this.altimeter(cx, by, R, alt, r.agl, cl, info?.layers, P); this.gauge(P.look.craft, touch ? sx - R * 1.45 : cx + R * 1.5, by, R, r, s);
     if (!small || !touch) this.compass(W / 2, pad + safe[0] + 8, Math.min(330 * k, W * 0.34), r.heading, P, info); if (r.stall > 0.55 && !r.ground && Math.sin(performance.now() / 70) > -0.2) this.text('STALL', touch ? W / 2 : sx, touch ? H * 0.3 : by - R * 1.28, 17 * k, { col: SUN, al: 'center', wt: 800 });
-    const mr = (small ? 50 : 74) * k; if (!opt.noMap) { if (touch) this.minimap(pad + safe[3] + mr, pad + safe[0] + mr + (info ? 74 * k : 46), mr, P, r, info, opt); else this.minimap(pad + mr, H - pad - mr, mr, P, r, info, opt); }
-    if (info) this.lesson(info, pad + safe[3] + (touch ? 50 : 0), pad + safe[0], W, H, k, small); if (opt.name) this.text(opt.name, W - pad, pad + 18 * k, 16 * k, { al: 'right' });
+    const mr = (small ? 50 : 74) * k; if (!opt.noMap) { if (touch) this.minimap(pad + safe[3] + mr, pad + safe[0] + mr + (info ? 84 * k : 54), mr, P, r, info, opt); else this.minimap(pad + mr, H - pad - mr, mr, P, r, info, opt); }
+    if (info) this.lesson(info, pad + safe[3] + (touch ? 58 : 0), pad + safe[0], W, H, k, small); if (opt.name) this.text(opt.name, W - pad, pad + 18 * k, 16 * k, { al: 'right' });
     if (P.toastT > 0) { P.toastT -= dt; const a = sat(P.toastT * 2.5); c.globalAlpha = a; this.text(P.toast, W / 2, H * 0.3 - (1.6 - P.toastT) * 12, 26 * k, { al: 'center', wt: 800, col: SUN }); if (P.toastN) this.text(P.toastN, W / 2, H * 0.3 + 26 * k - (1.6 - P.toastT) * 12, 17 * k, { al: 'center' }); c.globalAlpha = 1; }
     c.restore();
   }
