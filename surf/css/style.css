@@ -88,8 +88,8 @@ kbd{font:700 .86em/1 Archivo,sans-serif;display:inline-block;min-width:1.9em;pad
 /* score cards */
 .res{align-items:flex-end;justify-content:flex-start}
 .res .card{width:min(440px,100%);max-height:100%;overflow:auto;padding:clamp(18px,2vw,28px)}
-.score{display:flex;align-items:flex-end;gap:14px}.score b{font-size:clamp(68px,8vw,104px);font-stretch:112%;font-weight:800;letter-spacing:-.05em;line-height:.8;font-variant-numeric:tabular-nums}
-.score span{font-size:19px;font-weight:700;line-height:1.2}
+.score{display:flex;align-items:flex-end;gap:14px}.score b{flex:none;font-size:clamp(64px,6.6vw,84px);font-stretch:112%;font-weight:800;letter-spacing:-.05em;line-height:.8;font-variant-numeric:tabular-nums}
+.score span{flex:1;font-size:18px;font-weight:700;line-height:1.2}
 .res .why{margin-top:12px;font-weight:600}
 .moves{list-style:none;padding:0;margin:14px 0;border-top:1.5px solid var(--ink)}
 .moves li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.moves i{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600}
@@ -176,5 +176,5 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--coral);justify-se
   .touching #hint{top:auto;bottom:calc(12px + var(--sab));max-width:min(44vw,420px)}.touching #feed{top:76px}.touching #tube{bottom:26%}
   .card>.row{position:sticky;bottom:-18px;margin:10px 0 -18px;padding:10px 0 18px;background:var(--paper)}.card .btn{min-height:46px;padding:0 18px}
 }
-@media(max-width:480px){#sheet li{min-width:50px;font-size:16px;padding:4px 6px}.paints button{font-size:13px}.facts b{font-size:18px}.field{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.boxes{gap:5px}.boxes div{padding:6px 7px}.boxes b{font-size:18px;font-stretch:100%}.boxes .sum{flex:1.15}.btn{padding:0 18px}#sheet li{min-width:50px;font-size:16px;padding:4px 6px}.paints button{font-size:13px}.facts b{font-size:18px}.field{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition-duration:.01s!important}#feed div{animation:hold 1.9s both!important;animation-duration:1.9s!important}@keyframes hold{0%,92%{opacity:1}100%{opacity:0}}}
