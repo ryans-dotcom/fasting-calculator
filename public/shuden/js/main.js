@@ -1,6 +1,6 @@
 // Last Train Tokyo: game loop, driving model, passengers, traffic director and cameras.
 import * as THREE from 'three';
-import { U, Environment, finishMaterials } from './env.js';
+import { U, Environment, finishMaterials, photoSurfaces } from './env.js';
 import { buildNetwork, LINES, TRAIN_LEN, PLATFORM } from './network.js';
 import { buildCity } from './city.js';
 import { buildRails } from './rail.js';
@@ -10,7 +10,7 @@ import { Cab } from './cab.js';
 import { FX } from './fx.js';
 import { Sound } from './audio.js';
 import { Pipeline } from './post.js';
-import { $, MapView, gauge, fit, ARROW } from './hud.js';
+import { $, MapView, fit, ARROW } from './hud.js';
 import { clamp, lerp, damp, smooth, hash } from './util.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), wait = () => new Promise(r => setTimeout(r, 0));
@@ -41,7 +41,7 @@ async function boot() {
   await step(20, 'Building viaducts'); rail = buildRails(scene, net); await step(34, 'Raising the skyline'); const res = reserved(net); city = buildCity(scene, net, res); rail.addAds(city.hTex);
   await step(58, 'Lighting the landmarks'); marks = buildLandmarks(scene, net, city); await step(70, 'Rolling out trains'); pool = new CarPool(scene); people = new People(scene, 230); doors = new Doors(scene, 6); fx = new FX(scene); cab = new Cab(); cab.glassLayer = on => { cab.g.children.forEach(o => { if (o !== cab.glass && o !== cab.arm) o.visible = !on; }); if (on) { cab.armV = cab.arm.visible; cab.arm.visible = false; } else if (cab.armV !== undefined) { cab.arm.visible = cab.armV; cab.armV = undefined; } cab.glass.material.visible = on; };
   for (const t of ['mid', 'cab']) pool.sets[t].forEach(track); track(people.im); track(doors.leaf); track(doors.hole);
-  await step(78, 'Weathering surfaces'); finishMaterials(scene); finishMaterials(cab.scene); cab.scene.traverse(o => { if (o.material && !o.material.isShaderMaterial) o.material.defines = { ...(o.material.defines || {}), CABVEL: 1 }; });
+  await step(78, 'Weathering surfaces'); await photoSurfaces(); finishMaterials(scene); finishMaterials(cab.scene); cab.scene.traverse(o => { if (o.material && !o.material.isShaderMaterial) o.material.defines = { ...(o.material.defines || {}), CABVEL: 1 }; });
   pipe = new Pipeline(renderer, scene, env); mapv = new MapView(net); fx.onBurst = (p, c) => { snd.boom(cam.position.distanceTo(p)); };
   g.pl = new Consist(pool, 6, LIVERY[opt.livery], 0); setQual(opt.qual); addEventListener('resize', size); size(); setScene(opt.scene, true); attract(); await step(90, 'Compiling light'); frame(performance.now()); await wait(); await step(100, '');
   $('go').disabled = false; lab.textContent = 'Start the shift'; document.body.classList.remove('loading'); g.last = performance.now(); requestAnimationFrame(loop);
@@ -173,7 +173,7 @@ function camera(dt, real) {
     if (g.snap) { cp.set(px, py, pz); cl.set(lx, ly, lz); g.fov = fov; } else { const f = 1 - Math.exp(-k * real); cp.lerp(tmp.set(px, py, pz), f); cl.lerp(tmp.set(lx, ly, lz), 1 - Math.exp(-10 * real)); } cam.position.set(cp.x + nx * 2, cp.y + ny * 2, cp.z); cam.lookAt(cl); }
   g.snap = false; g.fov = damp(g.fov || fov, fov, 5, real); cam.fov = g.fov; cam.updateMatrixWorld(); g.mode = mode;
 }
-function camName() { $('bcam').textContent = 'Camera: ' + CAMN[g.cam]; } function setCam(c) { g.cam = c; g.cine = null; g.look.y = g.look.p = 0; camName(); snd.click(); }
+function camName() { $('bcam').setAttribute('aria-label', 'Camera: ' + CAMN[g.cam]); document.body.classList.toggle('incab', g.cam === 'cab'); } function setCam(c) { g.cam = c; g.cine = null; g.look.y = g.look.p = 0; camName(); snd.click(); }
 
 // ================================================================= frame
 function loop(t) { requestAnimationFrame(loop); if (!g.manual) frame(t); }
@@ -197,11 +197,11 @@ function hud() {
   const SS = g.at?.S || s?.S; if (s) { set('sjp', SS.jp); set('sen', SS.name); $('sign').style.setProperty('--line', LINES[SS.line][2]); set('sdist', g.doorState !== 'closed' ? 'Doors open' : s.d > 1000 ? `in ${(s.d / 1000).toFixed(1)} km` : s.d > 3 ? `in ${Math.round(s.d)} m` : s.d < -3 ? `${Math.round(-s.d)} m past the mark` : 'At the mark'); }
   const near = g.pl.trail[0] === g.curLink ? g.curLink.len - g.pl.s : -1, on = g.curLink.next.length > 1 && (near >= 0 && near < 620 || g.doorState !== 'closed'); $('fork').classList.toggle('on', on); if (near >= 0) $('fork').classList.remove('lock');
   // platform alignment
-  const st = $('stop'), show = s && s.d < 130 && s.d > -42 && g.v < 20 || g.doorState !== 'closed'; st.classList.toggle('on', !!show); if (show) { const d = s && g.doorState === 'closed' ? s.d : 0; st.querySelector('b').style.left = clamp(80 - d * .62, 0, 100) + '%'; const a = g.at; set_(st.querySelector('p'), a ? `${a.off ? a.off + ' off   ' : ''}${a.on} on   ${a.S.waiting} still waiting` : d < -1 ? `${(-d).toFixed(1)} m past the mark` : `${d.toFixed(1)} m to the mark`); }
+  const st = $('stop'), show = s && s.d < 130 && s.d > -42 && g.v < 20 || g.doorState !== 'closed'; st.classList.toggle('on', !!show); if (show) { const d = s && g.doorState === 'closed' ? s.d : 0; st.querySelector('b').style.left = clamp(80 - d * .62, 0, 100) + '%'; const a = g.at; set_(st.querySelector('p'), a ? `${a.off ? a.off + ' off, ' : ''}${a.on} on, ${a.S.waiting} still waiting` : d < -1 ? `${(-d).toFixed(1)} m past the mark` : `${d.toFixed(1)} m to the mark`); }
   // target ring
   const T = $('target'), a = g.aheadT; if (a && g.gap < 420 && g.gap > 0) { const o = ahead(plan(500), g.gap + 1, {}); tmp.set(o.x, o.y + 2.2, o.z).project(cam); if (tmp.z < 1 && Math.abs(tmp.x) < 1.1) { const ttc = g.gap / Math.max(1, g.v - a.v), hot = g.gap < 75 && ttc < 1.6 && g.v > 5; T.style.display = 'block'; T.style.transform = `translate(${(tmp.x * .5 + .5) * innerWidth}px,${(-tmp.y * .5 + .5) * innerHeight}px)`; T.classList.toggle('hot', hot); T.querySelector('b').style.transform = `scale(${hot ? 1 : clamp(1 + ttc * .28, 1, 2.2)})`; set_(T.querySelector('span'), g.armed > 0 ? 'Brace!' : hot ? (document.body.classList.contains('touch') ? 'YEET' : 'Space!') : `${Math.round(g.gap)} m  回送`); $('tyeet').style.boxShadow = hot ? '0 0 0 5px #ffd86b' : ''; } else T.style.display = 'none'; } else { T.style.display = 'none'; $('tyeet').style.boxShadow = ''; }
   $('comfort').querySelector('b').style.width = g.comfort * 100 + '%'; tip(s);
-  if (++hudT % 3 === 0) gauge($('gauge'), { v: g.v, limit: g.limit || 36, notch: g.tasc ? clamp(-Math.round(g.brake * 7), -7, 0) : g.notch }); if (hudT % 4 === 0) { const [c, w, hh] = fit($('minic')); mapv.draw(c, w, hh, g, { x: g.head.x + g.head.tx * 180, z: g.head.z + g.head.tz * 180, k: w / 1500 }); } if (hudT % 20 === 0) { const L = [...g.riders].sort((a, b) => b[1].n - a[1].n).slice(0, 4), k = L.map(x => x[0] + ':' + x[1].n).join(); if (k !== g.rk) { g.rk = k; $('riders').replaceChildren(...L.map(([id, r]) => { const S = net.stations[id], li = document.createElement('li'); li.innerHTML = '<i></i><b></b><span></span>'; li.children[0].style.setProperty('--c', LINES[S.line][2]); li.children[1].textContent = r.n; li.children[2].textContent = 'to ' + S.name; return li; })); } } const lb = $('lever').querySelector('b'); lb.style.top = 26 + (5 - g.notch) / 12 * (100 - 26) * .8 + '%'; $('tdoor').textContent = g.doorState === 'open' ? 'Close' : 'Doors';
+  if (++hudT % 4 === 0) { const n = g.tasc ? clamp(-Math.round(g.brake * 7), -7, 0) : g.notch, s = $('spd'), k = Math.round(Math.abs(g.v) * 3.6); if (s._k !== k + '/' + n) { s._k = k + '/' + n; s.innerHTML = `<small>${n > 0 ? 'P' + n : n < 0 ? (n === -8 ? 'EB' : 'B' + -n) : 'N'}</small>${k}<small>km/h</small>`; } $('comfort').classList.toggle('bad', g.comfort < .6); } const lb = $('lever').querySelector('b'); lb.style.top = 26 + (5 - g.notch) / 12 * (100 - 26) * .8 + '%'; $('tdoor').textContent = g.doorState === 'open' ? 'Close' : 'Doors';
 }
 const set_ = (e, v) => { if (e._v !== v) { e._v = v; e.textContent = v; } }; const K = (k, t) => document.body.classList.contains('touch') ? t : k;
 function tip(s) { let h = ''; const tch = document.body.classList.contains('touch'); const kb = (k, t) => tch ? t : `<kbd>${k}</kbd>`; const v = g.v; if (g.doorState === 'open') h = g.opened > (g.first ? 2 : 3.5) ? `${kb('E', 'Doors')} ${g.first ? 'closes the doors and starts your shift. The clock waits until then.' : 'closes the doors. Stay longer for more riders, leave now to save time.'}` : ''; else if (g.doorState === 'closing') h = 'Doors closing'; else if (s && s.d < -6.5 && s.d > -42 && v < 1) h = `Too far. Hold ${kb('R', 'the brake')} to back up, or power on to skip.`; else if (s && Math.abs(s.d) <= 6.5 && v < .15 && g.served !== s.seg) h = `${kb('E', 'Doors')} opens the doors`; else if (v < .2) h = `${kb('W', 'Lever up')} for power`; else if (s && s.d > 0 && s.d < 520 && g.notch >= 0 && v * v / (2 * s.d) > 1.0) h = `${kb('S', 'Lever down')} to brake for ${s.S.name}`; else if (g.stops < 2 && g.pl.trail[0] === g.curLink && g.curLink.len - g.pl.s < 420 && g.curLink.next.length > 1 && g.doorState === 'closed' && !g.touchedFork) h = `${kb('A', 'Arrows')} ${tch ? '' : kb('D', '')} pick a branch`; else if (g.sig && g.sig[1] < 130 && g.sig[1] > 20 && !g.sig[0].called && g.points < 3 && v > 5) h = `${kb('V', 'Point')} points and calls the signal for a bonus`; if (g.tipH !== h) { g.tipH = h; $('hint').innerHTML = h; } }

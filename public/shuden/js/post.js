@@ -79,12 +79,12 @@ const EXPO = `varying vec2 vUv; uniform sampler2D tColor,tPrev; uniform float uR
 const FINAL = `varying vec2 vUv; uniform sampler2D tColor,tBloom,tExpo; uniform vec2 uPx; uniform float uTime,uBloom,uNight,uAuto,uCA,uSharp,uFade,uGrain,uSpeedLines;
 vec3 aces(vec3 v){ v=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081; v=a/b; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.); }
 float rnd(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-vec3 T(vec2 u){ return texture2D(tColor,u).rgb; }
+uniform vec3 uTint; vec3 T(vec2 u){ return texture2D(tColor,u).rgb; }
 void main(){ vec2 q=vUv-.5; float r2=dot(q,q); vec2 ca=q*r2*uCA; vec3 c=vec3(T(vUv-ca).r,T(vUv).g,T(vUv+ca).b);
   // contrast-adaptive sharpening restores the bite the temporal filter takes away
   vec3 a=T(vUv+vec2(uPx.x,0.)),b=T(vUv-vec2(uPx.x,0.)),d=T(vUv+vec2(0.,uPx.y)),e=T(vUv-vec2(0.,uPx.y)); vec3 mn=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e))); vec3 am=sqrt(clamp(min(mn,2.-min(mx,2.))/max(mx,1e-3),0.,1.)); vec3 wg=-am*uSharp; c=max((c+(a+b+d+e)*wg)/(1.+4.*wg),0.);
   c=mix(c,texture2D(tBloom,vUv).rgb,uBloom);
-  float l=texture2D(tExpo,vec2(.5)).r; float ex=clamp(mix(.34,.20,uNight)/max(l,.01),.62,2.1); c*=mix(1.,ex,uAuto)*1.12;
+  float l=texture2D(tExpo,vec2(.5)).r; float ex=clamp(mix(.34,.20,uNight)/max(l,.01),.62,2.1); c*=mix(1.,ex,uAuto)*1.12*uTint;
   c*=1.-.9*r2*r2*2.2-r2*.28;                                       // lens falloff
   c=aces(c); 
   // grade: cool shadows, warm highlights, a touch more colour after dark
@@ -92,6 +92,7 @@ void main(){ vec2 q=vUv-.5; float r2=dot(q,q); vec2 ca=q*r2*uCA; vec3 c=vec3(T(v
   c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
   c+=(rnd(vUv*731.+fract(uTime))-.5)*uGrain*(1.1-y); c+=(rnd(gl_FragCoord.xy+fract(uTime*7.))-.5)/255.; gl_FragColor=vec4(c*uFade,1.); }`;
 
+const ONE = new THREE.Vector3(1, 1, 1);
 export const QUALITY = {
   ultra: { scale: 1, dpr: 2, ao: 1, ssr: 1, rays: 1, taa: 1, mb: 1, shadow: 4096, far: 1 },
   high: { scale: 1, dpr: 1.35, ao: 1, ssr: 1, rays: 1, taa: 1, mb: 1, shadow: 2048, far: 1 },
@@ -105,7 +106,7 @@ export class Pipeline {
     this.quad = new THREE.Mesh(new THREE.BufferGeometry()); this.quad.geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.quad.geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera(); this.qs.matrixWorldAutoUpdate = false;
     this.u = { tDepth: { value: null }, tNrm: { value: null }, uP: { value: new THREE.Matrix4() }, uIP: { value: new THREE.Matrix4() }, uICP: { value: new THREE.Matrix4() }, uFrame: { value: 0 } };
     const M = (fs, un = {}, opt = {}) => { const o = {}; for (const k in un) o[k] = { value: un[k] }; return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: { ...this.u, uPx: { value: new THREE.Vector2() }, ...o }, depthTest: false, depthWrite: false, ...opt }); };
-    this.m = { ao: M(AO, { uSunV: new THREE.Vector3(), uSunK: 1 }), blur: M(AOBLUR, { tAO: null }), ssr: M(SSR, { tColor: null }), rays: M(RAYS, { uSunUv: new THREE.Vector2(), uAsp: 1 }), comp: M(COMP, { tColor: null, tAO: null, tSSR: null, tRays: null, uRayCol: new THREE.Color(), uEnvCol: new THREE.Color(), uHasAO: 1, uHasSSR: 1 }), taa: M(TAA, { tColor: null, tHist: null, tVel: null, uReproj: new THREE.Matrix4(), uReset: 1 }), mb: M(MB, { tColor: null, tVel: null, uReproj: new THREE.Matrix4(), uShut: 1 }), down: M(DOWN, { tColor: null, uFirst: 0 }), up: M(UP, { tColor: null, uK: 1 }, { blending: THREE.AdditiveBlending, transparent: true }), expo: M(EXPO, { tColor: null, tPrev: null, uRate: .1 }), final: M(FINAL, { tColor: null, tBloom: null, tExpo: null, uTime: 0, uBloom: .07, uNight: 0, uAuto: 1, uCA: .006, uSharp: .13, uFade: 1, uGrain: .022 }) };
+    this.m = { ao: M(AO, { uSunV: new THREE.Vector3(), uSunK: 1 }), blur: M(AOBLUR, { tAO: null }), ssr: M(SSR, { tColor: null }), rays: M(RAYS, { uSunUv: new THREE.Vector2(), uAsp: 1 }), comp: M(COMP, { tColor: null, tAO: null, tSSR: null, tRays: null, uRayCol: new THREE.Color(), uEnvCol: new THREE.Color(), uHasAO: 1, uHasSSR: 1 }), taa: M(TAA, { tColor: null, tHist: null, tVel: null, uReproj: new THREE.Matrix4(), uReset: 1 }), mb: M(MB, { tColor: null, tVel: null, uReproj: new THREE.Matrix4(), uShut: 1 }), down: M(DOWN, { tColor: null, uFirst: 0 }), up: M(UP, { tColor: null, uK: 1 }, { blending: THREE.AdditiveBlending, transparent: true }), expo: M(EXPO, { tColor: null, tPrev: null, uRate: .1 }), final: M(FINAL, { tColor: null, tBloom: null, tExpo: null, uTime: 0, uBloom: .07, uNight: 0, uAuto: 1, uCA: .006, uSharp: .13, uFade: 1, uGrain: .022, uTint: new THREE.Vector3(1, 1, 1) }) };
     this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     const e = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.ex = [e(), e()]; this.frame = 0; this.dyn = 1; this.acc = []; this.pvp = new THREE.Matrix4(); this.reset = true; this.farAge = 99; this.farPos = new THREE.Vector3(1e6, 0, 0);
     // shadow maps must use the full depth range; the world draw then switches to its own slice
@@ -148,7 +149,7 @@ export class Pipeline {
     let col = t.comp; if (this.q.taa) { this.pass(m.taa, t.h1, { tColor: t.comp.texture, tHist: t.h0.texture, tVel: G[2], uReproj: rep, uReset: this.reset ? 1 : 0 }); [t.h0, t.h1] = [t.h1, t.h0]; col = t.h0; }
     if (this.q.mb && opt.motionBlur !== false) { this.pass(m.mb, t.mb, { tColor: col.texture, tVel: G[2], uReproj: rep, uShut: this.reset ? 0 : clamp((1 / 110) / Math.max(dt, .004), .15, .8) }); col = t.mb; }
     let src = col; this.bl.forEach((b, i) => { m.down.uniforms.uFirst.value = i === 0 ? 1 : 0; this.pass(m.down, b, { tColor: src.texture }, src); src = b; }); const last = this.bl[this.bl.length - 1]; this.pass(m.expo, this.ex[1], { tColor: last.texture, tPrev: this.ex[0].texture, uRate: this.reset ? 1 : 1 - Math.exp(-dt * 1.7) }); this.ex.reverse(); for (let i = this.bl.length - 1; i > 0; i--) this.pass(m.up, this.bl[i - 1], { tColor: this.bl[i].texture, uK: .82 }, this.bl[i]);
-    this.pass(m.final, null, { tColor: col.texture, tBloom: this.bl[0].texture, tExpo: this.ex[0].texture, uTime: U.uTime.value, uNight: U.uNight.value, uBloom: .030 + .022 * U.uNight.value + .02 * U.uWet.value, uFade: opt.fade ?? 1 }, col); this.pvp.copy(vp); this.pvr = vr; this.reset = false; cam.updateProjectionMatrix();
+    this.pass(m.final, null, { tColor: col.texture, tBloom: this.bl[0].texture, tExpo: this.ex[0].texture, uTime: U.uTime.value, uNight: U.uNight.value, uBloom: .030 + .022 * U.uNight.value + .02 * U.uWet.value, uFade: opt.fade ?? 1, uTint: this.env.tint ?? ONE }, col); this.pvp.copy(vp); this.pvr = vr; this.reset = false; cam.updateProjectionMatrix();
     this.adapt(dt);
   }
   // hold frame rate by trimming internal resolution; recovers when there is headroom

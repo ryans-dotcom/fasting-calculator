@@ -1,6 +1,6 @@
 // Sky, light, weather and the shared uniforms every material can read.
 import * as THREE from 'three';
-import { clamp, lerp, damp, smooth } from './util.js';
+import { canvas, clamp, lerp, damp, smooth } from './util.js';
 
 export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uUnder: { value: 0 },
@@ -135,7 +135,16 @@ export function surf(m, kind, local, k = 1) {
   m.onBeforeCompile = function (s, r) { inner.call(m, s, r); shared(s); s.uniforms.uSurf = U.uSurf; s.uniforms.uSurfI = v; }; const id = plain ? 'plain' : key.length > 60 ? 'c' + key.length + '_' + (HASH[key] ??= ++uid) : key; m.customProgramCacheKey = () => 'surf_' + id; return m;
 }
 const HASH = {};
-export function finishMaterials(root) { U.uSurf ??= { value: surfaceArray() }; root.traverse(o => { for (const m of [].concat(o.material || [])) { const [k, l, s] = m.userData.surf || ['tile', false, .6]; if (m.isMeshStandardMaterial) surf(m, k, l, s); } }); }
+// Replace the generated layers with photo-scanned ones (CC0, Poly Haven): [layer, file, normal gain]
+export async function photoSurfaces() {
+  if (U.uSurf) return; const t = surfaceArray(), N = 512, d = t.image.data; U.uSurf = { value: t };
+  const px = async f => { const b = await createImageBitmap(await (await fetch(new URL(`../tex/${f}.webp`, import.meta.url))).blob(), { colorSpaceConversion: 'none' }), c = canvas(N, N), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, N, N); b.close(); return x.getImageData(0, 0, N, N).data; };
+  await Promise.all([[0, 0], [1, 8], [3, 9], [4, 2], [7, 1]].map(async ([l, f]) => { try {
+    const [c, n] = await Promise.all([px(f + 'c'), px(f + 'n')]); let m = 0; for (let i = 0; i < c.length; i += 4) m += c[i] * .3 + c[i + 1] * .59 + c[i + 2] * .11; m /= N * N;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4, o = (l * N * N + (N - 1 - y) * N + x) * 4; d[o] = n[i]; d[o + 1] = n[i + 1]; d[o + 2] = n[i + 2]; d[o + 3] = Math.min(255, (c[i] * .3 + c[i + 1] * .59 + c[i + 2] * .11) / m * 176); }
+  } catch { } })); t.needsUpdate = true;
+}
+export function finishMaterials(root) { U.uSurf ??= { value: surfaceArray() }; root.traverse(o => { for (const m of [].concat(o.material || [])) { const [k, l, s] = m.userData.surf || ['tile', false, .6]; if (m.isMeshStandardMaterial && !m.userData.photo) surf(m, k, l, s); } }); }
 
 // Self-lit helper: surface keeps some of its own colour at night, as if under fluorescent tubes.
 export function litMaterial(opt, k = 0.5, day = 0) {
