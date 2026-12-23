@@ -22,5 +22,8 @@ export function loft(rings, cap = true) {
   const p = [], ix = [], n = rings[0].length; rings.forEach(r => r.forEach(v => p.push(v.x, v.y, v.z)));
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; ix.push(a, a + n, b, b, a + n, b + n); }
   if (cap) for (const e of [0, rings.length - 1]) { const c = p.length / 3, m = rings[e].reduce((s, v) => s.add(v), V()).divideScalar(n); p.push(m.x, m.y, m.z); for (let j = 0; j < n; j++) e ? ix.push(c, e * n + (j + 1) % n, e * n + j) : ix.push(c, j, (j + 1) % n); }
+  let vol = 0; const at = k => V(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]); // signed volume tells us which way the skin faces
+  for (let i = 0; i < ix.length; i += 3) vol += at(ix[i]).dot(at(ix[i + 1]).cross(at(ix[i + 2])));
+  if (vol < 0) for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]];
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }

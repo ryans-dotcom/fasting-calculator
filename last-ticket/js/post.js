@@ -33,7 +33,7 @@ export class Post {
         c*=exp*tint;c=aces(c);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);
         c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.22);
         c*=1.-r2*.62;
-        if(frost>0.){float f=smoothstep(.75-frost*.75,1.,sqrt(r2)*1.4+hh(floor(v*res/3.))*.12);c=mix(c,vec3(.82,.93,1.),f*frost);}
+        if(frost>0.){float f=smoothstep(.75-frost*.75,1.,sqrt(r2)*1.4+.05*sin(v.x*61.+3.*sin(v.y*37.))*sin(v.y*53.+2.*sin(v.x*41.))+hh(gl_FragCoord.xy)*.03);c=mix(c,vec3(.82,.93,1.),f*frost);}
         c+=(hh(gl_FragCoord.xy+fract(time)*61.)-.5)*.022;
         c=mix(c,fade.rgb,fade.a);gl_FragColor=vec4(c,1.);}`);
   }

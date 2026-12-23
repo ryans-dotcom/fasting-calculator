@@ -1,7 +1,7 @@
 // Eight original parks. Each entry drives sky, light, terrain, plants, paving, colours and names.
 export const WORLDS = [
   { id: 'clover', name: 'Clover Vale', line: 'Late afternoon in the green hills. The coffee is good and the bolts are tight, mostly.',
-    sky: { az: 235, el: 24, zen: '#2f6db8', hor: '#c9d9e2', gnd: '#55683c', cloudC: '#fff6ea', sun: '#ffdca6', sunI: 1, cloud: .62, fogAmt: .6 }, light: [ '#ffe2b8', 4.6 ], amb: .85, fog: .0021, exp: .86, sat: 1.08,
+    sky: { az: 235, el: 24, zen: '#2f6db8', hor: '#c9d9e2', gnd: '#6c705c', cloudC: '#fff6ea', sun: '#ffdca6', sunI: 1, cloud: .62, fogAmt: .6 }, light: [ '#ffe2b8', 4.6 ], amb: .85, fog: .0021, exp: .86, sat: 1.08,
     ground: ['#55752b', '#7f8c3b', '#6b5a3c'], rock: '#8a8478', terrain: 'hills', pave: 'brick', paveC: '#c79a78', grass: ['#5b8a26', '#a3b54a', 1], flowers: ['#ffffff', '#ffd23a', '#e8476a'],
     trees: [['oak', 1], ['birch', .5]], leaf: ['#4c7f24', '#739a33'], pal: ['#d8322f', '#f5f0e2', '#1f5fae', '#f4b52a'], weather: null, sound: 'birds', words: ['Buttercup', 'Hayride', 'Bramble', 'Thistle', 'Magpie', 'Millpond'], folk: 0 },
   { id: 'mesa', name: 'Rust Mesa', line: 'The sun is going down behind the buttes. Nobody has seen the ride inspector since Tuesday.',
@@ -21,11 +21,11 @@ export const WORLDS = [
     ground: ['#8b6a2c', '#a5562a', '#5b4426'], rock: '#76695a', terrain: 'hills', pave: 'cobble', paveC: '#a48d76', grass: ['#8b8432', '#c09a45', .7], flowers: ['#e2742a', '#f0c04a'],
     trees: [['oak', 1], ['birch', .7], ['pine', .25]], leaf: ['#c4481a', '#e39a24'], pal: ['#7d2f8f', '#f4e6cc', '#d9641e', '#e8b437'], weather: 'leaves', sound: 'crows', words: ['Scarecrow', 'Cider', 'Harvest', 'Lantern', 'Blackbird', 'Hollow'], folk: 2 },
   { id: 'cinder', name: 'Cinder Isle', line: 'They built it on the volcano because the land was cheap. The land is still cheap.',
-    sky: { az: 300, el: 6, zen: '#1d1a30', hor: '#b2452a', gnd: '#2a1712', cloudC: '#80434a', sun: '#ff6a30', sunI: 1.3, cloud: .72, stars: .35, fogAmt: .7 }, light: ['#ff9a62', 3.1], amb: 1.3, fog: .0034, exp: 1.12, sat: 1.1, night: .8,
+    sky: { az: 300, el: 6, zen: '#26304f', hor: '#8f5a4c', gnd: '#3a2c28', cloudC: '#9a6a68', sun: '#ff8a50', sunI: .9, cloud: .72, stars: .35, fogAmt: .7 }, light: ['#ffbd94', 3.1], amb: 1.3, fog: .0026, exp: 1.2, sat: 1.1, night: .8,
     ground: ['#3b3432', '#2a2524', '#4a3a34'], rock: '#3a3230', terrain: 'volcano', pave: 'slab', paveC: '#7b6a66', grass: ['#5a4a2c', '#8a5a34', .22], flowers: ['#ff5a2a'],
     trees: [['dead', 1], ['palm', .35]], leaf: ['#5c5a2a', '#7b6a30'], pal: ['#e0451f', '#f2dfca', '#2b2f3a', '#ffb02e'], weather: 'embers', sound: 'rumble', words: ['Magma', 'Obsidian', 'Fumarole', 'Pumice', 'Tephra', 'Caldera'], folk: 1 },
   { id: 'blossom', name: 'Blossom Terraces', line: 'The petals fall all year here. So, once in a while, does something else.',
-    sky: { az: 70, el: 20, zen: '#6f9fd0', hor: '#f6dadf', gnd: '#8a8a62', cloudC: '#fff0ee', sun: '#ffdcc0', sunI: .9, cloud: .5, fogAmt: .6 }, light: ['#ffe3cc', 4.2], amb: .95, fog: .0036, exp: .86, sat: 1.08,
+    sky: { az: 70, el: 20, zen: '#6f9fd0', hor: '#f6dadf', gnd: '#8a8a62', cloudC: '#fff0ee', sun: '#ffdcc0', sunI: .9, cloud: .5, fogAmt: .6 }, light: ['#ffe3cc', 4.2], amb: .95, fog: .0024, exp: .86, sat: 1.08,
     ground: ['#6b8f45', '#93a860', '#7b6a4c'], rock: '#8d8a86', terrain: 'peaks', pave: 'slab', paveC: '#cfc3b7', grass: ['#6a9a3a', '#a8c065', 1], flowers: ['#ffc6d8', '#ffffff', '#f38bb0'],
     trees: [['cherry', 1], ['pine', .3]], leaf: ['#f3a9c4', '#ffd9e4'], pal: ['#c9304a', '#fff6ee', '#2f7f72', '#e9b84a'], weather: 'petals', sound: 'birds', words: ['Paper Crane', 'Koi', 'Moon Gate', 'Heron', 'Silk', 'Plum'], folk: 0 },
   { id: 'luna', name: 'Tranquil Base Park', line: 'One sixth the gravity, all of the churros. Jump, you will enjoy it.',
@@ -34,7 +34,7 @@ export const WORLDS = [
     trees: [['crystal', 1]], leaf: ['#62e6ff', '#b58cff'], pal: ['#ff7a2f', '#f4f6fa', '#3a49c9', '#46e0d0'], weather: null, sound: 'hum', words: ['Apogee', 'Regolith', 'Perigee', 'Airlock', 'Selene', 'Eclipse'], folk: 3 },
 ];
 export const RIDE_NAMES = {
-  looper: ['Reckoning', 'Twister', 'Screamer', 'Corkscrew'], hyper: ['Goliath Drop', 'Skyline', 'Vertigo', 'Express'], wood: ['Timberjack', 'Old Rattler', 'Splinter', 'Bonecracker'], flume: ['Log Run', 'Plunge', 'Rapids', 'Splashdown'],
+  looper: ['Reckoning', 'Twister', 'Screamer', 'Corkscrew'], hyper: ['Big Sky Drop', 'Skyline', 'Vertigo', 'Express'], wood: ['Timberjack', 'Old Rattler', 'Splinter', 'Bonecracker'], flume: ['Log Run', 'Plunge', 'Rapids', 'Splashdown'],
   ferris: ['Big Wheel', 'Panorama', 'Sky Wheel'], carousel: ['Carousel', 'Gallopers', 'Merry-Go-Round'], ship: ['Galleon', 'Swinging Ship', 'Buccaneer'], tower: ['Drop Tower', 'Plummet', 'Freefall'],
   swings: ['Swing Carousel', 'Flying Chairs', 'Whirligig'], cups: ['Tea Party', 'Teacups', 'Spinning Cups'], pendulum: ['Pendulum', 'Metronome', 'Haymaker'], balloon: ['Balloon Ascent', 'High Tether', 'Cloud Basket'],
 };

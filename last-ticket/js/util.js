@@ -73,7 +73,7 @@ export class Builder {
   ball(r, x, y, z, mat, c, s, rot, seg = 16) { return this.add(geo('sp' + seg, () => new THREE.SphereGeometry(1, seg, Math.ceil(seg * .7))), mat, c, mat4([x, y, z], rot, s ? s.map(k => k * r) : r)); }
   cone(r, h, x, y, z, mat, c, rot, seg = 16) { return this.add(geo(`cn${r},${h},${seg}`, () => new THREE.ConeGeometry(r, h, seg)), mat, c, mat4([x, y, z], rot)); }
   torus(R, r, x, y, z, mat, c, rot, seg = 48, arc = TAU, rs = 8) { return this.add(geo(`to${R},${r},${seg},${arc},${rs}`, () => new THREE.TorusGeometry(R, r, rs, seg, arc)), mat, c, mat4([x, y, z], rot)); }
-  lathe(pts, mat, c, m, seg = 28) { return this.add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), mat, c, m); }
+  lathe(pts, mat, c, m, seg = 28) { let w = 0; for (let i = 1; i < pts.length; i++) w += (pts[i][0] + pts[i - 1][0]) ** 2 * (pts[i][1] - pts[i - 1][1]); if (w < 0) pts = pts.slice().reverse(); /* keep the skin facing out */ return this.add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), mat, c, m); }
   // strut between two points
   beam(a, b, r, mat, c, seg = 8, square = false) {
     a = a.isVector3 ? a : V(...a); b = b.isVector3 ? b : V(...b);
