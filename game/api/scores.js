@@ -5,6 +5,7 @@ const crypto = require('crypto'), Sim = require('../sim.js');
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL, KEY = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const SECRET = KEY && crypto.createHmac('sha256', KEY).update('foldfall tickets v2').digest(); // the database key itself never signs anything public
 const PRE = !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production' ? '' : 'test:'; // preview deployments keep to themselves
+const LETTERS = 'bcdfghjkmnpqrstvwxyz23456789', CODE = /^[b-df-hjkmnp-tv-z2-9]{5}$/, same = (a, b) => { a = Buffer.from(a); b = Buffer.from(b); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 const MAPID = /^m[0-9a-f]{10}$/, BOARD = /^(climb|birds|duo|m[0-9a-f]{10})_(time|height)$/, MODE = /^(climb|birds|duo)$/, SORT = { new: 'maps:new', hot: 'maps:hot', hard: 'maps:hard' }, DAY = 86400000;
 const MAX_TAPE = 3200000, MAX_TICKS = 8 * 3600 * 120, FRESH = 60000;
 
@@ -82,14 +83,28 @@ module.exports = async (req, res) => {
     const from = req.headers.origin; if (from) { let h = ''; try { h = new URL(from).host; } catch {} if (h !== (req.headers['x-forwarded-host'] || req.headers.host)) return send(403, { error: 'origin' }); }
     if (+req.headers['content-length'] > MAX_TAPE + 2000) return send(413, { error: 'too long' });
     const ip = where(req);
-    if (busy(ip, 240)) return send(429, { error: 'slow down' }); // roomy: a phone network can put many people behind one address
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body; } catch { return send(400, { error: 'json' }); }
     if (!b || typeof b !== 'object') return send(400, { error: 'json' });
+    const polling = b.a === 'race' && b.op === 'poll'; if (busy((polling ? 'poll ' : '') + ip, polling ? 1500 : 240)) return send(429, { error: 'slow down' }); // roomy: a phone network can put many people behind one address
+    if (polling) { // a race before the two devices talk directly, or when they can't: one box each, latest letter only
+      const role = b.role === 'h' ? 'h' : 'g', [exp, sig] = String(b.key || '').split('.');
+      if (typeof b.code !== 'string' || !CODE.test(b.code) || !(+exp > Date.now()) || !same(sig || '', sign('race ' + b.code + role + exp))) return send(403, { error: 'key' });
+      if (typeof b.m !== 'string' || b.m.length > 16000) return send(400, { error: 'message' }); if (busy('room ' + b.code + role, 200)) return send(429, { error: 'slow down' });
+      const [, m] = await redis([['SET', 'rm:' + b.code + role, b.m, 'EX', 120], ['GET', 'rm:' + b.code + (role === 'h' ? 'g' : 'h')]]); return send(200, { m: m || '' });
+    }
     if (b.a === 'start') return send(200, { ticket: ticket() });
 
     if (typeof b.id !== 'string' || !/^[0-9a-f]{32}$/.test(b.id)) return send(400, { error: 'id' });
     const who = crypto.createHash('sha256').update('foldfall ' + b.id).digest('hex').slice(0, 20), name = clean(b.name); // the id stays secret, only its hash is shown
     const rl = 'rl:' + sign(ip).slice(0, 16) + ':' + Math.floor(Date.now() / 60000);
+    if (b.a === 'race') {
+      const [n] = await redis([['INCR', rl]]), room = 10800, pass = (code, role) => { const exp = Date.now() + room * 1000; return send(200, { code, key: exp + '.' + sign('race ' + code + role + exp) }); };
+      if (n === 1) await redis([['EXPIRE', rl, 120]]); if (n > 30) return send(429, { error: 'slow down' });
+      if (b.op === 'open') for (let i = 0; i < 4; i++) { const code = Array.from({ length: 5 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); if ((await redis([['SET', 'rc:' + code, who, 'NX', 'EX', room]]))[0]) return pass(code, 'h'); }
+      if (b.op !== 'join' || typeof b.code !== 'string' || !CODE.test(b.code)) return send(404, { error: 'no such race' });
+      const [host] = await redis([['GET', 'rc:' + b.code]]); if (!host) return send(404, { error: 'no such race' });
+      const [, guest] = await redis([['SET', 'rg:' + b.code, who, 'NX', 'EX', room], ['GET', 'rg:' + b.code]]); return guest === who ? pass(b.code, 'g') : send(409, { error: 'full' });
+    }
     if (b.a === 'name') { // only for people already on a board, or anyone could fill the database with names
       const [n, has] = await redis([['INCR', rl], ['HEXISTS', 'names', who]]); if (n > 60) return send(429, { error: 'slow down' });
       await redis([...(n === 1 ? [['EXPIRE', rl, 120]] : []), ...(has ? [['HSET', 'names', who, name]] : [['HEXISTS', 'names', who]])]); return send(200, { who, name });

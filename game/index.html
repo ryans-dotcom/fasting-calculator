@@ -45,7 +45,7 @@ button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
 .btns button{position:absolute;pointer-events:auto;touch-action:none;padding:0;border-radius:50%}
 .tj{right:0;bottom:0;width:94px;height:94px;font-size:22px;background:var(--red);color:#fff}
 .tf{right:104px;bottom:0;width:78px;height:78px}
-.rp{display:none;right:150px;bottom:92px;width:62px;height:62px;font-size:16px;background:#7a2fe0;color:#fff}.duo .rp{display:block}
+.rp{display:none;right:150px;bottom:92px;width:62px;height:62px;font-size:16px;background:#7a2fe0;color:#fff}.duo:not(.race) .rp{display:block}
 .tq,.te{width:50px;height:50px;bottom:108px}.tq{right:62px}.te{right:4px}
 .tq svg,.te svg{width:26px;display:block;margin:auto}.te svg{transform:scaleX(-1)}
 @media(max-width:359px){.stick{width:108px;height:108px}.btns{transform:scale(.8);transform-origin:100% 100%}}
@@ -58,6 +58,8 @@ button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
 .duo.touch .wind{padding:2px 8px}.duo.touch .say{font-size:13px;top:calc(var(--t) + 72px);width:calc(100% - 32px);padding:6px 12px}.duo.touch .say b{font-size:16px}
 .duo.touch .stick{width:96px;height:96px}.duo.touch .knob{width:42px;height:42px;margin:-21px}.duo.touch .btns{transform:scale(.74)}
 .stack .pane:first-child{--b:12px}.stack .pane+.pane{--t:12px}.stack .pane+.pane .dim{margin-right:0}
+.race .pane+.pane .pad,.race .pane+.pane .wind{display:none!important}.race .pane+.pane{box-shadow:0 0 0 3px var(--ink)}
+.race.stack .pane:first-child{--t:12px;--b:max(16px,env(safe-area-inset-bottom))}.race.stack .pane+.pane{--t:max(14px,env(safe-area-inset-top));--b:12px}.race.stack .pane:first-child .dim{margin-right:0}.race.stack .pane+.pane .dim{margin-right:58px}
 @media(max-width:480px){.hm{font-size:28px}}
 
 .panel{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;overflow-y:auto;touch-action:pan-y;padding:var(--t) var(--r) var(--b) var(--l)}
@@ -84,17 +86,18 @@ dl.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px}
 #stats dd{margin:0;font:400 28px/1.1 "Lilita One",Impact,sans-serif}#stats dt{font-size:14px;font-weight:700}
 #card button{background:var(--gold)}#card #rage{background:var(--red);color:#fff}
 #shot{background:#2c0f33ee;color:var(--cream)}#shot>div{margin:auto;display:grid;gap:12px;text-align:center;font-weight:700}#shot img{width:100%;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
-#board,#maps,#mappage{background:#2c0f33cc}
-#board>div,#maps>div,#mappage>div{margin:auto;width:min(560px,100%);background:var(--cream);border-radius:20px;padding:22px;display:grid;gap:10px}
+#board,#maps,#mappage,#race{background:#2c0f33cc}
+#board>div,#maps>div,#mappage>div,#race>div{margin:auto;width:min(560px,100%);background:var(--cream);border-radius:20px;padding:22px;display:grid;gap:10px}
 .sheet h2{font-size:36px;overflow-wrap:anywhere}.sheet p{margin:0;font-weight:700;font-size:14px}.sheet .msg{padding:26px 0;text-align:center;font-size:17px}
 .tabs{display:flex;gap:6px}.tabs button{flex:1;font-size:16px;padding:8px 6px;min-height:44px;box-shadow:none;background:#ecd9b0}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
 .rows{list-style:none;margin:0;padding:0;max-height:44vh;overflow-y:auto}
 .rows li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;padding:9px 10px;border-bottom:2px solid #ecd9b0;font-weight:700;border-radius:8px}
 .rows li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rows li span:last-child{font-variant-numeric:tabular-nums}
 .rows li:nth-child(-n+3) span:first-child{font:400 22px/1 "Lilita One",Impact,sans-serif;color:var(--red)}
-.rows .me{background:var(--gold);border-color:transparent}.sheet>div>button,.sheet .share button{background:var(--gold)}
+.rows .me{background:var(--gold);border-color:transparent}.sheet>div>button,#rroom>button,.sheet .share button{background:var(--gold)}
 #mlist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:48vh;overflow-y:auto}#mlist button{width:100%;text-align:left;box-shadow:none;background:#fff;font-size:20px;overflow-wrap:anywhere}#mlist small{display:block;font:700 14px/1.35 "Nunito Sans",system-ui,sans-serif;margin-top:2px}
-.sheet #mbuild,.sheet #mgo{background:var(--red);color:#fff}button:disabled{opacity:.45;cursor:default}
+#rcode{font:400 52px/1 "Lilita One",Impact,sans-serif;letter-spacing:.12em;text-align:center;margin:4px 0;user-select:text;-webkit-user-select:text}#rnew,#rroom{display:grid;gap:10px}#rcodein{text-transform:uppercase}#rmsg{font-size:17px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.sheet #rgo,.sheet #ropenroom,.sheet #mbuild,.sheet #mgo{background:var(--red);color:#fff}button:disabled{opacity:.45;cursor:default}
 #editor{position:fixed;left:0;right:0;bottom:0;background:var(--cream);border-radius:20px 20px 0 0;padding:12px var(--r) var(--b) var(--l);display:grid;gap:8px;touch-action:manipulation;font-weight:700;font-size:14px;max-height:62%;overflow-y:auto}
 #editor button{font-size:15px;min-height:44px;padding:6px 4px;box-shadow:none;background:#ecd9b0}#editor button[aria-pressed=true]{background:var(--ink);color:var(--cream)}#editor #etry{background:var(--red);color:#fff}#editor #eadd{background:var(--gold)}
 .er{display:flex;gap:6px}.er>*{flex:1}#eprops{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.er>.ck{flex:none}#ekind{font:700 16px "Nunito Sans",sans-serif;min-height:44px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);padding:0 8px}
@@ -125,18 +128,19 @@ dl.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px}
   <div class="modes" id="modes">
     <button id="cont" hidden>Continue<small id="contl"></small></button>
     <button class="go" data-m="climb">The climb<small>No checkpoints. Birds from 25 m.</small></button>
+    <button class="two" id="ropen">Race a friend<small>Two devices, split screen, first to the top. Any climb or player map.</small></button>
     <button id="mopen" class="mine">Player maps<small>Climb what other people built, or build your own.</small></button>
     <button data-m="birds">Bird season<small>Triple loads, from 4 m up. No checkpoints.</small></button>
     <button data-m="practice">Practice<small>Falls put you back on your highest ledge.</small></button>
-    <button class="two" data-m="duo">Two players<small>Split screen. Throw each other through portals. No checkpoints.</small></button>
-    <button data-m="duop">Two players, practice<small>The same tower, but falls are forgiven.</small></button>
+    <button data-m="duo">Rope team<small>Two of you on one device, throwing each other through portals.</small></button>
+    <button data-m="duop">Rope team, practice<small>The same tower, but falls are forgiven.</small></button>
   </div>
   </div>
   <div class="aside"><button id="bopen">Leaderboard</button><button id="exit" hidden>Quit to desktop</button>
-  <div class="keys kb"><table><thead><tr><th></th><th>Solo or player 1</th><th>Player 2</th></tr></thead><tbody>
+  <div class="keys kb"><table><thead><tr><th></th><th>Solo, race or player 1</th><th>Player 2, rope team</th></tr></thead><tbody>
     <tr><th>Move</th><td>W A S D</td><td>Arrows</td></tr><tr><th>Jump, hold for height</th><td>Space</td><td>Enter</td></tr><tr><th>Sprint</th><td>Left Shift</td><td>Right Shift</td></tr><tr><th>Flip 2D and 3D, even in mid-air</th><td>F</td><td>/</td></tr><tr><th>Turn the world, 3D only</th><td>Q E</td><td>, .</td></tr><tr><th>Portal rope, hold to open, tap to grab</th><td>R</td><td>'</td></tr></tbody></table>
     <p>Drag to look around. Esc pauses, M mutes.</p></div>
-  <dl class="keys tc"><dt>Stick</dt><dd>Move. Push to the rim to sprint</dd><dt>Jump</dt><dd>Hold for height</dd><dt>Flip</dt><dd>Switch 2D and 3D, even in mid-air</dd><dt>Arrows</dt><dd>Turn the world, in 3D only</dd><dt>Rope</dt><dd>Two players: hold to open a portal, tap to grab your partner's</dd><dt>Drag</dt><dd>Look around</dd></dl></div>
+  <dl class="keys tc"><dt>Stick</dt><dd>Move. Push to the rim to sprint</dd><dt>Jump</dt><dd>Hold for height</dd><dt>Flip</dt><dd>Switch 2D and 3D, even in mid-air</dd><dt>Arrows</dt><dd>Turn the world, in 3D only</dd><dt>Rope</dt><dd>Rope team: hold to open a portal, tap to grab your partner's</dd><dt>Drag</dt><dd>Look around</dd></dl></div>
 </div></main>
 
 <div id="card" class="panel" hidden role="dialog" aria-modal="true" aria-labelledby="ct"><div>
@@ -147,7 +151,7 @@ dl.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px}
 </div></div>
 <div id="board" class="panel sheet" hidden role="dialog" aria-modal="true" aria-labelledby="bt"><div>
   <h2 id="bt">Leaderboard</h2>
-  <div class="tabs" role="group" aria-label="Mode"><button data-tab="climb">The climb</button><button data-tab="birds">Bird season</button><button data-tab="duo">Two players</button></div>
+  <div class="tabs" role="group" aria-label="Mode"><button data-tab="climb">The climb</button><button data-tab="birds">Bird season</button><button data-tab="duo">Rope team</button></div>
   <div class="tabs" role="group" aria-label="Ranked by"><button data-tab="time">Fastest to the top</button><button data-tab="height">Highest climb</button></div>
   <form id="nameform" class="field" hidden><label for="pname">Your name on the board</label><input id="pname" maxlength="16" autocomplete="nickname" placeholder="A climber"><button>Save</button></form>
   <ol id="rows" class="rows"></ol><p id="bmsg" class="msg" role="status"></p><p id="bnote"></p>
@@ -159,9 +163,18 @@ dl.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px}
   <ol id="mlist"></ol><p id="mmsg" class="msg" role="status"></p><button id="mclose">Back</button>
 </div></div>
 <div id="mappage" class="panel sheet" hidden role="dialog" aria-modal="true" aria-labelledby="mtname"><div>
-  <h2 id="mtname"></h2><p id="mby"></p><button id="mgo">Climb it</button>
+  <h2 id="mtname"></h2><p id="mby"></p><button id="mgo">Climb it</button><button id="mrace">Race a friend here</button>
   <ol id="mrows" class="rows"></ol><p id="mrmsg" class="msg" role="status"></p>
   <div class="share"><a id="mtweet" class="x" target="_blank" rel="noopener">Post on X</a><button id="mreport">Report</button></div><button id="mback">Back to maps</button>
+</div></div>
+<div id="race" class="panel sheet" hidden role="dialog" aria-modal="true" aria-labelledby="rh"><div>
+  <h2 id="rh">Race a friend</h2>
+  <div class="field"><label for="rname">Your name</label><input id="rname" maxlength="16" autocomplete="nickname" placeholder="A climber"></div>
+  <div id="rnew"><button id="ropenroom">Start a race</button>
+    <form id="rjoin" class="field"><label for="rcodein">Got a code from a friend?</label><input id="rcodein" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join</button></form></div>
+  <div id="rroom" hidden><p>Race code</p><p id="rcode"></p><button id="rsend">Send the link</button><p id="rhow">Open this page on the other device, press Race a friend, and type the code.</p>
+    <div class="tabs" id="rtabs" role="group" aria-label="What to race on"><button data-track="climb">The climb</button><button data-track="birds">Bird season</button><button data-track="map">Player map</button></div><p id="rtrack"></p><button id="rgo">Start the race</button></div>
+  <p id="rmsg" role="status" hidden></p><button id="rback">Back</button>
 </div></div>
 <section id="editor" hidden aria-label="Map builder">
   <div class="er"><button id="eback">Done</button><button id="eundo">Undo</button><button id="efrom" aria-label="Try from this piece">Try here</button><button id="etry">Try it</button></div>
@@ -181,6 +194,7 @@ dl.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px}
 <script src="sim.js"></script>
 <script src="leaderboard.js"></script>
 <script src="maps.js"></script>
+<script src="race.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

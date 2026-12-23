@@ -26,6 +26,14 @@ score. It never reads a claimed one. A ticket belongs to one player, and a run c
 time since its ticket. A bot that really plays the game well can still post a real run: remove those
 with `site/moderate.js`.
 
+## Races
+
+`race.js` runs a race between two devices. Each sends its button presses and the other replays them, so a
+race costs almost no data and the rival on screen is their real climb. The score server swaps the first
+messages; then the devices talk directly (WebRTC, using Google's and Cloudflare's free address-lookup
+servers). Where a network blocks that, messages keep going through the score server, about 3 database
+commands a second for each player. Race results are not posted to the leaderboards.
+
 ## Player maps
 
 `maps.js` is the list and the builder; the map format and its limits are in `sim.js` (`packMap`, `readMap`,
@@ -44,6 +52,7 @@ Before every change goes out:
     node game/tools/check.js --stamp   # only after editing sim.js; runs in progress become unranked
     node game/tools/check.js           # both towers can be climbed, and replays match
     node game/tools/check-api.js       # the score server, honest and hostile
+    node game/tools/check-race.js      # races: replaying a rival, and room security
     node game/tools/check-maps.js      # player maps: a bot builds, beats, posts and cheats
 
 Keep the code to 2019-era JavaScript so older phones can run it.

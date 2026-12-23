@@ -24,20 +24,21 @@ const hideAll = () => { for (const k of ['menu', 'card', 'maps', 'mappage', 'edi
 /* ---------- One map ---------- */
 let cur = null, unwatch = () => {};
 function openMap(id) {
-  hideAll(); $('mappage').hidden = false; cur = null; $('mtname').textContent = 'Loading map'; $('mby').textContent = ''; $('mgo').disabled = true; $('mreport').disabled = false; $('mreport').textContent = 'Report'; fill($('mrows')); $('mrmsg').hidden = true;
+  hideAll(); $('mappage').hidden = false; cur = null; $('mtname').textContent = 'Loading map'; $('mby').textContent = ''; $('mgo').disabled = $('mrace').disabled = true; $('mrace').hidden = !g.racing().can(); $('mrace').textContent = g.racing().open() ? 'Race on this map' : 'Race a friend here'; $('mreport').disabled = false; $('mreport').textContent = 'Report'; fill($('mrows')); $('mrmsg').hidden = true;
   $('mtweet').hidden = true; $('mreport').hidden = !home() || !home().report;
   if (!home()) { $('mtname').textContent = 'Player maps are not available here'; return; }
   home().get(id).then(r => {
     const m = r && read(r.d); if ($('mappage').hidden) return; if (!m || Sim.mapProblem(m)) throw 0;
     cur = { id, title: r.card.t, by: r.card.by, d: r.d, level: Sim.mapLevel(m) }; $('mtname').textContent = cur.title;
-    $('mby').textContent = `${about(r.card)} The flag is ${cur.level.top} m up.${m.wind ? ' Windy.' : ''}${m.birds ? ' Birds.' : ''}`; $('mgo').disabled = false; $('mgo').focus();
+    $('mby').textContent = `${about(r.card)} The flag is ${cur.level.top} m up.${m.wind ? ' Windy.' : ''}${m.birds ? ' Birds.' : ''}`; $('mgo').disabled = $('mrace').disabled = false; $('mgo').focus();
     $('mtweet').hidden = !g.link(id); $('mtweet').href = g.tweet(`Try "${cur.title}", a map in Foldfall.${r.card.b ? ` The record is ${time(r.card.b)}.` : ''}`, g.link(id));
     unwatch = Board.watch(id + '_time', d => { const s = d.error || (d.loading ? 'Loading records' : d.rows.length ? '' : 'No records yet.'); $('mrmsg').textContent = s; $('mrmsg').hidden = !s; g.rows($('mrows'), id + '_time', d.rows); });
   }).catch(() => { $('mtname').textContent = 'This map is not here'; $('mby').textContent = 'It may have been taken down, or the connection dropped.'; });
 }
-$('mgo').onclick = () => { const m = cur; hideAll(); g.play(m); };
+$('mgo').onclick = () => { const m = cur; if (g.racing().open()) g.racing().R.quit(); hideAll(); g.play(m); };
 $('mreport').onclick = () => { if (!cur) return; $('mreport').disabled = true; home().report(cur.id).then(() => { $('mreport').textContent = 'Reported, thank you'; }, () => { $('mreport').disabled = false; $('mreport').textContent = 'Did not send. Try again'; }); };
-$('mback').onclick = () => open(); $('mclose').onclick = () => { hideAll(); $('menu').hidden = false; };
+$('mrace').onclick = () => { if (cur) g.race(cur); };
+$('mback').onclick = () => open(); $('mclose').onclick = () => { hideAll(); if (g.racing().open()) g.racing().show(); else $('menu').hidden = false; };
 $('mtabs').onclick = e => { const b = e.target.closest('[data-sort]'); if (b) open(b.dataset.sort); };
 
 /* ---------- Drafts, kept on this device ---------- */
@@ -58,6 +59,7 @@ const markMat = new T.LineBasicMaterial({ color: '#ffe14d', depthTest: false }),
 fill($('ekind'), ...Object.keys(NAMES).map(k => { const o = mk('option', NAMES[k]); o.value = k; return o; }));
 
 function edit(d) {
+  if (g.racing().open()) g.racing().R.quit();
   hideAll(); draft = d || { n: Date.now(), t: '', d: STARTER }; E = read(draft.d); undo = []; sel = E.e.length - 1; view = 'front'; ed.on = true; ed.tall = innerWidth < innerHeight ? 18 : 14; ed.spin = 0.6; ed.tilt = 0;
   $('editor').hidden = false; aim(); refresh(); cv.focus();
 }

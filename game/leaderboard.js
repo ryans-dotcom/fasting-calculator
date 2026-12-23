@@ -62,7 +62,7 @@
       },
     };
     const P = {
-      maps, note: 'Shared with everyone who can open this page.', canPost: !!uid,
+      maps, name: null, note: 'Shared with everyone who can open this page.', canPost: !!uid,
       watch(id, cb) { const w = { id, cb }; all.add(w); tell(w); return () => all.delete(w); },
       post(id, v) { // one write at a time, and only when it beats what is stored
         queue = queue.then(async () => {
@@ -112,7 +112,7 @@
     };
     return {
       maps,
-      note: 'Worldwide. Every climb is replayed and checked.', canPost: true, name: () => me.name,
+      note: 'Worldwide. Every climb is replayed and checked.', canPost: true, name: () => me.name, call: o => call(Object.assign({ id: me.id }, o)),
       take() { const t = next; next = null; fetchTicket(); return t; },
       rename(n) { me.name = n.slice(0, 16); put('me', me); return call({ a: 'name', id: me.id, name: me.name }).then(d => { me.name = d.name === 'A climber' ? '' : d.name; put('me', me); Board.changed(); }).catch(() => {}); },
       post() {},

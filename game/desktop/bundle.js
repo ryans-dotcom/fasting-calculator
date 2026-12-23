@@ -1,7 +1,7 @@
 // Copies the game into app/ with its library and fonts beside it, so it runs offline.
 const fs = require('fs'), path = require('path'), at = (...p) => path.join(__dirname, ...p);
 fs.rmSync(at('app'), { recursive: true, force: true }); fs.mkdirSync(at('app/lib'), { recursive: true }); fs.mkdirSync(at('steamworks_sdk'), { recursive: true });
-for (const f of ['sim.js', 'game.js', 'maps.js', 'leaderboard.js']) fs.copyFileSync(at('..', f), at('app', f));
+for (const f of ['sim.js', 'game.js', 'maps.js', 'race.js', 'leaderboard.js']) fs.copyFileSync(at('..', f), at('app', f));
 const lib = (from, to) => fs.copyFileSync(at('node_modules', from), at('app/lib', to));
 lib('three/build/three.min.js', 'three.min.js'); lib('three/LICENSE', 'three-LICENSE.txt');
 let css = '';
