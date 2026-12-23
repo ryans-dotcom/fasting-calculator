@@ -189,7 +189,7 @@ function draw() {
   x.fillStyle = '#6c6b66'; x.textAlign = 'center'; x.font = `500 ${clamp(s * 0.24, 13, 18)}px system-ui`
   const foot = Math.min(v.h - 16, oy + (size + 1) * s + 22)
   if (won) { x.fillStyle = '#2a2b33'; x.font = `400 ${clamp(v.w * 0.03, 16, 30)}px GameFont`; x.fillText(L.moves === 1 ? 'Solved in 1 turn' : `Solved in ${L.moves} turns`, v.w / 2, foot) }
-  else if (L.n === 1) x.fillText('Tap a mirror to turn it. Bring each beam to the gem of its own color.', v.w / 2, foot)
+  else if (L.n === 1) { const say = ['Tap a mirror to turn it.', 'Bring each beam to the gem of its own color.']; if (v.w > 560) x.fillText(say.join(' '), v.w / 2, foot); else say.forEach((t, i) => x.fillText(t, v.w / 2, foot + i * 20)) }
 }
 kit.loop(step, draw)
 kit.screen({ title: 'Bend Light', lines: ['Turn the mirrors. Send every beam home.'], button: kit.load('bend-level', 1) > 1 ? `Continue at level ${kit.load('bend-level', 1)}` : 'Start', go: () => openLevel(kit.load('bend-level', 1)) })

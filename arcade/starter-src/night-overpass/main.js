@@ -386,4 +386,4 @@ function frame(now) {
 }
 resize()
 requestAnimationFrame(frame)
-kit.screen({ title: 'Night Overpass', lines: ['Slip through traffic. The closer you cut it, the more it pays.', 'Steer with the arrow keys or drag. Hold Space for nitro.'], button: 'Start engine', go: reset })
+kit.screen({ title: 'Night Overpass', lines: ['Slip through traffic. The closer you cut it, the more it pays.', matchMedia('(pointer: coarse)').matches ? 'Drag to steer. Hold a second finger down for nitro.' : 'Steer with the arrow keys or drag. Hold Space for nitro.'], button: 'Start engine', go: reset })

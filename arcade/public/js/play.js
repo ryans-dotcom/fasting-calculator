@@ -1,4 +1,5 @@
 // The game page: pre-roll, the sealed game frame, saves, votes, full screen.
+import { fitFrame, makePad } from './fit.js'
 import { prepare, runBreak } from './preroll.js'
 
 const $ = (sel, root = document) => root.querySelector(sel)
@@ -8,7 +9,9 @@ const stage = $('[data-stage]')
 const cover = $('[data-cover]')
 const playButton = $('[data-play]')
 const saveKey = `save:${data.id}`
+const touch = matchMedia('(pointer: coarse)')
 let frame = null
+let fit = null
 
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage full or blocked */ } }
@@ -51,13 +54,20 @@ if (data.warm) {
 prepare(data.preroll)
 
 function mount() {
-  frame?.remove()
+  fit?.stop()
+  $('.screen', stage)?.remove()
+  $('.pad', stage)?.remove()
+  const screen = Object.assign(document.createElement('div'), { className: 'screen' })
   frame = makeFrame(data.frame)
   frame.className = 'game'
   // Saves travel in the frame's name: it is the one thing a sealed page can read immediately.
   frame.name = JSON.stringify({ ip: 1, save: data.isolated ? {} : read(saveKey, {}) })
   stage.classList.add('is-loading')
-  stage.append(frame)
+  screen.append(frame)
+  stage.append(screen)
+  stage.classList.toggle('has-pad', !!data.pad)
+  if (data.pad) stage.append(makePad(data.pad, (code, down) => frame.contentWindow.postMessage({ t: 'ip:key', code, down }, '*')))
+  fit = fitFrame(screen, frame)
   const ready = () => { stage.classList.remove('is-loading'); frame.focus() }
   frame.addEventListener('load', ready, { once: true })
   setTimeout(ready, 15000)
@@ -66,6 +76,10 @@ function mount() {
 addEventListener('message', (e) => {
   if (!frame || e.source !== frame.contentWindow || typeof e.data !== 'object' || !e.data) return
   if (e.data.t === 'ip:ready') stage.classList.remove('is-loading')
+  if (e.data.t === 'ip:size') {
+    fit.size(e.data)
+    if (e.data.w > e.data.h * 1.2) hintTurn('landscape')
+  }
   if (e.data.t === 'ip:save' && e.data.data && typeof e.data.data === 'object') {
     const text = JSON.stringify(e.data.data)
     if (text.length < 1_500_000) { try { localStorage.setItem(saveKey, text) } catch { /* storage full */ } }
@@ -77,10 +91,11 @@ playButton.addEventListener('click', async () => {
   if (playing) return
   playing = true
   cover.classList.add('is-leaving')
-  if (matchMedia('(pointer: coarse) and (max-width: 1023px)').matches) goFull()
+  if (touch.matches) goFull()
   const breaks = await runBreak(data.preroll, stage, data.title)
   cover.remove()
   mount()
+  if (data.orientation !== 'any') hintTurn(data.orientation)
   for (const b of document.querySelectorAll('[data-restart], [data-fullscreen]')) b.disabled = false
   write('recent', [{ slug: data.slug, title: data.title, cover: data.cover }, ...read('recent', []).filter((g) => g.slug !== data.slug)].slice(0, 12))
   if (data.live) {
@@ -90,6 +105,14 @@ playButton.addEventListener('click', async () => {
 })
 
 $('[data-restart]').addEventListener('click', () => mount())
+
+/** iPhones do not let a page turn the screen, so ask the player once. */
+let hinted = false
+function hintTurn(shape) {
+  if (hinted || !touch.matches || matchMedia(`(orientation: ${shape})`).matches || Math.min(innerWidth, innerHeight) > 600) return
+  hinted = true
+  setTimeout(() => !matchMedia(`(orientation: ${shape})`).matches && toast(shape === 'landscape' ? 'Turn your phone sideways for a bigger picture' : 'Hold your phone upright for a bigger picture'), 900)
+}
 
 /* ---------- full screen ---------- */
 
@@ -103,7 +126,9 @@ cabinet.append(exit)
 function goFull() {
   document.body.classList.add('is-full')
   const root = document.documentElement
-  ;(root.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.reject())
+  const ask = root.requestFullscreen ?? root.webkitRequestFullscreen // older iPads only know the second name
+  Promise.resolve()
+    .then(() => (ask ? ask.call(root, { navigationUI: 'hide' }) : Promise.reject()))
     .then(() => data.orientation !== 'any' && screen.orientation?.lock?.(data.orientation))
     .catch(() => {})
   frame?.focus()
@@ -111,8 +136,9 @@ function goFull() {
 function leaveFull() {
   document.body.classList.remove('is-full')
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  else if (document.webkitFullscreenElement) document.webkitExitFullscreen()
 }
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('is-full') })
+for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) document.body.classList.remove('is-full') })
 $('[data-fullscreen]').addEventListener('click', goFull)
 
 /* ---------- votes, favorites, sharing, reports ---------- */

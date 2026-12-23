@@ -32,6 +32,15 @@ async function ownGame(c: Ctx, id: string): Promise<Game> {
   return game
 }
 
+/** "Space, X" and "arrows" become "arrows:Space,KeyX". */
+function readPad(body: Record<string, unknown>) {
+  const move = ['arrows', 'wasd', 'sides', 'none'].includes(String(body.pad_move)) ? String(body.pad_move) : 'arrows'
+  const named: Record<string, string> = { space: 'Space', enter: 'Enter', return: 'Enter', shift: 'ShiftLeft', ctrl: 'ControlLeft', control: 'ControlLeft', esc: 'Escape', escape: 'Escape', tab: 'Tab' }
+  const keys = String(body.pad_keys ?? '').split(/[\s,]+/).map((k) => named[k.toLowerCase()] ?? (/^[a-z]$/i.test(k) ? `Key${k.toUpperCase()}` : /^\d$/.test(k) ? `Digit${k}` : '')).filter(Boolean)
+  const unique = [...new Set(keys)].slice(0, 4)
+  return move === 'none' && !unique.length ? '' : `${move}:${unique.join(',')}`
+}
+
 function readDetails(body: Record<string, unknown>) {
   const title = cleanText(body.title, 60)
   if (title.length < 2) throw new Problem(400, 'Give your game a title.')
@@ -47,7 +56,8 @@ function readDetails(body: Record<string, unknown>) {
     tags: parseTags(body.tags).join(','),
     tool: (TOOLS as readonly string[]).includes(tool) ? tool : '',
     orientation: ['landscape', 'portrait'].includes(String(body.orientation)) ? String(body.orientation) : 'any',
-    mobile: body.mobile === false || body.mobile === 'false' ? 0 : 1,
+    mobile: body.mobile === 'no' ? 0 : 1,
+    pad: body.mobile === 'pad' ? readPad(body) : '',
   }
 }
 
@@ -83,10 +93,10 @@ api.post('/games', async (c) => {
   await db.batch([
     db
       .prepare(
-        `INSERT INTO games (id, slug, owner_id, title, description, controls, prompt, category, tags, tool, orientation, mobile, next_version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO games (id, slug, owner_id, title, description, controls, prompt, category, tags, tool, orientation, mobile, pad, next_version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(id, slug, user.id, details.title, details.description, details.controls, details.prompt, details.category, details.tags, details.tool, details.orientation, details.mobile, version, t, t),
+      .bind(id, slug, user.id, details.title, details.description, details.controls, details.prompt, details.category, details.tags, details.tool, details.orientation, details.mobile, details.pad, version, t, t),
     versionInsert(c, version, id),
   ])
   return c.json({ id, slug, version }, 201)
@@ -99,9 +109,9 @@ api.put('/games/:id', async (c) => {
   const slug = game.published_at || game.title === d.title ? game.slug : await freeSlug(c, d.title)
   await c.var.p.db
     .prepare(
-      `UPDATE games SET slug = ?, title = ?, description = ?, controls = ?, prompt = ?, category = ?, tags = ?, tool = ?, orientation = ?, mobile = ?, updated_at = ? WHERE id = ?`,
+      `UPDATE games SET slug = ?, title = ?, description = ?, controls = ?, prompt = ?, category = ?, tags = ?, tool = ?, orientation = ?, mobile = ?, pad = ?, updated_at = ? WHERE id = ?`,
     )
-    .bind(slug, d.title, d.description, d.controls, d.prompt, d.category, d.tags, d.tool, d.orientation, d.mobile, now(), game.id)
+    .bind(slug, d.title, d.description, d.controls, d.prompt, d.category, d.tags, d.tool, d.orientation, d.mobile, d.pad, now(), game.id)
     .run()
   await indexForSearch(c.var.p.db, game.id)
   return c.json({ ok: true, slug })

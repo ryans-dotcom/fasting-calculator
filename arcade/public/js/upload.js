@@ -1,6 +1,7 @@
 // The uploader. Everything heavy (unzipping, fixing paths, resizing covers) happens in the
 // creator's own browser, so the server stays small and cheap however many games arrive.
 import { unzip } from '../vendor/fflate.js'
+import { fitFrame, guessPad, keyLabel, makePad } from './fit.js'
 import { sendCover } from './images.js'
 
 const $ = (sel, root = document) => root.querySelector(sel)
@@ -216,6 +217,7 @@ async function begin(raw) {
     if (skipped.length) say('warn', `Left out ${skipped.length} file${skipped.length === 1 ? '' : 's'} that a web game cannot use: ${skipped.slice(0, 3).join(', ')}`)
     const titleInput = $('[data-details] [name="title"]')
     if (!titleInput.value && title) titleInput.value = title
+    await suggestPad(files)
     test(url)
     $('[data-step="details"]').hidden = false
     busy = false
@@ -226,6 +228,42 @@ async function begin(raw) {
 
 /* ---------- 3. private test run and cover ---------- */
 
+// Try the game at phone size right here, with the same scaling and buttons players get.
+const bed = $('[data-testbed]')
+const field = (name) => $(`[data-details] [name="${name}"]`)
+const NAMES = { space: 'Space', enter: 'Enter', shift: 'ShiftLeft', ctrl: 'ControlLeft', esc: 'Escape', tab: 'Tab' }
+const padLayout = () => field('mobile').value !== 'pad' ? '' : `${field('pad_move').value}:${field('pad_keys').value.split(/[\s,]+/).map((k) => NAMES[k.toLowerCase()] ?? (/^[a-z]$/i.test(k) ? `Key${k.toUpperCase()}` : /^\d$/.test(k) ? `Digit${k}` : '')).filter(Boolean).slice(0, 4).join(',')}`
+let fit = null
+function showPad() {
+  $('[data-pad-fields]').hidden = field('mobile').value !== 'pad'
+  $('.pad', bed)?.remove()
+  const layout = padLayout()
+  bed.classList.toggle('has-pad', !!layout)
+  if (layout && frame) bed.append(makePad(layout, (code, down) => frame.contentWindow.postMessage({ t: 'ip:key', code, down }, '*')))
+}
+for (const name of ['mobile', 'pad_move', 'pad_keys']) field(name).addEventListener('change', showPad)
+for (const b of root.querySelectorAll('[data-size]:not([data-testbed])')) {
+  b.addEventListener('click', () => {
+    for (const o of root.querySelectorAll('[data-size]:not([data-testbed])')) o.setAttribute('aria-pressed', String(o === b))
+    bed.dataset.size = b.dataset.size
+    frame?.focus()
+  })
+}
+
+/** Keyboard games get matching on-screen buttons without the creator doing anything. */
+async function suggestPad(files) {
+  if (isUpdate) return
+  let code = ''
+  for (const [path, blob] of files) if (/\.(html?|m?js)$/i.test(path) && blob.size < 400_000 && code.length < 2e6) code += `${await blob.text()}\n`
+  const layout = guessPad(code)
+  if (!layout) return
+  const [move, keys] = layout.split(':')
+  field('mobile').value = 'pad'
+  field('pad_move').value = move
+  field('pad_keys').value = keys.split(',').filter(Boolean).map((k) => keyLabel(k)).join(', ')
+  say('good', 'This game uses the keyboard, so players on phones will get on-screen buttons. Try “Phone, upright” above.')
+}
+
 function test(url) {
   frame = document.createElement('iframe')
   frame.setAttribute('sandbox', cfg.sandbox)
@@ -233,7 +271,13 @@ function test(url) {
   frame.title = 'Test run'
   frame.name = JSON.stringify({ ip: 1, preview: true, save: {} })
   frame.src = url
-  $('[data-testbed]').replaceChildren(frame)
+  fit?.stop()
+  const screen = Object.assign(document.createElement('div'), { className: 'screen' })
+  screen.append(frame)
+  bed.replaceChildren(screen)
+  $('[data-sizes]').hidden = false
+  fit = fitFrame(screen, frame)
+  showPad()
   frame.addEventListener('load', () => {
     frame.focus()
     if (!hasCover) setTimeout(() => !hasCover && snap(true), 5000)
@@ -269,6 +313,7 @@ addEventListener('message', async (e) => {
   if (!frame || e.source !== frame.contentWindow || !e.data) return
   const { t } = e.data
   if (t === 'ip:ready') say('good', 'The game loaded.')
+  if (t === 'ip:size') fit.size(e.data)
   if (t === 'ip:error') say('bad', `The game reported an error: ${String(e.data.message).slice(0, 160)}`)
   if (t === 'ip:blocked') {
     let host = String(e.data.url)

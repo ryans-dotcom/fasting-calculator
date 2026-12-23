@@ -20,7 +20,7 @@
 #toast { position: fixed; left: 0; width: var(--sky); bottom: 22px; text-align: center; pointer-events: none; font: 600 17px/1.4 system-ui; color: #fff; opacity: 0; transition: opacity .3s; padding: 0 20px; box-sizing: border-box; } #toast.on { opacity: 1; }
 :root { --sky: calc(100vw - 352px); }
 .snd { right: auto !important; left: 10px; }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) { :root { --sky: 100vw; } #shop { top: 52%; width: auto; left: 0; border-radius: 20px 20px 0 0; } #count { top: 8px; } #toast { bottom: 50%; } .snd { top: 10px; bottom: auto !important; } }
+@media (max-width: 640px), (max-aspect-ratio: 1/1) { :root { --sky: 100vw; } #shop { top: 52%; width: auto; left: 0; border-radius: 20px 20px 0 0; } #count { top: 8px; } #toast { bottom: 50%; } .snd { top: 10px; bottom: auto !important; } }
 </style>
 </head>
 <body>
@@ -88,7 +88,7 @@ function refresh() {
 }
 
 /* ---------- play ---------- */
-const sky = () => { const side = innerWidth > 760 && innerWidth > innerHeight; const w = side ? v.w - 352 : v.w, h = side ? v.h : v.h * 0.52; return { w, h, cx: w / 2, cy: side ? h * 0.56 : h * 0.6, r: Math.min(w * 0.27, h * (side ? 0.25 : 0.27)) } }
+const sky = () => { const side = innerWidth > 640 && innerWidth > innerHeight; const w = side ? v.w - 352 : v.w, h = side ? v.h : v.h * 0.52; return { w, h, cx: w / 2, cy: side ? h * 0.56 : h * 0.6, r: Math.min(w * 0.27, h * (side ? 0.25 : 0.27)) } }
 function spark(c, px, py, up = 1) { const q = sky(); bits.push({ x: px ?? q.cx + rand(-q.r, q.r), y: py ?? q.cy + rand(-q.r, q.r) * 0.6, vx: rand(-190, 190), vy: rand(-330, -60) * up, t: rand(0.6, 1.1), c, r: rand(2.500, 6), a: rand(0, 6) }) }
 function tap(px, py) {
   const n = tapWorth(); earn(n); S.taps++; squash = 1; joy = Math.max(joy, 0.5); dirty = true

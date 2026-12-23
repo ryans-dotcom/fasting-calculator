@@ -92,6 +92,29 @@ test('game pages are sealed off from the site', async () => {
   assert.match(page.headers.get('content-security-policy')!, /frame-ancestors 'self'/)
 })
 
+test('games load their own files in every browser, Safari included', async () => {
+  const res = await stranger.get('/g/starter-bend-light/index.html', { ...(site.platform && { Host: 'site.test' }) })
+  const main = res.headers.get('content-security-policy')!.split(';')[0]
+  // Safari ignores host names without a scheme inside a sealed frame.
+  for (const source of main.replace('default-src ', '').split(' ')) assert.match(source, /^('|https?:\/\/|data:|blob:)/, source)
+  assert.ok(main.includes(` ${site.base} `), main)
+})
+
+test('on-screen buttons are saved, cleaned up and sent to players', async () => {
+  const game = await makeGame(owner, `Pad ${run}`)
+  await owner.go('POST', `/api/games/${game.id}/submit`)
+  // Read as the owner: visitors may see a copy up to a minute old.
+  const save = async (extra: object) => {
+    await owner.go('PUT', `/api/games/${game.id}`, { title: `Pad ${run}`, category: 'puzzle', ...extra })
+    return (await (await owner.get(`/game/${game.slug}`)).text()).match(/"pad":"([^"]*)"/)?.[1]
+  }
+  assert.equal(await save({ mobile: 'pad', pad_move: 'sides', pad_keys: 'space, x, X, <b>, 7, shift, enter' }), 'sides:Space,KeyX,Digit7,ShiftLeft')
+  assert.equal(await save({ mobile: 'pad', pad_move: 'evil"><script>', pad_keys: '' }), 'arrows:')
+  assert.equal(await save({ mobile: 'yes', pad_move: 'arrows' }), '')
+  assert.equal(await save({ mobile: 'no' }), '')
+  assert.match(await (await owner.get(`/game/${game.slug}`)).text(), /Made for computers/)
+})
+
 test('text people type is shown as text, never run', async () => {
   const nasty = `<img src=x onerror=alert(1)>${run}`
   const made = (await (await owner.go('POST', '/api/games', { title: nasty.slice(0, 60), category: 'puzzle', description: `</script><script>alert(2)</script>`, controls: nasty, prompt: nasty, tags: '<b>,"x' })).json()) as { id: string; slug: string; version: string }

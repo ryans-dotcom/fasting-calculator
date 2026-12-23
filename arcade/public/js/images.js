@@ -8,9 +8,12 @@ export async function toCover(source) {
   const scale = Math.max(W / bitmap.width, H / bitmap.height)
   if (bitmap.height > bitmap.width * 1.1) {
     // Tall games: show the whole screen in the middle over a blurred copy, instead of a thin slice.
-    ctx.filter = 'blur(40px) brightness(.6)'
-    ctx.drawImage(bitmap, (W - bitmap.width * scale) / 2, (H - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale)
-    ctx.filter = 'none'
+    // Shrinking and stretching blurs it on every browser; iPhones do not know canvas filters.
+    const small = Object.assign(document.createElement('canvas'), { width: 16, height: 10 })
+    small.getContext('2d').drawImage(bitmap, 0, (10 - (bitmap.height * 16) / bitmap.width) / 2, 16, (bitmap.height * 16) / bitmap.width)
+    ctx.drawImage(small, 0, 0, W, H)
+    ctx.fillStyle = 'rgb(0 0 0 / .45)'
+    ctx.fillRect(0, 0, W, H)
     const fit = H / bitmap.height
     ctx.drawImage(bitmap, (W - bitmap.width * fit) / 2, 0, bitmap.width * fit, H)
   } else {

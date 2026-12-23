@@ -105,9 +105,21 @@ const DetailFields = ({ game }: { game: Game | null }) => (
           {[['any', 'Fits any shape'], ['landscape', 'Wide (landscape)'], ['portrait', 'Tall (portrait)']].map(([v, l]) => <option value={v} selected={game?.orientation === v}>{l}</option>)}
         </select>
       </label>
-      <label class="field"><span>Works on phones?</span>
-        <select name="mobile"><option value="true" selected={game?.mobile !== 0}>Yes, it has touch controls</option><option value="false" selected={game?.mobile === 0}>No, it needs a keyboard or mouse</option></select>
+      <label class="field"><span>On phones and tablets</span>
+        <select name="mobile" data-mobile>
+          <option value="yes" selected={game?.mobile !== 0 && !game?.pad}>It works with touch</option>
+          <option value="pad" selected={!!game?.pad}>Add on-screen buttons for the keys</option>
+          <option value="no" selected={game?.mobile === 0}>Computers only</option>
+        </select>
       </label>
+    </div>
+    <div class="field-row" data-pad-fields hidden={!game?.pad}>
+      <label class="field"><span>Moving uses</span>
+        <select name="pad_move">
+          {[['arrows', 'Arrow keys, all directions'], ['sides', 'Left and right arrows'], ['wasd', 'W, A, S, D'], ['none', 'No movement keys']].map(([v, l]) => <option value={v} selected={game?.pad.split(':')[0] === v}>{l}</option>)}
+        </select>
+      </label>
+      <label class="field"><span>Action keys</span><input name="pad_keys" maxlength={40} placeholder="Space, X" value={(game?.pad.split(':')[1] ?? '').split(',').map((k) => k.replace(/^(Key|Digit)/, '').replace('Left', '')).join(', ')} /><small>Up to 4, separated by commas. Players on phones see these as buttons.</small></label>
     </div>
   </>
 )
@@ -155,7 +167,12 @@ creatorPages.get('/upload', async (c) => {
         <section class="panel" data-step="test" hidden>
           <h2>2. Test it</h2>
           <div class="progress" data-progress hidden><i></i><span></span></div>
-          <div class="testbed" data-testbed></div>
+          <div class="tabs" role="group" aria-label="Preview size" data-sizes hidden>
+            <button type="button" aria-pressed="true" data-size="computer">Computer</button>
+            <button type="button" aria-pressed="false" data-size="phone">Phone, upright</button>
+            <button type="button" aria-pressed="false" data-size="phone-wide">Phone, sideways</button>
+          </div>
+          <div class="testbed" data-testbed data-size="computer"></div>
           <ul class="checks" data-checks></ul>
           <div class="coverpick" data-coverpick>
             <img alt="Cover preview" data-cover-img width="320" height="200" src={game ? coverOf(game) : '/cover/new.svg'} />
@@ -323,6 +340,13 @@ creatorPages.get('/guide', (c) =>
           <dt>Godot</dt><dd>Export for Web, name the file <code>index.html</code>, leave <b>Thread Support</b> off, and ZIP the folder.</dd>
           <dt>Phaser, Three.js, PixiJS, Babylon.js</dt><dd>One HTML file that loads the library from a public library host, or a ZIP with everything inside.</dd>
         </dl>
+        <h2>Phones, tablets and big screens</h2>
+        <ul>
+          <li>A game with a fixed size, like 800 by 600, is scaled to fit every screen for you.</li>
+          <li>A keyboard game gets on-screen buttons on phones. The uploader picks them from your code, and you can change them.</li>
+          <li>A game made for the mouse can be played with a finger.</li>
+          <li>Use the “Phone” buttons above the test window to see what players on phones will see.</li>
+        </ul>
         <h2>Limits</h2>
         <ul>
           <li>{LIMITS.gameBytes / 1e6} MB per game, {LIMITS.fileBytes / 1e6} MB per file, {LIMITS.files} files.</li>

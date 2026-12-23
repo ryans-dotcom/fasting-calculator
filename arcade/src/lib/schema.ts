@@ -87,6 +87,8 @@ const MIGRATIONS: string[][] = [
     `CREATE TABLE limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL) WITHOUT ROWID`,
     `CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID`,
   ],
+  // On-screen buttons for keyboard games, written like "arrows:Space,KeyX". Empty when not needed.
+  [`ALTER TABLE games ADD COLUMN pad TEXT NOT NULL DEFAULT ''`],
 ]
 
 const ready = new WeakMap<DB, Promise<void>>()

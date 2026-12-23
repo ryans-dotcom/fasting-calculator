@@ -21,8 +21,9 @@
     c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none'
     D.body.prepend(c)
     const fit = () => {
-      v.dpr = Math.min(window.devicePixelRatio || 1, 2.5)
       v.w = innerWidth; v.h = innerHeight
+      // Sharp on phones, but never more pixels than an ordinary laptop can move.
+      v.dpr = Math.min(window.devicePixelRatio || 1, 2.5, Math.max(1, Math.sqrt(7e6 / (v.w * v.h || 1))))
       c.width = Math.round(v.w * v.dpr); c.height = Math.round(v.h * v.dpr)
       v.x.setTransform(v.dpr, 0, 0, v.dpr, 0, 0)
       onSize?.(v)
@@ -57,7 +58,7 @@
       const squash = ac.createDynamicsCompressor()
       out.connect(squash).connect(ac.destination)
     }
-    if (ac.state === 'suspended') ac.resume()
+    if (ac.state !== 'running') ac.resume()
   }
   for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, wake, { passive: true })
   D.addEventListener('visibilitychange', () => ac && (D.hidden ? ac.suspend() : ac.resume()))
@@ -106,7 +107,7 @@
   /* ---------- screens ---------- */
   const css = D.createElement('style')
   css.textContent = `
-    html,body{margin:0;height:100%;overflow:hidden;background:var(--bg,#111);color:var(--fg,#fff);font:500 17px/1.4 system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;overflow:hidden;background:var(--bg,#111);color:var(--fg,#fff);font:500 17px/1.4 system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
     .scr{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3vh,18px);text-align:center;padding:20px;box-sizing:border-box;background:var(--veil,rgb(0 0 0/.35));animation:in .25s}
     .scr h1{font:400 clamp(34px,9vmin,92px)/.98 GameFont,sans-serif;margin:0;color:var(--title,#fff);text-wrap:balance}
     .scr p{margin:0;max-width:34em;font-size:clamp(14px,2.4vmin,19px)}

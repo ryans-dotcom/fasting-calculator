@@ -195,6 +195,7 @@ pages.get('/game/:slug', async (c) => {
     isolated: isIsolated(p),
     allow: FRAME_ALLOW,
     orientation: game.orientation,
+    pad: game.pad,
     vote: mine?.vote ?? null,
     loggedIn: !!user,
     preroll: {
@@ -243,6 +244,7 @@ pages.get('/game/:slug', async (c) => {
             <img src={cover} alt="" width="640" height="400" fetchpriority="high" />
             <button class="playbtn" type="button" data-play><Icon name="play" size={30} />Play</button>
             <p class="cover__note">{s.preroll === 'off' ? 'Free to play' : 'Free to play. A short break pays for it.'}</p>
+            {!game.mobile && <p class="cover__note cover__touch">Made for computers. It may not respond to touch.</p>}
           </div>
           <noscript><p class="notice">This game needs JavaScript. Turn it on and reload the page.</p></noscript>
         </div>

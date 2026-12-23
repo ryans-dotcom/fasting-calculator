@@ -23,6 +23,7 @@ export interface Game extends GameCard {
   prompt: string
   tags: string
   orientation: 'any' | 'landscape' | 'portrait'
+  pad: string
   status: 'draft' | 'pending' | 'published' | 'rejected' | 'removed'
   note: string
   live_version: string | null

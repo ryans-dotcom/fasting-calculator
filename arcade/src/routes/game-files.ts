@@ -49,8 +49,12 @@ export const extraHosts = (s: Settings) =>
 
 function contentPolicy(c: Ctx, isDocument: boolean) {
   const p = c.var.p
-  const self = `'self' ${new URL(c.req.url).host} data: blob:`
-  const hosts = [...LIBRARY_HOSTS, ...extraHosts(c.var.s)].join(' ')
+  // Addresses are written with their https:// because a sealed frame has no address of its own:
+  // Safari then matches neither 'self' nor a bare host name, and the game's files would not load.
+  const url = new URL(c.req.url)
+  const own = `${c.var.origin.startsWith('https:') ? 'https' : 'http'}://${url.host}`
+  const self = `'self' ${own} data: blob:`
+  const hosts = [...LIBRARY_HOSTS, ...extraHosts(c.var.s)].map((h) => `https://${h}`).join(' ')
   return [
     `default-src ${self} ${hosts} 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'`,
     `frame-src 'self' data: blob:`,
@@ -150,13 +154,16 @@ export async function serveGameFile(c: Ctx, versionId: string, rawPath: string, 
   return response
 }
 
+/** Stops phones from zooming, bouncing or selecting text mid-game. ":where" lets the game's own styles win. */
+const TOUCH_CSS = ':where(html){-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}:where(canvas){touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}'
+
 /** Puts our script ahead of the game's own markup without changing how the page is parsed. */
 function withShim(html: ArrayBuffer): Uint8Array {
   let bytes = new Uint8Array(html)
   if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) bytes = bytes.subarray(3)
   const start = new TextDecoder().decode(bytes.subarray(0, 2048))
   const doctype = /^\s*(<!--[\s\S]*?-->\s*)*<!doctype/i.test(start) ? '<!DOCTYPE html>' : ''
-  const prefix = new TextEncoder().encode(`${doctype}<meta charset="utf-8"><script>${SHIM}</script>`)
+  const prefix = new TextEncoder().encode(`${doctype}<meta charset="utf-8"><style>${TOUCH_CSS}</style><script>${SHIM}</script>`)
   const out = new Uint8Array(prefix.length + bytes.length)
   out.set(prefix)
   out.set(bytes, prefix.length)
