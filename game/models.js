@@ -76,6 +76,7 @@ window.makeModels = function (T, R) {
 
   const BLACK = M('#15181a', LEATHER, .5, 0, 0, 3), CHROME = M('#e8e6e2', METAL, .16, 1, 0, 1), STEEL = M('#8b9296', METAL, .4, 1, 0, 2), WHITE = M('#f3f0ea', SMOOTH, .25), IRIS = M('#1b120d', SMOOTH, .08), GOLD = M('#ffc04d', METAL, .25, 1, 0, 2), HAIR = M('#1d120c', CLOTH, .55, 0, 0, 2), RUB = M('#15161a', RUBBER, .75, 0, 0, 2);
   const rexS = { skin: M('#b9774c', SKIN, .5, 0, 0, 3), top: M('#e9dfca', LEATHER, .42, 0, 0, 3), dark: M('#b32f1f', LEATHER, .4, 0, 0, 3), pants: M('#22384a', CLOTH, .85, 0, 0, 3), b: 1 };
+  const turn = (p, d, s = 1) => { stack.push(base.clone()); _q.setFromUnitVectors(_y, _b.set(...d).normalize()); _m.compose(_p.set(...p), _q, _s.set(s, s, s)); base.multiply(_m); };
   const styles = {}; const styleOf = k => styles[k.top + k.hat] || (styles[k.top + k.hat] = { skin: M(k.skin, SKIN, .5, 0, 0, 3), top: M(k.top, k.hat === 'fedora' ? CLOTH : k.heavy ? CLOTH : k.shield ? LEATHER : CLOTH, .8, 0, 0, 3), dark: M(k.hatC, CLOTH, .8, 0, 0, 3), pants: M(k.pants, CLOTH, .88, 0, 0, 3), b: k.heavy ? 1.3 : 1, k });
   const oldS = { skin: M('#83502f', SKIN, .5, 0, 0, 3), top: M('#d8674c', CLOTH, .85, 0, 0, 2.5), dark: M('#d9d7d0', CLOTH, .7, 0, 0, 4), pants: M('#48607c', CLOTH, .9, 0, 0, 3), b: .95 };
   // pose: hip height, lean (forward), twist, feet [near z+, far z-], hands in chest space, elbow and knee hints
@@ -88,7 +89,7 @@ window.makeModels = function (T, R) {
     const H = o.hands || [[.12, .06, .3], [.05, .04, -.3]];
     H.forEach((h, i) => { const s = i ? -1 : 1, a = [0, .46, .215 * b * s], e = ik(a, h, .28, .27, o.elbow?.[i] || [-.6, -1, s * .5]); J(a, .088 * b, st.top); seg(a, e, .075 * b, st.bare ? st.skin : st.top); J(e, .06 * b, st.bare ? st.skin : st.top); seg(e, h, .06 * b, st.bare ? st.skin : st.top); P('ball', h[0], h[1], h[2], .055 * b, .06 * b, .05 * b, st === rexS ? BLACK : st.skin); });
     P('cyl', .01, .61, 0, .062 * b, .12, .062 * b, st.skin);
-    push(.03, .77, 0, 0, (o.look || 0) - (o.twist || 0) * .8, (o.lean || 0) * .7 + (o.nod || 0)); const s = st.skin;
+    push(.03, .77 + ((o.hs || 1) - 1) * .1, 0, 0, (o.look || 0) - (o.twist || 0) * .8, (o.lean || 0) * .7 + (o.nod || 0), o.hs || 1); const s = st.skin;
     P('ball', 0, .01, 0, .138, .165, .125, s); P('ball', .035, -.075, 0, .105, .085, .098, s); P('ball', .145, -.015, 0, .032, .034, .026, s); P('ball', .13, .015, 0, .018, .04, .017, s); for (const z of [1, -1]) P('ball', -.01, -.005, z * .125, .028, .042, .016, s);
     const eyes = big => { for (const z of [1, -1]) { P('ball', .108, .028, z * .05, .026, big ? .034 : .021, .028, WHITE); P('ball', .128, .026, z * .05, .009, .013, .013, IRIS); } };
     head(eyes); pop(); if (o.extra) o.extra(H); pop(); }
@@ -113,9 +114,9 @@ window.makeModels = function (T, R) {
     if (p.sw >= 0) { const t = 1 - Math.pow(1 - clamp(p.sw / .19, 0, 1), 2), th = mix(2.5, -1.8, t); g = [Math.cos(th) * .3 + .1, .24 + t * .12, Math.sin(th) * .26]; d = [Math.cos(th), mix(-.1, .45, t), Math.sin(th)]; o.twist = mix(-.8, .95, t); o.hip = .8; o.lean = .16; o.feet = [[-.24, .06 + t * .03, .18], [.27, .06, -.16]]; o.th = th; }
     return Object.assign(o, { g, d }); }
   function rex(s, riding) { const p = s.P, o = rexPose(s), L = Math.hypot(...o.d), d = o.d.map(v => v / L), bats = !riding || p.ch >= 0 || p.sw >= 0; if (riding) { o.hip = .8; o.lean = .2; o.feet = [[.42, .24, .2], [.42, .24, -.2]]; o.twist *= .7; o.knee = [1, .5, 0]; }
-    const near = o.g, far = o.g.map((v, i) => v + d[i] * .09); o.hands = bats ? [near, far] : [[.56, .2, .27], [.56, .2, -.27]]; o.nod = riding ? .08 : 0;
+    const near = o.g, far = o.g.map((v, i) => v + d[i] * .09); o.hands = bats ? [near, far] : [[.56, .2, .27], [.56, .2, -.27]]; o.nod = riding ? .08 : 0; o.hs = s.hs;
     o.extra = () => { for (const z of [1, -1]) { P('ball', -.0, .475, z * .2, .1, .055, .085, rexS.dark); } P('ring', 0, .56, 0, .095, .1, .5, rexS.top, PI / 2); P('cyl', 0, .24, 0, .193, .05, .225, rexS.dark); P('rbox', .185, .3, 0, .012, .4, .018, STEEL, 0, 0, -.06); P('star', .19, .4, .085, .1, .1, .03, GOLD, 0, PI / 2 - .35);
-      if (bats) aim('bat', o.g, d, p.reach, p.ch >= .6 ? BATHOT : BATM); else { aim('bat', [-.2, .0, .16], [-.35, .9, .1], p.reach, BATM); } };
+      if (s.weapon) s.weapon(bats ? o.g : [-.2, 0, .16], bats ? d : [-.35, .9, .1], p.reach); else if (bats) aim('bat', o.g, d, p.reach, p.ch >= .6 ? BATHOT : BATM); else { aim('bat', [-.2, .0, .16], [-.35, .9, .1], p.reach, BATM); } };
     human(rexS, o, rexHead); return o; }
   function crook(e, s, fly) { const k = e.k, st = styleOf(k); st.bare = k.hat === 'mohawk'; const wind = e.st === 'wind', hit = e.st === 'hit', stun = e.st === 'stun', walk = !fly && e.st === 'walk' && s.mode !== 'spot', w = e.walk || 0, si = Math.sin(w), co = Math.cos(w), o = { lean: .13, hip: .85 }; let h = [.32, .18, .22], f = [.26, .2, -.2], td = [.45, .9, .05];
     if (walk) { o.feet = [[si * .28, .06 + Math.max(0, co) * .13, .14], [-si * .28, .06 + Math.max(0, -co) * .13, -.14]]; h[0] += si * .06; f[0] -= si * .08; } else o.feet = [[-.14, .06, .19], [.17, .06, -.18]];
@@ -168,7 +169,7 @@ window.makeModels = function (T, R) {
     P('torso', 0, .84, 0, b * .9, 1.02, b * 1.05, st.top); P('ball', .03, 1.62, 0, .13, .16, .122, st.skin); P('dome', .005, 1.65, 0, .143, .15, .135, st.dark); }
   const face = st => eyes => { eyes(false); P('dome', -.02, .035, 0, .15, .158, .14, st.dark); P('ball', .12, -.085, 0, .012, .01, .04, MOUTH); };
   const oldBystander = up => human(oldS, { lean: .1, hands: up ? [[.05, .98, .26], [.05, .98, -.26]] : [[.12, .76, .15], [.12, .76, -.15]], elbow: [[0, -.2, 1], [0, -.2, -1]] }, face(oldS));
-  return { T, GEO, M, P, seg, J, push, pop, base, stack, surf, signT, SIGNS, sign, pane, wallM, awnM, awnW, hash, clamp, mix, smooth, human, rex, rexPose, crook, simple, face, bike, car, wheel, prop, safeAt, oldBystander, styleOf,
+  return { turn, T, GEO, M, P, seg, J, push, pop, base, stack, surf, signT, SIGNS, sign, pane, wallM, awnM, awnW, hash, clamp, mix, smooth, human, rex, rexPose, crook, simple, face, bike, car, wheel, prop, safeAt, oldBystander, styleOf,
     setSink: f => { sink = f; }, begin: () => { base.identity(); stack.length = 0; },
     L: { SMOOTH, ASPHALT, BRICK, CONCRETE, LEATHER, CLOTH, METAL, SKIN, WOOD, PLASTER, RUBBER }, mats: { BLACK, CHROME, STEEL, WHITE, GOLD, GLASS, TRIM, DARK, DOOR, WALK, CURB, POSTM, HYD, LEAF, BARK, LIDM, WOODC, STONEL, CREAM, HELM } };
 };
