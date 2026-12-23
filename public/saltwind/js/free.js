@@ -4,7 +4,6 @@ import { SIGHTS, DRIFTS, RUNWAYS } from './layout.js';
 import { Shade } from './player.js';
 import { Tour } from './brain.js';
 import { GLIDERS } from './lessons.js';
-const rand = Math.random;
 
 const V3 = THREE.Vector3, v = new V3();
 
@@ -64,7 +63,7 @@ export class Free {
     this.tours = game.net?.on ? [] : TOURS.map((t, i) => { const s = new Shade(this.w, t.look); return Object.assign(new Tour(this.w, s, t.pts, t.sp, i * 0.23), { name: t.name }); }); this.start = start; this.st = game.players.map(() => ({ skim: 0, storm: 0, wing: 0, score: 0, combo: 0, comboT: 0, prev: new V3() })); game.players.forEach((P, i) => this.place(P, start, i)); this.t = 0; S.flown = [...new Set([...S.flown, ...game.players.map((P) => P.look.craft)])]; if (S.flown.length >= 6) this.badge('six'); game.keep();
   }
   place(P, id, i = 0) {
-    const s = STARTS.find((q) => q.id === id) || STARTS[0], f = P.flight, side = this.game.net?.on ? 1 + Math.floor(rand() * 4) : i; let o; if (s.runway && f.kind !== 'gadabout' && f.kind !== 'bellows') { const r = RW[s.runway], d = -210 + side * 26, q = side * 7 * (side % 2 ? 1 : -1); o = { x: r.x + Math.sin(r.rot) * d + Math.cos(r.rot) * q, y: r.h + 3, z: r.z - Math.cos(r.rot) * d + Math.sin(r.rot) * q, heading: r.rot, ground: true }; }
+    const s = STARTS.find((q) => q.id === id) || STARTS[0], f = P.flight, net = this.game.net, side = net?.on ? [...net.peers.values()].filter((q) => q.data.u < net.me.u).length : i; let o; if (s.runway && f.kind !== 'gadabout' && f.kind !== 'bellows') { const r = RW[s.runway], d = -210 + side * 26, q = side * 7 * (side % 2 ? 1 : -1); o = { x: r.x + Math.sin(r.rot) * d + Math.cos(r.rot) * q, y: r.h + 3, z: r.z - Math.cos(r.rot) * d + Math.sin(r.rot) * q, heading: r.rot, ground: true }; }
     else if (s.whale) { const m = this.w.life.sky.position, hd = Math.atan2(this.w.life.skyV.x, -this.w.life.skyV.z) || 0; o = { x: m.x - Math.sin(hd) * 210 - Math.cos(hd) * (112 + side * 14), y: m.y + 34, z: m.z + Math.cos(hd) * 210 - Math.sin(hd) * (112 + side * 14), heading: hd + 0.12 }; } else { const at = s.at || [-700, 760, { y: 260 }], to = s.to || [-640, 1080], g = Math.max(0, this.w.terrain.at(at[0], at[1])), y = typeof at[2] === 'object' ? at[2].y : g + at[2], h = Math.atan2(to[0] - at[0], -(to[1] - at[1])); o = { x: at[0] + Math.cos(h) * side * 18, y: y + (f.kind === 'gadabout' ? 380 : 0), z: at[1] + Math.sin(h) * side * 18, heading: h }; } P.spawn(o); P.home = o; this.st[i]?.prev.copy(P.flight.pos);
   }
   badge(id) { const S = this.game.save; if (S.badges.includes(id)) return; S.badges.push(id); const b = BADGES.find((q) => q.id === id); this.game.keep(); this.game.card('Club badge', b.name, b.how); this.game.cue('fanfare'); }

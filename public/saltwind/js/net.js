@@ -17,14 +17,22 @@ class RoomCarrier {
   static why(e) { return new Error({ not_permitted: 'Rooms are not open to you on this page.', not_granted: 'Rooms are not open to you on this page. Sign in with an account it has been shared with.', revoked: 'You no longer have access to this room.', limit_reached: 'Too many rooms are open. Leave one and try again.' }[e?.code] || 'The room did not answer. Try again in a moment.'); }
   async open(code, on) {
     const enter = () => this.room.join(`saltwind-${code}`);
-    try { this.r = await enter().catch((e) => { if (e?.code !== 'upstream_error') throw e; return new Promise((r) => setTimeout(r, 900)).then(enter); }); } catch (e) { throw RoomCarrier.why(e); }
+    try { this.r = await enter().catch((e) => { if (e?.code !== 'upstream_error') throw e; return new Promise((r) => setTimeout(r, 900)).then(enter); }); } catch (e) {
+      // Where separate rooms are not on offer, share the page's one room and keep to the pilots showing the same code.
+      if (!['not_permitted', 'limit_reached', 'upstream_error'].includes(e?.code)) throw RoomCarrier.why(e); this.r = this.room; this.tag = code;
+      const t = Date.now(); while (!this.r.connected() && Date.now() - t < 6000) await new Promise((r) => setTimeout(r, 200)); if (!this.r.connected()) throw RoomCarrier.why(e);
+    }
     // A pilot who has not changed arrives again as the very same object: old news, so not told twice.
-    const put = (list) => { for (const p of list || []) { if (p.sameTab || p.kind === 'agent' || this.had.get(p.peer) === p.presence) continue; this.had.set(p.peer, p.presence); on.state(p.peer, p.presence); } };
+    const mine = (p) => !p.sameTab && p.kind !== 'agent' && (!this.tag || p.presence.r === this.tag);
+    const put = (list) => { for (const p of list || []) { if (!mine(p) || this.had.get(p.peer) === p.presence) continue; this.had.set(p.peer, p.presence); on.state(p.peer, p.presence); } };
     const lost = (e) => { if (!this.shut) on.link(false, RoomCarrier.why(e).message); };
-    this.off = this.r.onPeers((c) => { const live = new Set(c.peers.map((p) => p.peer)); for (const k of [...this.had.keys()]) if (!live.has(k)) this.had.delete(k); on.only(live); put(c.peers); }, lost); this.conn = this.r.onConnection((ok) => on.link(ok)); put(this.r.peers());
+    this.off = this.r.onPeers((c) => { const live = new Set(c.peers.filter(mine).map((p) => p.peer)); for (const k of [...this.had.keys()]) if (!live.has(k)) this.had.delete(k); on.only(live); put(c.peers); }, lost); this.conn = this.r.onConnection((ok) => on.link(ok)); put(this.r.peers());
   }
-  send(p) { this.r?.presence(p).catch(() => { /* sent again shortly */ }); }
-  close() { this.shut = true; this.off?.(); this.conn?.(); this.r?.leave().catch(() => {}); this.r = null; }
+  send(p) { this.sent = p; this.r?.presence(this.tag ? { ...p, r: this.tag } : p).catch(() => { /* sent again shortly */ }); }
+  close() {
+    this.shut = true; this.off?.(); this.conn?.(); const r = this.r; this.r = null; if (!r) return;
+    if (this.tag) r.presence(Object.fromEntries([...Object.keys(this.sent || {}), 'r'].map((k) => [k, null]))).catch(() => {}); else r.leave().catch(() => {});
+  }
 }
 
 /** One player hosts; the others connect to them; the host passes everything round. */
