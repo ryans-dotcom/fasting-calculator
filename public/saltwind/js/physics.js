@@ -14,7 +14,7 @@ const AERO = {
   puddle: { cruise: 34, aoa0: 0.05, aoaUp: 0.25, aoaDn: 0.14, stall: 0.34, d0: 0.00145, kd: 0.5, thrust: 9.4, vmax: 95, rollRate: 1.9, k: 3.6, level: 0.8, hold: 1, gmax: 58 },
   bellows: { cruise: 15, aoa0: 0.09, aoaUp: 0.1, aoaDn: 0.06, stall: 0.36, d0: 0.0026, kd: 0.52, thrust: 0, rollRate: 1.5, k: 3, bank: 0.92, gmax: 22 },
   gadabout: { cruise: 44, aoa0: 0.1, aoaUp: 0.13, aoaDn: 0.1, stall: 0.42, d0: 0.0011, kd: 1.15, thrust: 0, rollRate: 2.4, k: 3.4, bank: 1.25, gmax: 34 },
-  chute: { cruise: 13, aoa0: 0.09, aoaUp: 0.08, aoaDn: 0.05, stall: 0.4, d0: 0.009, kd: 0.95, thrust: 0, rollRate: 1.6, k: 3, bank: 0.8, gmax: 24 },
+  chute: { cruise: 13, aoa0: 0.09, aoaUp: 0.08, aoaDn: 0.05, stall: 0.4, d0: 0.0125, kd: 0.95, thrust: 0, rollRate: 1.6, k: 3, bank: 0.8, gmax: 24 },
 };
 /** Softest and hardest arrivals each craft will forgive, in m/s of sink. */
 const GEAR = { puddle: [2.2, 5.2], bellows: [1.7, 4.6], gadabout: [2.2, 5.4], kettle: [2.4, 7], damsel: [2, 6.5], marrow: [1.8, 5.2] };
@@ -70,7 +70,7 @@ export class Flight {
     // What angle of attack is the pilot asking for? Hands off, the machine looks after itself.
     const bank = Math.atan2(-R.y, Up.y), climb = Math.asin(clamp(va.y / V, -1, 1)), pit = this.pitchIn * P.agile; let want = C.aoa0; const auth = sat(V / (cruise * 0.5));
     if (C.hold) { const need = ((cruise / V) ** 2 / Math.max(0.55, Math.cos(clamp(bank, -1, 1)))) * Math.max(0.2, Math.cos(climb)) - climb * 1.15, trim = clamp(need / slope - bias, -0.08, C.stall * 0.8); want = lerp(C.aoa0, trim, this.assist * (Math.abs(bank) < 1.35 && Up.y > 0 && !(plane && this.yawIn) ? 1 : 0)); }
-    else { const gl = -Math.atan((C.d0 * cruise * cruise + C.kd) / G); want -= clamp((climb - gl) * 0.3, -0.09, 0.09); want -= inp.power * (suit ? 0.075 * (1 - c) : 0.034); want += this.brake * (suit ? lerp(0.05, 0.16, c) : 0.15); want += Math.abs(Math.sin(bank)) * 0.05; }
+    else { const gl = -Math.atan((C.d0 * cruise * cruise + C.kd) / G); want -= clamp((climb - gl) * 0.3, -0.09, 0.09) * (suit ? 1 - 0.75 * sat(-pit) : 1); want -= inp.power * (suit ? 0.075 * (1 - c) : 0.034); want += this.brake * (suit ? lerp(0.05, 0.16, c) : 0.15); want += Math.abs(Math.sin(bank)) * 0.05; }
     want = clamp(want + (pit > 0 ? pit * C.aoaUp : pit * C.aoaDn), -0.2, C.stall * 1.08);
     const wx = pr + C.k * (want - aoa) * auth, wy = yr - (beta * 2.6 + (plane ? 0 : this.yawIn * 0.55)) * auth; let wz;
     const flick = plane ? this.yawIn : 0, soft = plane && this.assist && !flick && Up.y > -0.2 && Math.abs(climb) < 1.2; this.free = plane && !soft;
@@ -82,7 +82,7 @@ export class Flight {
   // Steam pack: thrust goes where your back points.
   kettle(dt, inp) {
     const P = this.p, wet = this.surf.kind === 'water' && this.pos.y - this.surf.h < this.stand + 0.5; let th = 0; const has = this.water > 0; const pitch = Math.asin(clamp(F.y, -1, 1)), bank = Math.atan2(-R.y, Up.y);
-    if (has && inp.power > 0.05) { th = 17.8 * inp.power / Math.sqrt(P.weight); this.water -= 1.15 * dt * inp.power; } else if (has && inp.ease > 0.05) { th = clamp((G - this.vel.y * 2.2) / Math.max(0.5, Up.y), 0, 16) * inp.ease; this.water -= 0.65 * dt; }
+    if (has && inp.power > 0.05) { th = 17.8 * inp.power / Math.sqrt(P.weight); this.water -= 0.9 * dt * inp.power; } else if (has && inp.ease > 0.05) { th = clamp((G - this.vel.y * 2.2) / Math.max(0.5, Up.y), 0, 16) * inp.ease; this.water -= 0.5 * dt; }
     if (wet) { this.water += 42 * dt; if (this.time % 0.3 < dt) this.fire('refill'); } if (this.ground && this.surf.kind === 'pad') this.water += 14 * dt; this.water = clamp(this.water, 0, 100); this.power += (th / 17.8 - this.power) * ease(12, dt);
     const tp = this.pitchIn * 0.6 * (this.pitchIn > 0 ? 0.8 : 1), tr = this.rollIn * 0.46, resp = this.ground ? 3 : 4.6 * P.agile; this.w.x += ((tp - pitch) * resp - this.w.x) * ease(9, dt); this.w.z += (-(tr - bank) * resp - this.w.z) * ease(9, dt); this.w.y += (-(this.yawIn * 1.9 + this.rollIn * 1.25) - this.w.y) * ease(6, dt); this.turnLevel(dt);
     va.subVectors(this.vel, this.air); const v = va.length(); A.set(0, -G, 0).addScaledVector(Up, th).addScaledVector(va, -(0.1 + 0.0105 * v)); if (th < 0.1 && this.vel.y < -24) A.y = Math.max(A.y, 0);
@@ -106,7 +106,7 @@ export class Flight {
 
   contact(dt, was, inp) {
     const S = this.world.surface(this.pos.x, this.pos.y, this.pos.z, this.surf); this.agl = this.pos.y - S.h - this.stand; const soft = GEAR[this.kind];
-    if (this.agl > 0.03) { if (was && this.agl > 0.35) { this.ground = false; this.fire('takeoff'); } else if (was && this.kind !== 'damsel' && this.kind !== 'kettle' && this.kind !== 'marrow' && this.vel.y < 1) { this.pos.y -= Math.min(this.agl, 3 * dt); } if (!was || this.agl > 0.35) { const h = this.world.hit(this.pos, this.radius); if (h) this.crash(h); return; } }
+    if (this.agl > 0.03) { if (this.agl > 0.35) this.rested = false; if (was && this.agl > 0.35) { this.ground = false; this.fire('takeoff'); } else if (was && this.kind !== 'damsel' && this.kind !== 'kettle' && this.kind !== 'marrow' && this.vel.y < 1) { this.pos.y -= Math.min(this.agl, 3 * dt); } if (!was || this.agl > 0.35) { const h = this.world.hit(this.pos, this.radius); if (h) this.crash(h); return; } }
     const vx = this.vel.x - S.vx, vz = this.vel.z - S.vz, vn = (this.vel.x - S.vx) * S.nx + (this.vel.y - S.vy) * S.ny + (this.vel.z - S.vz) * S.nz, sink = -vn, run = Math.hypot(vx, vz); this.axes(); const tilt = Math.acos(clamp(Up.x * S.nx + Up.y * S.ny + Up.z * S.nz, -1, 1)), steep = Math.acos(clamp(S.ny, -1, 1));
     if (!was) {
       const wet = S.kind === 'water', bad = S.kind === 'lava' ? 'lava' : wet && !FLOATS[this.kind] ? 'splash' : sink > soft[1] ? 'hard' : (this.kind === 'puddle' && (tilt > 0.62 || steep > 0.5)) ? 'wing' : (this.kind === 'gadabout' && this.chute < 0.6) ? 'hard' : steep > 0.95 ? 'hard' : null; if (bad) { this.crash(bad, sink); return; }

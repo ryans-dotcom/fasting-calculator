@@ -1,7 +1,7 @@
 // The syllabus: twenty-four lessons, four for each aircraft, and the marking scheme.
 import * as THREE from '../vendor/three.module.min.js';
-import { CRATER, DRIFTS, RUNWAYS } from './layout.js';
-import { clamp, sat, lerp, smooth, TAU } from './math.js';
+import { CANYON, CRATER, DRIFTS, RUNWAYS } from './layout.js';
+import { clamp, sat, lerp, smooth, smoothPath, TAU } from './math.js';
 
 const V3 = THREE.Vector3, v = new V3(), pv = new V3();
 export const STAMPS = [[95, 'Superb', 'superb'], [85, 'Fine', 'fine'], [70, 'Passed', 'passed'], [0, 'Try again', 'none']];
@@ -22,14 +22,14 @@ export const LESSONS = [
     brief: 'A run through the cays with your floats almost wet, then put her down on the sea inside the marker buoys.',
     tips: ['The hoops are low. Trust the height dial.', 'Water is softer than tarmac, but not by as much as you hope. Under 100 km/h, nose slightly up.'],
     start: { at: [760, 1980, 45], to: [1200, 1930] }, goals: [{ t: 'gates', pts: 40, list: [[1180, 1960, 14, 13], [1480, 2110, 12, 13], [1800, 1990, 11, 12], [2130, 2160, 13, 13], [2060, 2440, 16, 13], [1700, 2560, 11, 12], [1320, 2480, 10, 12]] }, { t: 'land', pts: 45, water: true, at: [860, 2300], r: 85 }] },
-  { id: 'p3', craft: 'puddle', title: 'The Long Swallow', place: 'Rusk Canyon', hour: 17, weather: 'haze', par: 125, max: 240, time: 15, need: 'p2',
+  { id: 'p3', craft: 'puddle', title: 'The Long Swallow', place: 'Rusk Canyon', hour: 17, weather: 'haze', par: 150, max: 290, time: 15, need: 'p2',
     brief: 'Fly the whole of Rusk Canyon below the rim, thread the Needle’s Eye, and land at Dustbowl Strip.',
     tips: ['Throttle back before a bend, not in it.', 'If a wall is coming up, climb. Pride comes after.'],
-    start: { at: [-4960, -400, 70], to: [-4600, -270] }, goals: [{ t: 'gates', pts: 50, list: [[-4560, -262, 38, 13], [-4300, -60, 40, 13], [-4290, 300, 42, 13], [-4090, 500, 46, 13], [-3820, 424, 60, 13], [-3610, 220, 48, 13], [-3330, 200, 46, 13], [-3200, 400, 50, 13], [-3400, 670, 60, 13], [-3590, 1010, 75, 14]] }, { t: 'land', pts: 35, runway: 'ruskstrip' }] },
+    start: { at: [-4960, -400, 70], to: [-4600, -270] }, goals: [{ t: 'gates', pts: 50, list: 'canyon' }, { t: 'land', pts: 35, runway: 'ruskstrip' }] },
   { id: 'p4', craft: 'puddle', title: 'Bank Holiday Display', place: 'Glassport', hour: 13, weather: 'fair', par: 100, max: 190, time: 20, need: 'p3',
     brief: 'The town has turned out with sandwiches. Work through the display card before they finish them.',
     tips: ['Pull right back at full throttle to loop. Start fast.', 'Tap and hold {yl} or {yr} for a barrel roll.', 'Roll upside down and stop there to fly inverted.'],
-    start: { at: [2060, 3300, 150], to: [2700, 3260] }, goals: [{ t: 'card', pts: 80, list: [['loop', 'Loop the loop'], ['roll', 'Two barrel rolls', 2], ['invert', 'Upside down for 3 seconds', 3], ['gate', 'Under Halfpenny Bridge', [2025, 2660, 12, 15], [0, 0, 1]], ['pass', 'Wave to the Big Yawn', [3215, 3230, 62], 95], ['pass', 'Round Tallow Tower', [2760, 2790, 215], 80]] }] },
+    start: { at: [2060, 3300, 150], to: [2700, 3260] }, goals: [{ t: 'card', pts: 80, list: [['loop', 'Loop the loop'], ['roll', 'Two barrel rolls', 2], ['invert', 'Upside down for 3 seconds', 3], ['gate', 'Under Halfpenny Bridge', [1880, 2660, 12, 15], [0, 0, 1]], ['pass', 'Wave to the Big Yawn', [3215, 3230, 62], 95], ['pass', 'Round Tallow Tower', [2760, 2790, 215], 80]] }] },
 
   // --- Bellows ---
   { id: 'b1', craft: 'bellows', title: 'Down in Time for Tea', place: 'The Three Aunts', hour: 15.5, weather: 'clear', par: 105, max: 220, time: 10,
@@ -39,15 +39,15 @@ export const LESSONS = [
   { id: 'b2', craft: 'bellows', title: 'Borrowed Air', place: 'Pellin', hour: 13, weather: 'fair', par: 230, max: 480, time: 15, need: 'b1',
     brief: 'Find the warm air over the dark fields, ride it up to 420 metres, then collect the post on the way home.',
     tips: ['Specks of straw drifting upwards mark a thermal. Circle inside them.', 'The needle on the climb dial will tell you when you are in the good part.'],
-    start: { at: [-250, 520, { y: 230 }], to: [-420, 760] }, goals: [{ t: 'climb', pts: 30, y: 420 }, { t: 'letters', pts: 20, list: [[-300, 1080, { y: 345 }], [40, 1250, { y: 290 }], [330, 1180, { y: 235 }]] }, { t: 'land', pts: 35, at: [600, 1000], r: 24 }] },
+    start: { at: [-250, 520, { y: 230 }], to: [-420, 760] }, goals: [{ t: 'climb', pts: 30, y: 420 }, { t: 'letters', pts: 20, list: [[-300, 1080, { y: 345 }], [30, 1200, { y: 278 }], [320, 1140, { y: 205 }]] }, { t: 'land', pts: 35, at: [540, 1060], r: 24 }] },
   { id: 'b3', craft: 'bellows', title: 'Holiday Snaps', place: 'Lanternmere', hour: 17.4, weather: 'haze', par: 200, max: 420, time: 10, need: 'b2', camera: true,
-    brief: 'The postcard rack is empty. Photograph four sights of Lanternmere and get down to the quay.',
+    brief: 'The postcard rack is empty. Photograph four sights of Lanternmere and get down to the long beach.',
     tips: ['Point yourself at the subject and press {act}. The best shot of each counts.', 'Fill the frame, keep it level, keep it central.'],
-    start: { at: [-2560, 2700, { y: 400 }], to: [-2400, 2950] }, goals: [{ t: 'photo', pts: 60, list: [['The Moonhouse', [-2330, 3080, { y: 215 }], 24], ['Lantern Quay', [-2090, 3700, { y: 14 }], 55], ['The Ringlet', [420, 3900, { y: 4 }], 330], ['A sailing boat', 'sail', 9]] }, { t: 'land', pts: 30, at: [-2150, 3560], r: 26 }] },
-  { id: 'b4', craft: 'bellows', title: 'Over the Kettle Lid', place: 'Emberhorn', hour: 12.5, weather: 'fair', par: 480, max: 900, time: 10, need: 'b3',
-    brief: 'Emberhorn breathes out all day. Take its air to 850 metres and glide the strait to the roof of Tallow Tower.',
-    tips: ['Circle above the crater, never in it.', 'From 850 metres you can glide about seven kilometres. The tower is under four away.'],
-    start: { at: [2560, -250, { y: 420 }], to: [2700, -360] }, goals: [{ t: 'climb', pts: 30, y: 850 }, { t: 'letters', pts: 15, list: [[2980, 500, { y: 690 }], [2900, 1300, { y: 580 }], [2830, 2050, { y: 455 }]] }, { t: 'land', pts: 45, roof: 'spire', r: 17 }] },
+    start: { at: [-2600, 2640, { y: 305 }], to: [-2400, 2950] }, goals: [{ t: 'photo', pts: 60, list: [['The Moonhouse', [-2330, 3080, { y: 215 }], 24], ['Lantern Vale', [-2090, 3700, { y: 14 }], 55], ['The Ringlet', [420, 3900, { y: 4 }], 330], ['A sailing boat', 'sail', 16]] }, { t: 'land', pts: 30, at: [-1530, 3390], r: 24 }] },
+  { id: 'b4', craft: 'bellows', title: 'Over the Kettle Lid', place: 'Emberhorn', hour: 12.5, weather: 'fair', par: 420, max: 800, time: 10, need: 'b3',
+    brief: 'Emberhorn breathes out all day. Take its air to 780 metres and glide the strait to the roof of Tallow Tower.',
+    tips: ['Circle above the crater, never in it.', 'From 780 metres you can glide about six kilometres. The tower is under four away.'],
+    start: { at: [2590, -300, { y: 520 }], to: [2640, -390] }, goals: [{ t: 'climb', pts: 30, y: 780 }, { t: 'letters', pts: 15, list: [[2950, 420, { y: 680 }], [2890, 1250, { y: 545 }], [2820, 2050, { y: 410 }]] }, { t: 'land', pts: 45, roof: 'spire', r: 17 }] },
 
   // --- The Kettle ---
   { id: 'k1', craft: 'kettle', title: 'First Boil', place: 'Pellin Field', hour: 10, weather: 'clear', par: 75, max: 170, time: 20,
@@ -72,12 +72,12 @@ export const LESSONS = [
     brief: 'The wind got into the post office. Chase nine letters through the wheat before breakfast.',
     tips: ['{power} climbs, {ease} sinks, and letting go hovers.', '{act} darts forward. It needs two seconds to get its breath back.'],
     start: { at: [420, 1180, 14], to: [330, 1040] }, goals: [{ t: 'letters', pts: 50, list: [[330, 1040, 9], [210, 930, 12], [130, 800, 7], [-20, 740, 15], [-90, 590, 9], [-200, 470, 14], [-300, 330, 22], [-190, 200, 12], [-20, 160, 10]] }, { t: 'land', pts: 30, at: [60, 250], r: 12 }] },
-  { id: 'd2', craft: 'damsel', title: 'Sheepdog', place: 'Pellin farms', hour: 8.5, weather: 'fair', par: 110, max: 260, time: 25, need: 'd1',
+  { id: 'd2', craft: 'damsel', title: 'Sheepdog', place: 'Pellin farms', hour: 8.5, weather: 'fair', par: 180, max: 380, time: 25, need: 'd1',
     brief: 'Five sheep are out and very pleased about it. Fly low behind them to move them into the pen.',
     tips: ['Sheep run directly away from you. Get on the far side first.', 'Come in low and slow. Height does not worry them; whirring does.'],
-    start: { at: [110, 610, 14], to: [60, 560] }, goals: [{ t: 'herd', pts: 75, pen: [-40, 470], list: [[60, 545], [85, 480], [20, 600], [-110, 580], [110, 560]] }] },
-  { id: 'd3', craft: 'damsel', title: 'Lamplighter', place: 'Lantern Quay', hour: 20.6, weather: 'clear', par: 80, max: 170, time: 25, need: 'd2',
-    brief: 'The lamplighter has a cold. Brush past every dark lantern on the quay to light it.',
+    start: { at: [150, 700, 16], to: [80, 600] }, goals: [{ t: 'herd', pts: 75, pen: [70, 675], list: [[60, 545], [85, 490], [10, 560], [-20, 610], [120, 560]] }] },
+  { id: 'd3', craft: 'damsel', title: 'Lamplighter', place: 'Lantern Vale', hour: 20.6, weather: 'clear', par: 80, max: 170, time: 25, need: 'd2',
+    brief: 'The lamplighter has a cold. Brush past every dark lantern in the vale to light it.',
     tips: ['Plan the loop before you start it.', 'A dart straight through two lanterns lights them both.'],
     start: { at: [-1960, 3560, 26], to: [-2050, 3640] }, goals: [{ t: 'lanterns', pts: 75, list: [[-2030, 3640], [-2060, 3700], [-2020, 3760], [-2090, 3780], [-2150, 3740], [-2210, 3770], [-2190, 3690], [-2140, 3640], [-2200, 3590], [-2250, 3640], [-2110, 3590], [-2060, 3560], [-2150, 3510], [-1990, 3700]] }] },
   { id: 'd4', craft: 'damsel', title: 'Ringing the Changes', place: 'The Dropped Stitches', hour: 14, weather: 'breezy', par: 100, max: 210, time: 25, need: 'd3',
@@ -93,28 +93,28 @@ export const LESSONS = [
   { id: 'g2', craft: 'gadabout', title: 'Down the Mantle', place: 'Frostmantle', hour: 10.5, weather: 'clear', par: 80, max: 170, time: 15, need: 'g1',
     brief: 'From the Star Kennel to Skillet Lake, down the glacier, close enough to read the snow.',
     tips: ['Tuck with {power} on the steep parts and save the speed.', 'Pull up over the lake to swap that speed for height before you open.'],
-    start: { at: [-1130, -3090, { y: 850 }], to: [-1400, -3190] }, goals: [{ t: 'gates', pts: 45, list: 'glacier' }, { t: 'land', pts: 40, at: [-1560, -2450], r: 24 }] },
+    start: { at: [-1100, -3120, { y: 790 }], to: [-1400, -3230] }, goals: [{ t: 'gates', pts: 45, list: 'glacier' }, { t: 'land', pts: 40, at: [-1560, -2450], r: 24 }] },
   { id: 'g3', craft: 'gadabout', title: 'Letterbox', place: 'Rusk', hour: 16.6, weather: 'fair', par: 110, max: 210, time: 15, need: 'g2',
-    brief: 'Down between the mesas, through the Needle’s Eye, up and over the far wall, and open for Dustbowl.',
+    brief: 'Down between the mesas, through the Needle’s Eye, then pull up hard, open the canopy and settle on the raft.',
     tips: ['Speed is height you have not spent yet.', 'Aim through the Eye, not at it.'],
-    start: { at: [-4700, 1250, { y: 760 }], to: [-4500, 1060] }, goals: [{ t: 'gates', pts: 50, list: [[-4480, 1040, { y: 610 }, 17], [-4290, 850, { y: 480 }, 17], [-4120, 680, { y: 345 }, 16], [-3965, 545, { y: 190 }, 15], [-3820, 424, { y: 72 }, 14]] }, { t: 'land', pts: 35, at: [-3570, 200], r: 60, water: 'near', skip: true }] },
-  { id: 'g4', craft: 'gadabout', title: 'The Orchard Drop', place: 'The floating islands', hour: 17.6, weather: 'fair', par: 100, max: 190, time: 15, need: 'g3',
+    start: { at: [-4850, 950, { y: 615 }], to: [-4576, 800] }, goals: [{ t: 'gates', pts: 50, list: [[-4576, 800, { y: 484 }, 18], [-4335, 655, { y: 360 }, 18], [-4125, 562, { y: 250 }, 17], [-3985, 500, { y: 172 }, 16], [-3820, 424, { y: 76 }, 15]] }, { t: 'land', pts: 35, at: [-3570, 210], r: 24, raft: true }] },
+  { id: 'g4', craft: 'gadabout', title: 'The Orchard Drop', place: 'The floating islands', hour: 17.6, weather: 'fair', wind: 2, par: 100, max: 190, time: 15, need: 'g3',
     brief: 'Dive past the Attic, between the drifting islands, and land under canopy on an orchard in the sky.',
     tips: ['Miss the Orchard and it is a long way down. You will have time to think about it.', 'Open early, over the top of the island, and spiral in.'],
-    start: { at: [1700, -3640, { y: 1420 }], to: [1500, -3400] }, goals: [{ t: 'gates', pts: 40, list: [[1500, -3390, { y: 1240 }, 17], [1300, -3130, { y: 1080 }, 17], [1140, -2920, { y: 950 }, 16], [990, -2690, { y: 820 }, 16]] }, { t: 'land', pts: 45, at: [1020, -2700], roof: 'orchard', r: 13 }] },
+    start: { at: [1700, -3640, { y: 1420 }], to: [1500, -3400] }, goals: [{ t: 'gates', pts: 40, list: [[1500, -3390, { y: 1282 }, 18], [1310, -3140, { y: 1142 }, 18], [1140, -2920, { y: 1022 }, 17], [990, -2690, { y: 900 }, 17], [780, -2560, { y: 790 }, 17]] }, { t: 'land', pts: 45, at: [1020, -2700], roof: 'orchard', r: 13 }] },
 
   // --- Old Marrow ---
   { id: 'm1', craft: 'marrow', title: 'Light Breeze', place: 'Pellin', hour: 8, weather: 'clear', wind: 1.5, par: 170, max: 360, time: 10,
     brief: 'Six balloons have escaped from a birthday. Bump into each of them, then set down on the target.',
     tips: ['{power} lights the burner. It takes a while to matter, and a while to stop mattering.', 'The little fan pushes you forwards and back; steer with left and right.'],
-    start: { ground: [300, 1000], to: [220, 1010] }, goals: [{ t: 'pop', pts: 50, list: [[250, 1010, 26], [190, 1040, 45], [120, 1010, 60], [50, 1050, 42], [-10, 1010, 70], [-70, 1050, 50]] }, { t: 'land', pts: 40, at: [-150, 1080], r: 20 }] },
+    start: { ground: [300, 1000], to: [220, 1010] }, goals: [{ t: 'pop', pts: 50, list: [[235, 1010, 26], [155, 1040, 45], [70, 1010, 58], [-20, 1050, 42], [-110, 1015, 66], [-200, 1045, 46]] }, { t: 'land', pts: 40, at: [-340, 1040], r: 20 }] },
   { id: 'm2', craft: 'marrow', title: 'Special Delivery', place: 'Pellin farms', hour: 10, weather: 'fair', wind: 2.6, par: 210, max: 420, time: 10, need: 'm1',
     brief: 'Four parcels, four doorsteps. Let the wind carry you over each and drop in time.',
     tips: ['Parcels drift with the wind under their little parachutes. Drop low or drop early.', '{act} lets one go. You have two spares.'],
     start: { at: [560, 330, 60], to: [430, 480] }, goals: [{ t: 'drop', pts: 60, ammo: 6, r: 24, list: [[430, 480], [300, 690], [150, 880], [10, 1080]] }, { t: 'land', pts: 30, at: [-120, 1150], r: 22 }] },
-  { id: 'm3', craft: 'marrow', title: 'Upstairs, Downstairs', place: 'Pellin strait', hour: 16, weather: 'fair', wind: 5, veer: 0.0062, dir: 0.4, par: 260, max: 520, time: 10, need: 'm2',
+  { id: 'm3', craft: 'marrow', title: 'Upstairs, Downstairs', place: 'Pellin strait', hour: 16, weather: 'fair', wind: 4, veer: 0.0062, dir: 0.4, par: 260, max: 520, time: 10, need: 'm2',
     brief: 'The wind blows one way at the shore and another upstairs. Change floors to change direction, and finish on the raft.',
-    tips: ['Arrows on the height dial show which way the wind blows at each level.', 'The fan loses to this wind. Climb or sink until the air agrees with you.'],
+    tips: ['Arrows on the height dial show which way the wind blows at each level.', 'The fan only just beats this wind. Climb or sink until the air agrees with you.'],
     start: { at: [1400, 1200, 40], to: [1560, 1260] }, goals: [{ t: 'gates', pts: 50, any: true, list: 'winds' }, { t: 'land', pts: 40, raft: true, at: 'winds', r: 26 }] },
   { id: 'm4', craft: 'marrow', title: 'The Orchard by Supper', place: 'The floating islands', hour: 18.2, weather: 'haze', wind: 2, par: 270, max: 540, time: 10, need: 'm3',
     brief: 'Climb nearly half a kilometre to the Orchard, picking up lost lanterns, and land among the apple trees.',
@@ -148,9 +148,14 @@ export class Lesson {
 
   step(dt) {
     if (this.over) return; const f = this.player.flight; if (this.count > 0) { const c = Math.ceil(this.count - 0.4); this.count -= dt; const n = Math.ceil(this.count - 0.4); if (c !== n && n >= 0) this.game.cue(n > 0 ? 'count' : 'go'); if (this.count <= 0.4) this.live = true; if (!this.live) return; }
-    if (this.recover > 0) { this.recover -= dt; if (this.recover <= 0) { this.player.spawn(this.safe); this.prev = null; } return; } if (f.crashed) return;
+    if (this.recover > 0) { this.recover -= dt; if (this.recover <= 0) { this.again(); this.prev = null; } return; } if (f.crashed) return;
     this.t += dt; this.logT -= dt; if (this.logT <= 0) { this.logT = 0.25; const p = this.player.pack(); if (this.log.length < 2400) this.log.push([Math.round(this.t * 100) / 100, p.s, p.c]); }
     this.prev = this.prev || f.pos.clone(); this.goal.step(dt, f, this.prev); if (this.goal && this.goal.done) this.next(); this.prev?.copy(f.pos); if (this.t > this.def.max * 1.6 && !this.over) { this.say('Time. Come in, it is getting cold.'); while (this.goal) { this.goal.finish?.(true); this.i++; if (!this.goal) break; this.goal.begin(); } this.finish(); }
+  }
+  /** Back in the air where the last good thing happened, clear of whatever was hit. */
+  again() {
+    const s = { ...this.safe }, f = this.player.flight; if (!s.ground) { this.lift = this.t - (this.fellAt ?? -99) < 14 ? (this.lift || 0) + 14 : 0; s.y += this.lift; for (let i = 0; i < 14; i++) { v.set(s.x, s.y, s.z); pv.set(s.x + Math.sin(s.heading) * 26, s.y, s.z - Math.cos(s.heading) * 26); if (this.w.hit(v, 9) || this.w.hit(pv, 9) || s.y < Math.max(0, this.w.terrain.at(pv.x, pv.z)) + 10) s.y += 8; else break; } }
+    this.fellAt = this.t; this.player.spawn(s); if (f.kind === 'gadabout' && s.y - Math.max(0, this.w.terrain.at(s.x, s.z)) < 90) f.chuteOn = true;
   }
   event(e) {
     if (e.type === 'crash') { if (this.over) return; this.falls++; this.say(pick(LINES.crash)); this.recover = 2.6; this.goal?.fell?.(); return; } if (this.over || !this.live) return; this.goal?.event?.(e, this.player.flight);
@@ -172,16 +177,16 @@ class Base { constructor(L, g) { this.L = L; this.g = g; this.done = false; this
 const GOAL = {
   gates: class extends Base {
     begin() {
-      const { L, g } = this; let list = g.list; if (list === 'glacier') list = GLACIER_RUN(L.w); if (list === 'winds') list = L.windPath ||= WINDS(L); const P = list.map((p) => L.spot(p)), s = L.player.flight.pos; this.list = P.map((p, i) => { const A = i ? P[i - 1] : s, B = P[i + 1] || p, d = new V3().subVectors(p, A).normalize().add(v.subVectors(B, p).normalize()); if (d.lengthSq() < 0.01) d.set(0, 0, -1); if (list[i][4]) d.set(...list[i][4]); if (L.def.craft !== 'gadabout') d.y *= 0.5; d.normalize(); const G = L.props.gate({ x: p.x, y: p.y, z: p.z, r: list[i][3] || 13, dir: d.toArray() }); G.p = p; G.dir = d; return G; }); this.n = 0; this.hit = 0; this.list[0].set('next'); this.line = 'Fly through the hoops';
+      const { L, g } = this; let list = g.list; if (list === 'glacier') list = GLACIER_RUN(L.w); if (list === 'canyon') { list = CANYON_RUN(); this.track = list.track; } if (list === 'winds') list = L.windPath ||= WINDS(L); const P = list.map((p) => L.spot(p)), s = L.player.flight.pos; this.list = P.map((p, i) => { const A = i ? P[i - 1] : s, B = P[i + 1] || p, d = new V3().subVectors(p, A).normalize().add(v.subVectors(B, p).normalize()); if (d.lengthSq() < 0.01) d.set(0, 0, -1); if (list[i][4]) d.set(...list[i][4]); if (L.def.craft !== 'gadabout') d.y *= 0.5; d.normalize(); const G = L.props.gate({ x: p.x, y: p.y, z: p.z, r: list[i][3] || 13, dir: d.toArray() }); G.p = p; G.dir = d; return G; }); this.n = 0; this.hit = 0; this.list[0].set('next'); this.line = 'Fly through the hoops';
     }
     step(dt, f, prev) {
       for (let k = this.n; k < Math.min(this.list.length, this.n + 3); k++) { const G = this.list[k], c = G.crossed(prev, f.pos), back = (f.pos.x - prev.x) * G.n.x + (f.pos.y - prev.y) * G.n.y + (f.pos.z - prev.z) * G.n.z; if (c < 0) continue; if (k > this.n) this.L.say(pick(LINES.miss)); for (let j = this.n; j < k; j++) this.list[j].set('done'); this.got += inside(c) * (back > 0 ? 1 : 0.9); this.hit++; G.set('done'); this.L.w.fx.spark(G.x, G.y, G.z, 0xffd35c, 30, 14); this.L.game.cue('gate', this.n); this.L.game.toast?.(c < 0.4 ? 'Bang in the middle' : null); this.n = k + 1; this.L.keep(); if (c < 0.4 && Math.random() < 0.3) this.L.say(pick(LINES.gate), 2.4); if (this.list[this.n]) this.list[this.n].set('next'); else this.done = true; return; }
-      const G = this.list[this.n], past = (f.pos.x - G.x) * G.n.x + (f.pos.y - G.y) * G.n.y + (f.pos.z - G.z) * G.n.z; if (past > (this.L.def.craft === 'gadabout' || this.L.def.craft === 'bellows' ? 26 : 1e9) && this.L.player.flight.pos.distanceTo(G.p) < 400) { G.set('done'); this.L.say(pick(LINES.miss)); this.n++; if (this.list[this.n]) this.list[this.n].set('next'); else this.done = true; }
+      const G = this.list[this.n], hover = L_HOVER[this.L.def.craft]; if (hover && f.pos.distanceTo(G.p) < G.r * 0.45) { this.got += 0.95; this.hit++; G.set('done'); this.L.w.fx.spark(G.x, G.y, G.z, 0xffd35c, 30, 14); this.L.game.cue('gate', this.n); this.n++; this.L.keep(); if (this.list[this.n]) this.list[this.n].set('next'); else this.done = true; return; } const past = (f.pos.x - G.x) * G.n.x + (f.pos.y - G.y) * G.n.y + (f.pos.z - G.z) * G.n.z; if (past > (this.L.def.craft === 'gadabout' || this.L.def.craft === 'bellows' ? 26 : 1e9) && this.L.player.flight.pos.distanceTo(G.p) < 400) { G.set('done'); this.L.say(pick(LINES.miss)); this.n++; if (this.list[this.n]) this.list[this.n].set('next'); else this.done = true; }
     }
     finish() { this.L.mark(`Hoops ${this.hit} of ${this.list.length}`, (this.got / this.list.length) * this.g.pts, this.g.pts); }
     tally() { return `${this.n} / ${this.list.length}`; }
     markers() { return this.list.slice(this.n, this.n + 2).map((G, i) => ({ p: G.p, next: !i })); }
-    aim() { const G = this.list[this.n]; return G && { p: G.p, dir: G.dir, r: G.r, key: this.key + this.n }; }
+    aim() { const G = this.list[this.n]; return G && { p: G.p, dir: G.dir, r: G.r, key: this.key + this.n, track: this.track }; }
   },
 
   /** Touch every one, in any order (letters, balloons, lanterns) or in turn (bells). */
@@ -190,8 +195,8 @@ const GOAL = {
     step(dt, f, prev) { const pad = L_PAD[this.L.def.craft]; for (const o of this.ordered ? this.left.slice(0, 1) : [...this.left]) { v.copy(f.pos); if (this.L.def.craft === 'marrow') v.y = clamp(o.o.position.y, f.pos.y - 1, f.pos.y + 16); pv.lerpVectors(prev, v, 0.5); if (!o.touch(v, pad) && !o.touch(pv, pad)) continue; this.left.splice(this.left.indexOf(o), 1); this.take(o); this.L.game.cue('gate', this.all - this.left.length - 1); this.L.keep(); if (!this.left.length) this.done = true; } }
     finish() { const n = this.all - this.left.length; this.L.mark(`${this.noun} ${n} of ${this.all}`, (n / this.all) * this.g.pts, this.g.pts); }
     tally() { return `${this.all - this.left.length} / ${this.all}`; }
-    markers() { return (this.ordered ? this.left.slice(0, 1) : this.left).map((o, i) => ({ p: o.o.position, next: this.ordered || i === 0, dot: !this.ordered })); }
-    aim(f) { let b = this.left[0]; if (!this.ordered && b) for (const o of this.left) if (o.p.distanceTo(f.pos) < b.p.distanceTo(f.pos)) b = o; if (!b) return null; const p = this.L.def.craft === 'marrow' ? b.o.position.clone().setY(b.p.y - 6) : this.L.def.craft === 'bellows' || this.L.def.craft === 'marrow' ? b.p : b.o.position; return { p, r: b.r, key: this.key + b.i, low: true }; }
+    markers() { return (this.ordered ? this.left.slice(0, 1) : this.left).map((o, i) => ({ p: here(o), next: this.ordered || i === 0, dot: !this.ordered })); }
+    aim(f) { let b = this.left[0]; if (!this.ordered && b) for (const o of this.left) if (o.p.distanceTo(f.pos) < b.p.distanceTo(f.pos)) b = o; if (!b) return null; const p = this.L.def.craft === 'marrow' ? b.o.position.clone().setY(b.p.y - 6) : this.L.def.craft === 'bellows' || this.L.def.craft === 'marrow' ? b.p : here(b); return { p, r: b.r, key: this.key + b.i, low: true }; }
   },
   climb: class extends Base {
     begin() { this.line = `Climb to ${this.g.y} metres`; this.top = 0; this.at0 = this.L.player.flight.pos.y; }
@@ -232,7 +237,7 @@ const GOAL = {
     finish() { this.L.shots.onAir = null; this.L.mark(`${this.g.soot ? 'Windows' : 'Fires'} ${this.n} of ${this.fires.length}`, (this.n / this.fires.length) * this.g.pts, this.g.pts); }
     tally() { return `${this.n} / ${this.fires.length}`; }
     markers() { return this.fires.filter((f) => f.hp > 0).map((f, i) => ({ p: new V3(f.x, f.y + 2, f.z), next: !i })); }
-    aim(f) { let b = null, B = 1e9; for (const q of this.fires) if (q.hp > 0) { const d = Math.hypot(q.x - f.pos.x, q.y - f.pos.y, q.z - f.pos.z) + (this.g.soot ? q.y * 4 : 0); if (d < B) { B = d; b = q; } } if (!b) return null; const D = Math.hypot(b.x - f.pos.x, b.z - f.pos.z); if (this.g.soot) { const [cx, cz] = this.g.tower, ux = b.x - cx, uz = b.z - cz, l = Math.hypot(ux, uz), a0 = Math.atan2(f.pos.x - cx, f.pos.z - cz), a1 = Math.atan2(ux, uz); let da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)); da = clamp(da, -0.5, 0.5); const R = l + 13, a = a0 + da; this.auto = D < 19 && Math.abs(f.pos.y - b.y) < 3.5 && Math.abs(da) < 0.4; return { p: new V3(cx + Math.sin(a) * R, b.y + 0.6, cz + Math.cos(a) * R), stay: true, face: new V3(b.x, b.y, b.z), r: 3, key: this.key + b.y }; } this.auto = D < 7 && f.pos.y - b.y < 26; return { p: new V3(b.x, b.y + 13, b.z), stay: true, r: 4, key: this.key + b.x }; }
+    aim(f) { let b = null, B = 1e9; for (const q of this.fires) if (q.hp > 0) { const d = Math.hypot(q.x - f.pos.x, q.y - f.pos.y, q.z - f.pos.z) + (this.g.soot ? q.y * 4 : 0); if (d < B) { B = d; b = q; } } if (!b) return null; const D = Math.hypot(b.x - f.pos.x, b.z - f.pos.z); if (this.g.soot) { const [cx, cz] = this.g.tower, ux = b.x - cx, uz = b.z - cz, l = Math.hypot(ux, uz), a0 = Math.atan2(f.pos.x - cx, f.pos.z - cz), a1 = Math.atan2(ux, uz); let da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)); da = clamp(da, -0.5, 0.5); const R = l + 15, a = a0 + da; this.auto = D < 22 && Math.abs(f.pos.y - b.y) < 3.5 && Math.abs(da) < 0.4; return { p: new V3(cx + Math.sin(a) * R, b.y + 0.6, cz + Math.cos(a) * R), stay: true, face: new V3(b.x, b.y, b.z), r: 3, key: this.key + b.y }; } this.auto = D < 7 && f.pos.y - b.y < 26; return { p: new V3(b.x, b.y + 13, b.z), stay: true, r: 4, key: this.key + b.x }; }
   },
 
   herd: class extends Base {
@@ -254,7 +259,7 @@ const GOAL = {
     finish() { this.camera = false; this.best.forEach((q, i) => this.L.mark(this.g.list[i][0], (Math.min(1, q * 1.12) * this.g.pts) / this.best.length, this.g.pts / this.best.length)); }
     tally() { return `${this.film} frames`; }
     markers() { return this.best.map((q, i) => ({ p: this.where(i), next: i === this.k, hide: q >= 0.3, name: this.g.list[i][0] })).filter((m) => !m.hide); }
-    aim(f) { const P = this.where(this.k), d = Math.hypot(P.x - f.pos.x, P.z - f.pos.z); this.wait = (this.wait || 0) + 1; if (this.judge(this.k) > 0.72 || (this.wait > 2400 && this.judge(this.k) > 0.3)) { this.auto = true; this.wait = 0; } return { p: P.setY(d > 400 ? f.pos.y - d / 9 : Math.max(P.y, f.pos.y - d / 5)), r: 40, key: this.key + this.k }; }
+    aim(f) { const P = this.where(this.k), d = Math.hypot(P.x - f.pos.x, P.z - f.pos.z); this.wait = (this.wait || 0) + 1; if (this.judge(this.k) > 0.72 || (this.wait > 2400 && this.judge(this.k) > 0.3)) { this.auto = true; this.wait = 0; } return { p: P, r: 40, sight: true, key: this.key + this.k }; }
   },
 
   card: class extends Base {
@@ -265,10 +270,11 @@ const GOAL = {
     finish() { let n = 0; for (const c of this.card) n += sat(c.have / c.need); this.L.mark(`Display card ${this.card.filter((c) => c.have >= c.need).length} of ${this.card.length}`, (n / this.card.length) * this.g.pts, this.g.pts); }
     tally() { return `${this.card.filter((c) => c.have >= c.need).length} / ${this.card.length}`; }
     markers() { return this.card.filter((c) => c.p && c.have < c.need).map((c, i) => ({ p: c.p, next: !i, name: c.k === 'pass' ? c.label : '' })); }
-    aim(f) { const c = this.card.find((q) => q.p && q.have < q.need); if (c) return { p: c.p, dir: c.G?.dir || (c.G && c.G.n), r: 20, key: this.key + c.label }; return { p: new V3(2400, 330, 3300), r: 50, key: this.key + 'x', tricks: this.card.filter((q) => q.have < q.need).map((q) => q.k) }; }
+    aim(f) { const c = this.card.find((q) => q.p && q.have < q.need); if (c) { if (c.G) { this.side = this.side ?? (f.pos.z > c.p.z ? -1 : 1); return { p: c.p, dir: new V3(0, 0, this.side), r: 15, key: this.key + c.label }; } const far = Math.hypot(f.pos.x - c.p.x, f.pos.z - c.p.z), k = c.p.clone(); if (far > 260) k.y = Math.max(k.y, 270); else { const ux = (f.pos.z - c.p.z) / far, uz = -(f.pos.x - c.p.x) / far; k.x += ux * 52; k.z += uz * 52; } return { p: k, r: 20, key: this.key + c.label }; } return { p: new V3(2400, 330, 3300), r: 50, key: this.key + 'x', tricks: this.card.filter((q) => q.have < q.need).map((q) => q.k) }; }
   },
 };
-const v2 = (o) => new V3(o.x, o.y ?? 0, o.z), v3 = new V3(), L_PAD = { puddle: 2.6, bellows: 1.5, kettle: 0.9, damsel: 1.2, gadabout: 1, marrow: 1.8 };
+const here = (o) => (o.kind === 'lantern' ? v2(o) : o.o.position);
+const v2 = (o) => new V3(o.x, o.y ?? 0, o.z), v3 = new V3(), L_HOVER = { kettle: 1, damsel: 1, marrow: 1 }, L_PAD = { puddle: 3.4, bellows: 6.5, kettle: 1.4, damsel: 1.5, gadabout: 5, marrow: 2.2 };
 const sub = (make, noun, line, ordered = false) => class extends GOAL.touch { constructor(L, g) { super(L, g); this.noun = noun; this.line = line; this.ordered = ordered; } make(p, i, q) { return make(this.L, p, i, q); } take(o) { TAKE[noun](this.L, o); } };
 const TAKE = { Letters: (L, o) => { L.w.fx.spark(o.x, o.y, o.z, 0xfff0c0, 20, 8); L.props.remove(o); }, Balloons: (L, o) => { o.pop(); L.game.cue('pop'); }, Lanterns: (L, o) => { o.light(); }, Bells: (L, o) => { o.ring(); L.game.cue('bell', o.i); } };
 const HUE = [0xff5a3c, 0xffc93c, 0x1fb5a8, 0xf07ba8, 0x5a8fe0, 0x9c6bc4];
@@ -276,8 +282,10 @@ GOAL.letters = sub((L, p) => L.props.letter(p), 'Letters', 'Collect the letters'
 
 function ring(L, p, r) { for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; L.props.balloon({ x: p.x + Math.cos(a) * r, y: 0.7, z: p.z + Math.sin(a) * r, r: 1.5, bob: 0.25, color: i % 2 ? 0xff5a3c : 0xfffdf4 }); } return true; }
 function soot(L, x, y, z, a) { const P = L.props, o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = a; const m = new THREE.Mesh(new THREE.SphereGeometry(4.4, 18, 12).scale(1, 1, 0.16), new THREE.MeshStandardMaterial({ color: 0x1d1a1a, roughness: 1, transparent: true, opacity: 0.94 })); o.add(m); const p = { o, x, y, z, r: 5.2, hp: 1, own: [m.geometry, m.material] }; p.tick = () => { m.material.opacity += (Math.max(0, p.hp) * 0.94 - m.material.opacity) * 0.1; if (p.hp <= 0 && m.material.opacity < 0.02) o.visible = false; }; p.wet = (n) => { if (p.hp <= 0) return false; p.hp -= n; L.w.fx.emit({ x: x + (Math.random() - 0.5) * 5, y: y + (Math.random() - 0.5) * 5, z, vy: -2, size: 0.5, grow: 1, life: 0.9, alpha: 0.5, color: 0xcfe6ee }); if (p.hp <= 0) L.w.fx.spark(x, y, z, 0xcff4ff, 40, 9); return p.hp <= 0; }; return P.add(p); }
+/** Hoops down the middle of Rusk Canyon, which bends more than it looks from above. */
+function CANYON_RUN() { const T = smoothPath(CANYON, 12), H = [40, 38, 42, 46, 58, 60, 48, 44, 48, 52, 56, 62, 72, 84]; let run = 0, k = 0, next = 250; const out = []; for (let i = 1; i < T.length && k < H.length; i++) { run += Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1]); if (run >= next) { out.push([T[i][0], T[i][1], { y: H[k++] }, 13]); next += 258; } } out.track = T; return out; }
 /** Hoops down the ice, each a set height above the real slope. */
-function GLACIER_RUN(w) { const pts = [[-1450, -3215], [-1640, -3180], [-1672, -3020], [-1610, -2900], [-1560, -2790], [-1548, -2690]]; let y = 740; return pts.map(([x, z], i) => { const g = w.terrain.at(x, z); y = Math.min(y - 45, g + 85 - i * 5); y = Math.max(y, g + 26); return [x, z, { y }, 16]; }); }
+function GLACIER_RUN() { return [[-1370, -3174, 640], [-1508, -3154, 561], [-1611, -3099, 496], [-1678, -3015, 437], [-1710, -2912, 377], [-1705, -2795, 312]].map(([x, z, y]) => [x, z, { y }, 18]); }
 /** A route that only works if you use the wind at different heights. */
-function WINDS(L) { const a = L.w.atmos, s = L.def.start.at, p = new V3(s[0], 40, s[1]), out = [], o = new V3(); const legs = [[60, 45], [300, 50], [520, 55], [170, 55]]; for (const [y, secs] of legs) { a.wind(y, o); p.x += o.x * secs; p.z += o.z * secs; p.y = y; out.push([p.x, p.z, { y: y + 5 }, 20]); } a.wind(30, o); L.windEnd = [p.x + o.x * 38, p.z + o.z * 38]; return out; }
+function WINDS(L) { const a = L.w.atmos, s = L.def.start.at, p = new V3(s[0], 40, s[1]), out = [], o = new V3(); const legs = [[60, 34], [290, 26], [500, 30], [170, 30]], go = (y, secs) => { for (let t = 0; t < secs || Math.abs(p.y - y) > 3; t += 0.5) { p.y += clamp((y - p.y) * 0.3, -2.4, 2.6); a.wind(p.y, o); p.x += o.x * 0.5; p.z += o.z * 0.5; } }; for (const [y, secs] of legs) { go(y, secs); out.push([p.x, p.z, { y: y + 5 }, 20]); } go(8, 24); L.windEnd = [p.x, p.z]; return out; }
 export { GOAL, CRATER };

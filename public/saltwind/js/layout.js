@@ -49,6 +49,11 @@ export const PADS = [
 ];
 export const PAD = Object.fromEntries(PADS.map((p) => [p.id, p]));
 
+// Meadows kept free of trees because somebody has to land there. Centre and radius.
+export const CLEARINGS = [
+  [-430, 985, 40], [540, 1060, 52], [-1530, 3390, 85], [2520, -1360, 26], [60, 250, 30], [70, 675, 34], [60, 555, 85], [-820, 1000, 50], [-1560, -2450, 60], [300, 1000, 26], [-340, 1040, 40], [-120, 1150, 44], [430, 480, 26], [300, 690, 26], [150, 880, 26], [10, 1080, 26], [-480, 1000, 30],
+];
+
 export const RUNWAYS = [
   { id: 'pellin', name: 'Pellin Field', x: -640, z: 1080, rot: 1.25, len: 540, w: 26, h: 13, kind: 'tarmac', num: ['07', '25'] },
   { id: 'froststrip', name: 'Mittens Strip', x: -2230, z: -2290, rot: 0.75, len: 360, w: 24, h: 58, kind: 'snow', num: ['04', '22'] },
@@ -104,7 +109,7 @@ export const SIGHTS = [
   { id: 'spire', name: 'Tallow Tower', x: 2760, y: 270, z: 2790, r: 110, note: 'The tallest building in the isles. There is a landing pad on top.' },
   { id: 'bridge', name: 'Halfpenny Bridge', x: 2020, y: 38, z: 2660, r: 130, note: 'The toll was a halfpenny. Nobody could ever make change.' },
   { id: 'moonhouse', name: 'The Moonhouse', x: -2330, y: 230, z: 3080, r: 110, note: 'Seven roofs, one for every night of the week.' },
-  { id: 'lanterns', name: 'Lantern Quay', x: -2090, y: 20, z: 3700, r: 140, note: 'After dark the whole village lets its lanterns go.' },
+  { id: 'lanterns', name: 'Lantern Vale', x: -2090, y: 20, z: 3700, r: 140, note: 'After dark the whole village lets its lanterns go.' },
   { id: 'lagoon', name: 'Ringlet Lagoon', x: 420, y: 8, z: 3900, r: 190, note: 'Warm, shallow, and full of opinions about sunscreen.' },
   { id: 'wreck', name: 'The Marguerite', x: 4445, y: 10, z: 905, r: 90, note: 'She ran aground looking for a shortcut. She found the beach.' },
   { id: 'orchard', name: 'The Orchard', x: 1020, y: 485, z: -2700, r: 125, note: 'An apple orchard, 470 metres up. The windfalls are dangerous.' },

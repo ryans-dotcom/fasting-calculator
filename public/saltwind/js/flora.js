@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Geo, roughen } from './geo.js';
 import { U, patch, pickU, SKY_GLSL, SHADE_GLSL, SKY_UNIFORMS, SHADE_UNIFORMS } from './atmos.js';
-import { WORLD, HALF, ISLES } from './layout.js';
+import { WORLD, HALF, ISLES, RUNWAYS, CLEARINGS } from './layout.js';
 import { Rng, noise, hash2, lerp, TAU, clamp } from './math.js';
 
 const LEAF = 6, sq = (h) => { const c = new THREE.Color(h); return [Math.sqrt(c.r), Math.sqrt(c.g), Math.sqrt(c.b)]; };
@@ -148,7 +148,7 @@ export class Flora {
         else if (isl === 'glass') { kind = r2 < 0.7 ? 'broad' : r2 < 0.85 ? 'cypress' : 'bush'; tint = 0xeaf4d8; }
         else if (isl === 'lantern') { kind = r2 < 0.62 ? 'blossom' : r2 < 0.76 ? 'bamboo' : r2 < 0.88 ? 'broad' : 'bush'; tint = kind === 'blossom' ? [0xffffff, 0xffe6ee, 0xffd0dc][Math.floor(r3 * 3)] : 0xffffff; }
         else { kind = z < -3900 ? 'pine' : x < -3600 ? (r2 < 0.5 ? 'cactus' : 'bush') : r2 < 0.72 ? 'palm' : 'bush'; tint = 0xffffff; }
-        if (blocked && blocked(x, z, 5)) continue;
+        if ((blocked && blocked(x, z, 5)) || CLEARINGS.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2])) continue;
         E.set((r2 - 0.5) * 0.12, r3 * 40, (r1 - 0.5) * 0.12); P.set(x, y - 0.15, z); S.set(s, s * (0.88 + r1 * 0.3), s); M.compose(P, Q.setFromEuler(E), S);
         const col = new THREE.Color(tint); if (kind === 'pine' && isl === 'frost' && y > 125) col.setRGB(1.5, 1.75, 2.1);
         (by[kind] ||= { m: [], c: [] }).m.push(...M.elements); by[kind].c.push(col.r, col.g, col.b);
@@ -207,6 +207,7 @@ void main(){
   const float B = 96.0; vec2 q = mod(iS.xy * B - cameraPosition.xz, B) - B * 0.5 + cameraPosition.xz; float d = length(q - cameraPosition.xz);
   vec2 uv = q / ${WORLD.toFixed(1)} + 0.5; vec4 G = texture2D(uGround, uv); float y = texture2D(uHeight, uv).r;
   float green = smoothstep(0.0, 0.05, G.g - G.r * 0.86) * (1.0 - G.a) * step(1.8, y); float meadow = texture2D(uDetail, q / 90.0).a;
+  ${RUNWAYS.map((r) => `{ vec2 k = q - vec2(${r.x.toFixed(1)}, ${r.z.toFixed(1)}); float u = abs(k.x * ${Math.sin(r.rot).toFixed(4)} - k.y * ${Math.cos(r.rot).toFixed(4)}), v = abs(k.x * ${Math.cos(r.rot).toFixed(4)} + k.y * ${Math.sin(r.rot).toFixed(4)}); green *= max(step(${(r.len / 2 + 4).toFixed(1)}, u), step(${(r.w / 2 + 1.4).toFixed(1)}, v)); }`).join(' ')}
   float h = (0.42 + iS.z * 0.55) * green * smoothstep(46.0, 28.0, d) * (0.55 + meadow * 0.9) * smoothstep(60.0, 40.0, cameraPosition.y - y);
   float a = iS.w * 6.2832, c = cos(a), s = sin(a); vec3 p = position; p.xz = mat2(c, s, -s, c) * p.xz * (0.8 + iS.z);
   float gust = sin(uTime * 2.1 + q.x * 0.16 + q.y * 0.11) * 0.5 + 0.7; p.xz += uWind * 0.03 * gust * p.y * p.y; p.y *= h;

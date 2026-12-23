@@ -17,9 +17,9 @@ const V3 = THREE.Vector3, pause = () => new Promise((r) => setTimeout(r, 16)), u
 
 /** Rising air you can count on: x, z, radius, strength in m/s, ceiling. */
 export const THERMALS = [
-  [CRATER.x, CRATER.z, 230, 9.5, 1350], [-420, 780, 95, 4.6, 780], [130, 430, 85, 4.2, 760], [430, 1440, 90, 3.6, 640], [-800, 1010, 95, 3.9, 700], [560, 740, 90, 4, 740],
-  [-3820, -70, 130, 5.4, 980], [-3090, 640, 110, 5, 900], [-3650, 1190, 105, 4.8, 860], [-3990, 760, 100, 5, 880], [2820, 2880, 150, 4.4, 820], [2560, -1330, 105, 4.6, 780], [3560, -1050, 120, 4.6, 900], [2620, -390, 110, 4.6, 860],
-  [-2430, 3060, 110, 4, 760], [-2120, 3640, 95, 3.6, 640], [-820, -2130, 90, 3, 720], [-1900, -2420, 95, 3, 720], [420, 3560, 80, 3, 520], [1650, 1880, 85, 3.4, 560],
+  [CRATER.x, CRATER.z, 230, 9.5, 1350], [-420, 780, 95, 4.6, 780], [130, 430, 85, 4.2, 760], [430, 1440, 90, 3.6, 640], [-1090, 640, 95, 3.9, 700], [560, 740, 90, 4, 740],
+  [-3820, -70, 130, 5.4, 980], [-3090, 640, 110, 5, 900], [-3650, 1190, 105, 4.8, 860], [-3990, 760, 100, 5, 880], [3190, 3120, 140, 4.4, 820], [2560, -1330, 105, 4.6, 780], [3560, -1050, 120, 4.6, 900], [2620, -390, 110, 4.6, 860],
+  [-2430, 3060, 110, 4, 760], [-2330, 3560, 95, 3.6, 640], [-820, -2130, 90, 3, 720], [-1900, -2420, 95, 3, 720], [420, 3560, 80, 3, 520], [1650, 1880, 85, 3.4, 560],
 ];
 
 export class World {
@@ -64,8 +64,8 @@ export class World {
   /** The air at a point: wind, thermals, ridge lift, cloud shove and a wall of wind at the edge of the map. */
   air(p, o) {
     const w = this.atmos.weather, g = Math.max(0, this.terrain.at(p.x, p.z)), agl = p.y - g; this.atmos.wind(p.y, o); o.multiplyScalar(0.45 + 0.55 * smooth(0, 60, agl));
-    if (agl < 420) { const T = this.terrain, e = 45, gx = (Math.max(0, T.at(p.x + e, p.z)) - Math.max(0, T.at(p.x - e, p.z))) / (2 * e), gz = (Math.max(0, T.at(p.x, p.z + e)) - Math.max(0, T.at(p.x, p.z - e))) / (2 * e), l = o.x * gx + o.z * gz; o.y += clamp(l * 1.15, -3.5, 9) * Math.exp(-Math.max(0, agl) / 150); }
-    const heat = this.heat; for (const [x, z, R, s, top] of THERMALS) { if (Math.abs(p.x - x) > 520 || Math.abs(p.z - z) > 520) continue; const h = p.y - g, W = U.uWind.value, k = sat((p.y - 20) / top), dx = p.x - x - W.x * k * top / 9, dz = p.z - z - W.y * k * top / 9, d = Math.hypot(dx, dz) / R; if (d < 1.6 && p.y < top * 1.1) o.y += s * heat * (Math.exp(-d * d * 1.7) - 0.16 * smooth(0.8, 1.2, d) * smooth(1.6, 1.3, d)) * smooth(2, 40, h) * smooth(top * 1.08, top * 0.85, p.y); }
+    if (agl < 420) { const T = this.terrain, e = 45, gx = (Math.max(0, T.at(p.x + e, p.z)) - Math.max(0, T.at(p.x - e, p.z))) / (2 * e), gz = (Math.max(0, T.at(p.x, p.z + e)) - Math.max(0, T.at(p.x, p.z - e))) / (2 * e), l = o.x * gx + o.z * gz; o.y += clamp(Math.sign(l) * Math.max(0, Math.abs(l) - 0.5), -3.5, 9) * Math.exp(-Math.max(0, agl) / 150); }
+    const heat = this.heat; for (const [x, z, R, s, top] of THERMALS) { if (Math.abs(p.x - x) > 520 || Math.abs(p.z - z) > 520) continue; const h = p.y - g, W = U.uWind.value, k = Math.min(Math.max(p.y - 20, 0), top) / 18, dx = p.x - x - W.x * k, dz = p.z - z - W.y * k, d = Math.hypot(dx, dz) / R; if (d < 1.6 && p.y < top * 1.1) o.y += s * heat * (Math.exp(-d * d * 1.7) - 0.16 * smooth(0.8, 1.2, d) * smooth(1.6, 1.3, d)) * smooth(2, 40, h) * smooth(top * 1.08, top * 0.85, p.y); }
     const gu = w.gust; if (gu > 0.02) { const t = this.time, a = noise(p.x / 90 + t * 0.35, p.z / 90) * gu, b = noise(p.z / 70 - t * 0.4, p.y / 60 + 9) * gu; o.x += a * 4.2; o.z += b * 4.2; o.y += noise(p.x / 60 + 31, p.z / 60 + t * 0.6) * gu * 2.4; }
     const E = 4820, ex = Math.abs(p.x) - E, ez = Math.abs(p.z) - E; if (ex > 0) o.x -= Math.sign(p.x) * Math.min(60, ex * 0.16); if (ez > 0) o.z -= Math.sign(p.z) * Math.min(60, ez * 0.16); if (p.y > 1700) o.y -= (p.y - 1700) * 0.03;
     return o;
