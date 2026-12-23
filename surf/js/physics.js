@@ -108,7 +108,7 @@ export class Surfer {
     this.va = va; this.vb = vb;
 
     // --- steering
-    const steerIn = clamp(input.steer || 0, -1, 1) * smooth(.15, .6, this.popT);
+    const steerIn = clamp(input.steer || 0, -1, 1) * smooth(.15, .6, this.popT); this.inputSteer = steerIn;
     this.steer = damp(this.steer, steerIn, Math.abs(steerIn) > Math.abs(this.steer) ? 9 : 13, dt);
     const slide = input.trick ? 1 : 0;
     const wMax = 3.15 * bd.turn * Math.pow(1 / scale, .55) * lerp(.55, 1, smooth(2, 8 * scale, rs)) * (1 + .38 * slide);
@@ -204,7 +204,7 @@ export class Surfer {
     // --- posture
     const wantLean = clamp(this.om * rs / G * .30, -1, 1);
     this.lean = damp(this.lean, wantLean, 9, dt);
-    const cr = .22 + .35 * Math.abs(this.lean) + .55 * this.inBarrel + .35 * stall + .3 * this.pumping * (0.5 + .5 * Math.sin(this.pumpPhase)) + .12 * clamp(this.gload - 1.3, 0, 1) + .5 * (1 - smooth(.25, .7, this.popT));
+    const cr = .38 + .30 * Math.abs(this.lean) + .45 * this.inBarrel + .35 * stall + .3 * this.pumping * (0.5 + .5 * Math.sin(this.pumpPhase)) + .12 * clamp(this.gload - 1.3, 0, 1) + .5 * (1 - smooth(.25, .7, this.popT));
     this.crouch = damp(this.crouch, clamp(cr, .08, 1), 9, dt);
 
     if (P.fy < .46) this.dropped = true;
@@ -238,7 +238,7 @@ export class Surfer {
         this.lipLock = Math.max(this.lipLock || 0, .36 * Math.sqrt(this.scale));
         if (up > .16 * k && !covered && this.time - (this.lipT ?? -9) > .5) { this.emit('lip', { power: up / k }); this.lipT = this.time; }
         if (!covered && this.turn && this.turn.dir < 0) this.turn.lip = true;
-        if (covered) this.balance -= .10 + .22 * up / k;
+        if (covered) this.balance -= (.10 + .22 * up / k) * lerp(1.25, .38, clamp(this.assist));
       }
       if (covered && this.balance <= .02) return this.wipe('Sucked up the ceiling', 'lip');
     }
@@ -270,7 +270,7 @@ export class Surfer {
     if (dir && !t && this.popT > .6) t = this.turn = { dir, ang: 0, t: 0, v: 0, top: 0, low: 1, slide: 0, gap: 0, minT: P.T, th0: this.th, peak: 0, trick: 0, lip: dir < 0 && this.time - (this.lipT ?? -9) < .5 };
     if (t && dir === t.dir) {
       t.gap = 0; t.ang += Math.abs(this.om) * dt; t.t += dt; t.v += rs * dt; t.slide += this.slide * dt; t.peak = Math.max(t.peak, Math.abs(this.om));
-      t.top = Math.max(t.top, P.fy); t.low = Math.min(t.low, P.fy); t.T = P.T; t.trick = Math.max(t.trick, this.slide > .3 && this.inputTrick ? 1 : 0);
+      t.top = Math.max(t.top, P.fy); t.low = Math.min(t.low, P.fy); t.T = P.T; t.act = Math.max(t.act || 0, this.inputTrick ? 1 : clamp((this.inputSteer || 0) * t.dir * 1.6)); t.trick = Math.max(t.trick, this.slide > .3 && this.inputTrick ? 1 : 0);
       t.back = Math.max(t.back || 0, Math.abs(wrap(this.th)) > 2 ? 1 : 0);
     }
   }
@@ -283,6 +283,8 @@ export class Surfer {
     // a top turn only counts after coming down for speed first
     if (t.dir < 0 && t.top > .52) { if (!this.dropped) return; }
     if (t.dir > 0 && t.low < .34) { if (deg < 60) return; this.loaded = clamp(v * deg / 90, 0, 1.4); this.emit('bottomturn', { name: 'Bottom turn', points: Math.round(28 * v * Math.min(1.6, deg / 80)), power: v }); return; }
+    // thrown down by the lip without steering: the wave did that, not you
+    if (t.dir < 0 && (t.act || 0) < .3) { this.dropped = false; return; }
     if (t.dir < 0) {
       if (deg > 165) { name = t.top > .62 ? 'Roundhouse cutback' : 'Cutback'; base = 170; }
       else if (t.lip || t.top > .83) { name = free ? 'Fins-free snap' : deg > 105 ? 'Vertical snap' : 'Off the lip'; base = free ? 215 : deg > 105 ? 185 : 140; }
@@ -318,7 +320,7 @@ export class Surfer {
         this.barrelT = 0; this.barrelDepth = 0; this.outT = 0; this.barrelBest = Math.max(this.barrelBest, t);
         if (t > .35) {
           const name = t > 5 ? 'Tube of a lifetime' : t > 3 ? 'Deep barrel' : t > 1.5 ? 'Barrel' : 'Cover-up';
-          this.emit('trick', { name, points: Math.round(130 * Math.min(t, 9) + 18 * Math.min(t, 9) ** 2 + 90 * Math.max(0, d - 1) * Math.min(1, t)), power: Math.min(1.6, .5 + t * .3), barrel: t, depth: d });
+          this.emit('trick', { name, points: Math.round(135 * Math.min(t, 8) + 13 * Math.min(t, 8) ** 2 + 90 * Math.max(0, d - 1) * Math.min(1, t)), power: Math.min(1.6, .5 + t * .3), barrel: t, depth: d });
           if (d > 1.6 && t > 1) { this.spitT = .55; this.emit('spit', { power: clamp(d / 3) }); }
         }
       }
@@ -385,7 +387,7 @@ export class Surfer {
     let off = Math.abs(wrap(this.th - flow));
     const fakie = off > 2.35; if (fakie) off = Math.PI - off;
     const rot = Math.round(Math.abs(this.spin) * 57.3 / 180) * 180, h = this.apex - this.launchY;
-    const foam = this.fr.p.foam, tol = lerp(1.0, .72, clamp(impact / 12)) * lerp(.9, 1.15, clamp(this.board.stable - .5));
+    const foam = this.fr.p.foam, tol = lerp(1.0, .72, clamp(impact / 12)) * lerp(.9, 1.15, clamp(this.board.stable - .5)) * (1 + .22 * clamp(this.assist));
     this.contact = true; this.airYaw = 0;
     this.vw = [vc[0] + W.V, vc[1], vc[2]];
     if (off > tol + .25) { this.contact = true; this.emit('badlanding', {}); return this.wipe(rot >= 180 ? 'Under-rotated the landing' : 'Dug a rail on the landing', 'air'); }

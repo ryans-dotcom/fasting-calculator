@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swell surfing</title>
+<meta name="claude:search" content="Swell is a 3D surfing game that runs in the browser. You paddle in, pop up and ride breaking waves with real tubes, linking turns, barrels and airs for a judge's score. There are six breaks, from a warm tropical point to an arctic fjord under the aurora, a glowing night bay and a giant storm wave, each with its own scenery, fish and wildlife. It plays with keyboard, touch or gamepad and is also a surf simulator, wave riding or extreme sports game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c2b2e">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage"><canvas id="view" aria-label="Surfing game view"></canvas></div>
+<div id="shade"></div>
+
+<div id="hud" hidden>
+  <ol id="sheet" aria-label="Heat scores"></ol>
+  <div id="live"><b id="live-score">0.00</b><span id="live-note"></span><i id="combo"><em></em><u></u></i></div>
+  <ul id="goals"></ul>
+  <div id="feed" aria-hidden="true"></div>
+  <div id="tube" hidden><b>0.0</b><span>seconds in the tube</span></div>
+  <div id="ring" hidden><svg viewBox="-60 -60 120 120" aria-hidden="true"><circle class="t" r="34"/><circle class="z" r="34"/><circle class="m" r="58"/></svg><b>Pop up</b><span id="ring-key"></span></div>
+  <div id="flow"><span>Flow</span><i><u></u></i></div>
+  <div id="speed"><b>0</b><span>km/h</span></div>
+  <p id="hint" hidden></p>
+</div>
+
+<div id="touch" hidden>
+  <div class="stick"><div class="stick-ring"><div class="knob"></div></div></div>
+  <button class="tb big" data-hold="trick" type="button">Trick</button>
+  <button class="tb" data-hold="flow" type="button">Flow</button>
+  <button class="tb sm cam" data-tap="camera" type="button">View</button>
+  <button class="tb sm menu" data-tap="pause" type="button">Pause</button>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<main id="ui"></main>
+<div id="blink"></div>
+
+<div id="boot">
+  <h1>Swell</h1>
+  <p id="boot-text">Checking your graphics</p>
+  <div class="bar"><u id="boot-bar"></u></div>
+</div>
+<noscript>Swell needs JavaScript to run.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

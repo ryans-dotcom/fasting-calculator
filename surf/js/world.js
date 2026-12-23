@@ -72,9 +72,10 @@ export class World {
     this.cam.position.set(6, 3, 12); this.cam.lookAt(0, 1, 0); this.frame(1 / 60, true); this.render(); await tick(1, 'Paddling out');
   }
 
-  newWave(seed, sel = this.sel) {
-    this.sel = sel; const d = this.def; this.field = new WaveField(d.wave, seed); this.water.setField(this.field); this.spray.clear(); this.wake.clear(); this.water.u.uGlowAt.value.forEach((q) => (q.w = 0));
-    this.s = new Surfer(this.field, { board: BOARDS[sel.board], assist: d.assist ?? 1 }); this.s.stiff = d.difficulty; this.s.reset(); this.ground = this.ground || 0; this.rider.first = true; this.boardFree = null; this.life.t += 17; this.cheer = 0;
+  /** size scales the whole wave, so the last one of a set can be the biggest */
+  newWave(seed, sel = this.sel, size = 1) {
+    this.sel = sel; const d = this.def; this.field = new WaveField({ ...d.wave, height: d.wave.height * size, peel: d.wave.peel * Math.sqrt(size) }, seed); this.water.setField(this.field); this.spray.clear(); this.wake.clear(); this.water.u.uGlowAt.value.forEach((q) => (q.w = 0));
+    this.s = new Surfer(this.field, { board: BOARDS[sel.board], assist: d.assist ?? 1 }); this.s.stiff = d.difficulty; this.s.reset(); this.ground = this.ground || 0; this.rider.first = true; this.boardFree = null; this.ghost = null; this.life.t += 17; this.cheer = 0;
     this.sprayWarm(1.6);
   }
   /** run the wave forward without a surfer so the first frame already has spray in it */

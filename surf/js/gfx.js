@@ -4,9 +4,9 @@ import { FULLSCREEN_VS } from './glsl.js';
 
 export const TIERS = {
   low: { name: 'Low', dpr: 1, scale: .75, msaa: 0, fft: 128, cols: 340, rows: 190, env: 1024, shadow: 1024, particles: 2600, terrain: 180, godrays: false, bloom: 4 },
-  medium: { name: 'Medium', dpr: 1.25, scale: 1, msaa: 0, fft: 128, cols: 480, rows: 240, env: 1024, shadow: 1024, particles: 4200, terrain: 260, godrays: true, bloom: 5 },
-  high: { name: 'High', dpr: 1.5, scale: 1, msaa: 4, fft: 256, cols: 640, rows: 300, env: 2048, shadow: 2048, particles: 6500, terrain: 384, godrays: true, bloom: 6 },
-  ultra: { name: 'Ultra', dpr: 2, scale: 1, msaa: 4, fft: 256, cols: 860, rows: 380, env: 2048, shadow: 2048, particles: 9000, terrain: 512, godrays: true, bloom: 6 },
+  medium: { name: 'Medium', dpr: 1.25, scale: 1, msaa: 0, fft: 128, cols: 480, rows: 240, env: 1024, shadow: 1024, particles: 5200, terrain: 260, godrays: true, bloom: 5 },
+  high: { name: 'High', dpr: 1.5, scale: 1, msaa: 4, fft: 256, cols: 640, rows: 300, env: 2048, shadow: 2048, particles: 8000, terrain: 384, godrays: true, bloom: 6 },
+  ultra: { name: 'Ultra', dpr: 2, scale: 1, msaa: 4, fft: 256, cols: 860, rows: 380, env: 2048, shadow: 2048, particles: 12000, terrain: 512, godrays: true, bloom: 6 },
 };
 
 export const SH = {

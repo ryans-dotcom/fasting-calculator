@@ -32,7 +32,7 @@ export class Spray {
       fragmentShader: `precision highp float;precision highp sampler2D;in vec2 vUv,vL;in vec4 vI;in vec3 vP;in float vZ;in mat2 vR;layout(location=0) out vec4 o;
         ${COMMON}${ENV}${FOG}uniform sampler2D uTex,uOpaqueZ;uniform vec3 uCam,uTintP;uniform vec2 uRes;uniform float uNear,uFar,uGlow;
         void main(){vec4 t=texture(uTex,vUv);float a=t.a*vI.x;if(a<.004)discard;
-          float z=texture(uOpaqueZ,gl_FragCoord.xy/uRes).r;z=uNear*uFar/(uFar-z*(uFar-uNear));a*=saturate((z-vZ)/(vI.w*.8+.02))*smoothstep(.25,1.3,vZ);
+          float z=texture(uOpaqueZ,gl_FragCoord.xy/uRes).r;z=uNear*uFar/(uFar-z*(uFar-uNear));a*=saturate((z-vZ)/(vI.w*.8+.02))*smoothstep(.4,2.2+vI.w*3.,vZ);
           vec2 nn=vR*(t.xy*2.-1.);vec3 n=normalize(vec3(nn,.75));vec3 wn=normalize((vec4(n,0.)*viewMatrix).xyz);
           vec3 V=normalize(uCam-vP);float b=saturate(dot(-V,uSunDir));float ph=.16+.30*pow(b,3.)+.9*pow(b,24.);
           float nl=saturate(dot(wn,uSunDir)*.5+.5);vec3 c=uSunCol*vI.y*(nl*.17+ph*.42*(1.-a*.35))+irradiance(wn)*.33*mix(.7,1.,vI.y);

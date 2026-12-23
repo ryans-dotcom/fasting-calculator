@@ -8,7 +8,7 @@ const VS = /* glsl */`
 in float ax; in float au;
 uniform float uCx,uSpace; uniform sampler2D uD0,uD1,uD2; uniform vec3 uL; uniform float uChop,uFaceChop;
 uniform sampler2D uFoamTex; uniform vec3 uCam;
-out vec3 vP,vN,vTs; out vec2 vMat; out float vT,vU,vH,vHol,vFoam,vFace,vEnv,vLumpA; out vec4 vScr; out vec2 vRoll;
+out vec3 vP,vN,vTs; out vec2 vMat; out float vT,vU,vH,vHol,vFoam,vFace,vEnv,vLumpA; out vec4 vScr;
 vec3 lastP; vec4 lastProf;
 vec3 waveAt(float x,float u,out vec4 pr,out float T,out vec4 sc,out float e){
   sc=sect(x);T=stageOf(x,sc.x);
@@ -44,10 +44,10 @@ void main(){
   vec3 D=d0*mix(uChop,uFaceChop*.7,face)+(d1+d2)*k;
   P+=N*D.y+(Tx*D.x+Ts*D.z)*(1.-face);
   // whitewater boils: displace along the normal with rolling billows
-  float bore=pr.z*smoothstep(1.1,2.6,T+ (1.-sc.y)*1.4)*core;
-  vec2 rc=vec2(x,P.z-1.5*P.y+uWz*.55);vRoll=rc;vec2 bu=rc/(2.6*sqrt(sc.x));
+  float bore=pr.z*smoothstep(.25,.7,pr.z)*smoothstep(1.1,2.6,T+ (1.-sc.y)*1.4)*core;
+  vec2 rc=vec2(x,pr.w*sc.x+uWz*.35);vec2 bu=rc/(2.6*sqrt(sc.x));
   float bl=textureLod(uFoamTex,bu*.13+.2,2.5).a*.9+textureLod(uFoamTex,bu*.30,2.).b*.75+textureLod(uFoamTex,bu*.83+vec2(uTime*.07,0.),1.5).b*.42;
-  float lump=(bl-1.02)*bore*smoothstep(-.02,.22,pr.y)*.62*sc.x*(1.-.5*smoothstep(4.,18.,T));
+  float lump=(bl-1.02)*bore*smoothstep(-.02,.22,pr.y)*.52*sc.x*(1.-.5*smoothstep(4.,18.,T));
   P+=N*lump+vec3(0.,max(0.,lump)*.45,0.);
   vLumpA=bore*mix(.55,1.45,saturate((bl-.6)/.9));
   vP=P;vN=N;vTs=Ts;vT=T;vU=u;vH=sc.x;vHol=sc.y;vFoam=pr.z;vFace=face;vEnv=e;
@@ -56,7 +56,7 @@ void main(){
 
 const FS = /* glsl */`
 precision highp float; precision highp sampler2D;
-in vec3 vP,vN,vTs; in vec2 vMat; in float vT,vU,vH,vHol,vFoam,vFace,vEnv,vLumpA; in vec4 vScr; in vec2 vRoll;
+in vec3 vP,vN,vTs; in vec2 vMat; in float vT,vU,vH,vHol,vFoam,vFace,vEnv,vLumpA; in vec4 vScr;
 layout(location=0) out vec4 o;
 uniform sampler2D uS0,uS1,uS2,uFoamTex,uOpaque,uOpaqueZ,uLight; uniform vec3 uL,uCam; uniform float uChop,uNear,uFar,uUnder,uRough,uGlow,uNight;
 uniform vec3 uAbsorb,uScatter,uDeep,uFoamCol; uniform vec2 uRes; uniform vec4 uOcc[20]; uniform vec4 uOccB; uniform int uNOcc; uniform highp mat4 projectionMatrix; uniform vec2 uLightSize; uniform float uStreak,uDrift,uRider; uniform vec4 uGlowAt[6];
@@ -66,6 +66,7 @@ vec4 lightAt(){
   float v0=(q*(h-1.)+.5)/uLightSize.y,u=(clamp(vU,0.,1.)*(uLightSize.x-1.)+.5)/uLightSize.x;
   return mix(textureLod(uLight,vec2(u,v0),0.),textureLod(uLight,vec2(u,v0+.5),0.),clamp(vHol,0.,1.));
 }
+vec3 relief(vec2 p,float e){float h=texture(uFoamTex,p).b;return vec3(h,(texture(uFoamTex,p+vec2(e,0.)).b-h)/e,(texture(uFoamTex,p+vec2(0.,e)).b-h)/e);}
 float linZ(float d){return uNear*uFar/(uFar-d*(uFar-uNear));}
 // closest approach of a ray to a segment: (distance along the ray, gap)
 vec2 rayCap(vec3 o,vec3 d,vec3 a,vec3 b){vec3 u=b-a,w=o-a;float uu=dot(u,u)+1e-5,du=dot(d,u),dw=dot(d,w),uw=dot(u,w),D=uu-du*du;float s=D>1e-4?clamp((uw-du*dw)/D,0.,1.):0.;float t=max(s*du-dw,0.);s=clamp((uw+t*du)/uu,0.,1.);t=max(s*du-dw,0.);return vec2(s*du-dw,length(w+d*t-u*s));}
@@ -88,7 +89,7 @@ void main(){
   vec4 L=lightAt();
   float cor=inCore*vEnv*smoothstep(1.,.90,vU)*smoothstep(0.,.12,vU);
   float sunVis=mix(1.,L.x,cor*smoothstep(-9.,-3.,vT)*step(0.,vU)),skyVis=mix(1.,L.y,cor);
-  float sunThick=mix(0.,L.z*vH,cor),thin=mix(9.,(L.w+5.*exp(-max(vP.y/vH,0.)*8.))*vH,cor);
+  float sunThick=mix(0.,L.z*vH,cor),thin=mix(9.,(L.w+6.*exp(-max(vP.y/vH,0.)*5.2))*vH,cor);
   // ---- shadow and reflection of the surfer (a chain of spheres)
   float occS=1.,occR=1.;
   vec3 gN=under?-n:n; vec3 R=reflect(-V,gN);
@@ -123,9 +124,9 @@ void main(){
   float zO=linZ(texture(uOpaqueZ,uv).r),wet=max(zO-zS,0.);
   off*=smoothstep(0.,1.2,wet);
   // shrink the offset until it lands on something under this surface, never on the rider, the far shore or the sky
-  vec2 uv2=uv;float z2=zO;bool deep=zO<uFar*.5;
-  for(int i=0;i<4;i++){vec2 q=clamp(uv+off,.002,.998);float z=linZ(texture(uOpaqueZ,q).r);bool far=z>uFar*.5;
-    if(z>=zS&&!(far&&deep)&&!(!far&&dot(posAt(q,z)-vP,N)>.02)&&!(uRider>.5&&texture(uOpaque,q).a<.75)){uv2=q;z2=z;break;}off*=.42;}
+  vec2 uv2=uv;float z2=zO,zLim=zS+4.*max(zO-zS,0.)+2.;
+  for(int i=0;i<4;i++){vec2 q=clamp(uv+off,.002,.998);float z=linZ(texture(uOpaqueZ,q).r);
+    if(z>=zS&&(z<zLim||zO>uFar*.5)&&!(z<uFar*.5&&dot(posAt(q,z)-vP,N)>.02)&&!(uRider>.5&&texture(uOpaque,q).a<.75)){uv2=q;z2=z;break;}off*=.42;}
   wet=max(z2-zS,0.)*length(uCam-vP)/max(zS,.01);
   vec3 bg=texture(uOpaque,uv2).rgb;
   bool sky=z2>uFar*.9;
@@ -138,7 +139,7 @@ void main(){
   vec3 back0=envLod(normalize(-V+vec3(n.x*.25,.12+n.y*.1,n.z*.2)),4.5);
   float farB=sky?1.:smoothstep(bodyPath+1.,bodyPath+8.,wet);
   bg=mix(bg,mix(bg,back0,smoothstep(.10,.9,bodyPath)),seeThru*farB);
-  vec3 tr=exp(-uAbsorb*path)*mix(1.,exp(-path*.22),seeThru);
+  vec3 tr=exp(-uAbsorb*path)*mix(1.,exp(-path*.45),seeThru);
   // ---- light scattered inside the water
   float back=pow(saturate(dot(-V,uSunDir)*.5+.5),4.);
   vec3 sunIn=uSunCol*exp(-uAbsorb*(sunThick*1.15+.2))*occS;
@@ -187,17 +188,27 @@ void main(){
   float thick=smoothstep(.55,1.,cov);
   float a=smoothstep(1.02-cov,1.02-cov+mix(.46,.60,thick),lc+thick*.34)*smoothstep(.02,.10,cov);
   a=max(a,smoothstep(.86,.99,cov));a=max(a,streak*(.35+.65*texture(uFoamTex,vMat*vec2(.9,.2)).r));
-  // foam relief
-  vec2 fe=vec2(.012,0.);vec2 bu=mix(vMat/5.2,vRoll/(2.2*sqrt(uH0)),step(.04,vLumpA));
-  float b0=texture(uFoamTex,bu).b,bx=texture(uFoamTex,bu+fe.xy).b,bz=texture(uFoamTex,bu+fe.yx).b;
-  float c0=texture(uFoamTex,bu*3.7).b,cx=texture(uFoamTex,bu*3.7+fe.xy*1.5).b,cz=texture(uFoamTex,bu*3.7+fe.yx*1.5).b;
-  float bo=smoothstep(.02,.4,vLumpA);vec2 fg=(vec2(bx-b0,bz-b0)*4.2*thick+vec2(cx-c0,cz-c0)*2.2)*exp(-dist*.010)*mix(.16,1.,bo);
-  vec3 fn=normalize(N-Tx*fg.x-Ts*fg.y);
+  // foam relief: projected along three axes so it never smears on steep or folded surfaces
+  float bo=smoothstep(.02,.4,vLumpA),relF=exp(-dist*.012);vec3 fn=N;float b0=.5,c0=.5,fzz=.5;
+  if(bo>.001){
+    float wy=smoothstep(.25,.8,abs(N.y)),sz=2.3*sqrt(uH0);vec3 fp=vec3(vP.x,vP.y,vP.z+uWzF*.35)/sz;
+    vec3 A0=relief(fp.xz,.014),B0=relief(vec2(fp.x+fp.z*.7,fp.y),.014),A1=relief(fp.xz*3.7+.37,.03),B1=relief(vec2(fp.x+fp.z*.7,fp.y)*3.7+.37,.03);
+    vec2 fz=mix(vec2(fp.x+fp.z*.7,fp.y),fp.xz,step(.5,wy))*13.;vec3 C1=relief(fz+vec2(0.,uTimeF*.25),.05);fzz=C1.x;
+    b0=mix(B0.x,A0.x,wy);c0=mix(B1.x,A1.x,wy);
+    float nk=exp(-dist*.05)*.9;vec2 ga=A0.yz*.45+A1.yz*.75+C1.yz*nk,gb=B0.yz*.45+B1.yz*.75+C1.yz*nk;vec3 g3=mix(vec3(gb.x,gb.y,gb.x*.7),vec3(ga.x,0.,ga.y),wy)*.24;
+    g3-=N*dot(g3,N);float gl=length(g3);g3*=min(1.,1.5/max(gl,1e-4));fn=normalize(N-g3*bo*relF*thick);
+    // shredded silhouette
+    float ed=1.-smoothstep(.0,.42,abs(dot(N,V)));if(vLumpA>.12&&c0*.35+b0*.30+fzz*.35+.05<ed*(.34+.5*bo)&&vU<.60&&vU>.0)discard;
+  }else{
+    vec2 fe=vec2(.012,0.),bu=vMat/5.2;b0=texture(uFoamTex,bu).b;c0=texture(uFoamTex,bu*3.7).b;
+    vec2 fg=(vec2(texture(uFoamTex,bu+fe.xy).b-b0,texture(uFoamTex,bu+fe.yx).b-b0)*4.2*thick+vec2(texture(uFoamTex,bu*3.7+fe.xy*1.5).b-c0,texture(uFoamTex,bu*3.7+fe.yx*1.5).b-c0)*2.2)*relF*.16;
+    fn=normalize(N-Tx*fg.x-Ts*fg.y);
+  }
   float fine=texture(uFoamTex,vMat/1.1).g;
-  float cav=mix(1.,(.34+.55*b0+.35*c0)*(.62+.38*saturate(vLumpA)),thick*smoothstep(.04,.6,vLumpA));
+  float cav=mix(1.,(.50+.45*b0+.28*c0)*(.70+.30*saturate(vLumpA)),thick*smoothstep(.04,.6,vLumpA));
   float wrapL=saturate((dot(fn,uSunDir)+.35)/1.35);
   float sv=mix(sunVis,1.,.15);
-  vec3 fc=uFoamCol*(uSunCol*sv*wrapL*.225+irradiance(fn)*mix(.42,1.,skyVis)*.36+uSunCol*uScatter*.35*back*(1.-sunVis))*cav*(.80+.28*fine);
+  vec3 fc=uFoamCol*(uSunCol*sv*wrapL*.225+irradiance(fn)*mix(.42,1.,skyVis)*.36+uSunCol*uScatter*.35*back*(1.-sunVis))*cav*(.80+.28*mix(fine,fzz*1.1,bo));
   // aerated water just under the foam goes pale and minty
   float halo=smoothstep(.0,.75,cov)*(1.-a)*.55;
   col=mix(col,(uScatter*3.0+.05)*(uSunCol*sunVis*.22+ambUp*.55),halo*.75);
@@ -242,9 +253,9 @@ export class Water {
       uRough: { value: .06 }, uGlow: { value: 0 }, uNight: { value: 0 }, uDeep: { value: new THREE.Vector3(.01, .05, .07) }, uFoamCol: { value: new THREE.Vector3(.95, .97, 1) },
       uOcc: { value: Array.from({ length: 20 }, () => new THREE.Vector4(0, -99, 0, .1)) }, uOccB: { value: new THREE.Vector4(0, -99, 0, 1.7) }, uNOcc: { value: 0 }, uStreak: { value: 1 }, uRider: { value: 1 }, uDrift: { value: .30 },
       uGlowAt: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 0)) },
-      uXcF: SH.uXc, uTimeF: SH.uTime,
+      uXcF: SH.uXc, uTimeF: SH.uTime, uWzF: SH.uWz,
     };
-    const defs = `#define QLO ${Math.asinh((-16 - 1.4) / 1.2).toFixed(6)}\n#define QSP ${(Math.asinh((30 - 1.4) / 1.2) - Math.asinh((-16 - 1.4) / 1.2)).toFixed(6)}\nuniform float uH0,uXcF,uTimeF;float crestZ(float x,float w){float d=x-uXcF;return w-(sqrt(d*d+3600.)-60.)*.22;}\n`;
+    const defs = `#define QLO ${Math.asinh((-16 - 1.4) / 1.2).toFixed(6)}\n#define QSP ${(Math.asinh((30 - 1.4) / 1.2) - Math.asinh((-16 - 1.4) / 1.2)).toFixed(6)}\nuniform float uH0,uXcF,uTimeF,uWzF;float crestZ(float x,float w){float d=x-uXcF;return w-(sqrt(d*d+3600.)-60.)*.22;}\n`;
     this.mat = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms: this.u, side: THREE.DoubleSide,
       vertexShader: `precision highp float;precision highp int;precision highp sampler2D;\n${COMMON}${WAVE}${VS}`,

@@ -128,7 +128,7 @@ export class Rider {
     const B = (x, y, z) => o.pos.clone().addScaledVector(side, x).addScaledVector(n, y).addScaledVector(f, z);
     const SH = this.shape, back = SH.len > 2.3 ? .12 : 0;
     // ---- balance axis: between the wave face and the true vertical, tipped into the turn
-    const target = V(0, 1, 0).multiplyScalar(.62).addScaledVector(n, .55).addScaledVector(side, s.lean * .92).addScaledVector(f, -.10 * s.stall + .05).normalize();
+    const steep = Math.abs(f.y), target = V(0, 1, 0).multiplyScalar(.62 * (1 - .8 * steep)).addScaledVector(n, .55 + .5 * steep).addScaledVector(side, s.lean * .92).addScaledVector(f, -.10 * s.stall + .05).normalize();
     if (s.air > .3) target.copy(n).addScaledVector(Y, .4).normalize();
     if (inst) this.up.copy(target); else this.up.lerp(target, 1 - Math.exp(-dt * 13)).normalize();
     const U = this.up.clone();
@@ -237,7 +237,7 @@ export class Rider {
     this.root.updateMatrixWorld(true);
     // ---- leash
     const an = P[bi[rear + 'Foot']].clone().addScaledVector(n, .05), tl = B(0, deck(-SH.len * .44) + .01, -SH.len * .46), A = this.leash.geometry.attributes.position.array, NN = this.leash.geometry.attributes.normal.array;
-    const slack = s.wipe > .2 ? .5 : .32, mv = f.clone().multiplyScalar(-slack).addScaledVector(n, .10 + .05 * Math.sin(T * 9)).addScaledVector(side, .12 * Math.sin(T * 5)); const m1 = an.clone().addScaledVector(mv, 1.0), m2 = tl.clone().addScaledVector(mv, 1.2), pt = V(), tg = V(), e1 = V(), e2 = V();
+    const wob = Math.sin(T * 7), m1 = an.clone().addScaledVector(f, -.10).addScaledVector(side, -.16 * st + .04 * wob).addScaledVector(n, .02), m2 = tl.clone().addScaledVector(f, -.30).addScaledVector(side, .14 * st + .05 * wob).addScaledVector(Y, -.06), pt = V(), tg = V(), e1 = V(), e2 = V();
     for (let i = 0; i < this.leashN; i++) { const q = i / (this.leashN - 1), a = 1 - q; pt.set(0, 0, 0).addScaledVector(an, a * a * a).addScaledVector(m1, 3 * a * a * q).addScaledVector(m2, 3 * a * q * q).addScaledVector(tl, q * q * q); tg.set(0, 0, 0).addScaledVector(an, -a * a).addScaledVector(m1, a * a - 2 * a * q).addScaledVector(m2, 2 * a * q - q * q).addScaledVector(tl, q * q).normalize(); e1.copy(tg).cross(Y).normalize(); e2.copy(tg).cross(e1);
       for (let k = 0; k < 5; k++) { const an2 = k / 5 * 6.283, x = Math.cos(an2), y = Math.sin(an2), j = (i * 5 + k) * 3; for (const [m, g] of [['x', 0], ['y', 1], ['z', 2]]) { const nn = e1[m] * x + e2[m] * y; NN[j + g] = nn; A[j + g] = pt[m] + nn * .0042; } } }
     this.leash.geometry.attributes.position.needsUpdate = this.leash.geometry.attributes.normal.needsUpdate = true;
