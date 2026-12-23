@@ -1,14 +1,14 @@
 // node game/tools/check-api.js : the score server against an in-memory stand-in for Redis
 process.env.KV_REST_API_URL = 'http://fake'; process.env.KV_REST_API_TOKEN = 'k';
 const Z = {}, H = {}, N = {}, assert = require('assert'), real = globalThis.fetch;
-const X = {}, B = new Set(); let cmds = 0, down = false; const sorted = k => Object.entries(Z[k] || {}).sort((a, b) => a[1] - b[1]);
-const run = ([c, k, ...a]) => (cmds++, { EXPIRE: () => 1, SET: () => (X[k] = X[k] || a[0], 'OK'), GET: () => X[k], SISMEMBER: () => (B.has(a[0]) ? 1 : 0), HEXISTS: () => (a[0] in H ? 1 : 0), INCR: () => (N[k] = (N[k] || 0) + 1), HSET: () => (H[a[0]] = a[1], 1), HMGET: () => a.map(x => H[x] ?? null),
-  ZADD: () => { const z = (Z[k] = Z[k] || {}), [m, v, w] = a; if (z[w] === undefined || (m === 'LT' ? v < z[w] : v > z[w])) z[w] = v; return 1; }, ZCARD: () => sorted(k).length,
-  ZRANK: () => sorted(k).findIndex(e => e[0] === a[0]), ZREVRANK: () => sorted(k).reverse().findIndex(e => e[0] === a[0]), ZRANGE: () => (a.includes('REV') ? sorted(k).reverse() : sorted(k)).flat().map(String) }[c]());
+const HH = { names: H }, hash = k => (HH[k] = HH[k] || {}), SS = {}, X = {}, B = new Set(); let cmds = 0, down = false; const sorted = k => Object.entries(Z[k] || {}).sort((a, b) => a[1] - b[1]);
+const run = ([c, k, ...a]) => (cmds++, { EXPIRE: () => 1, SET: () => (X[k] = X[k] || a[0], 'OK'), GET: () => X[k], SISMEMBER: () => (B.has(a[0]) ? 1 : 0), SADD: () => { const s = (SS[k] = SS[k] || new Set()), had = s.has(a[0]); s.add(a[0]); return had ? 0 : 1; }, SCARD: () => (SS[k] ? SS[k].size : 0), HEXISTS: () => (a[0] in hash(k) ? 1 : 0), HGET: () => hash(k)[a[0]] ?? null, ZINCRBY: () => { const z = (Z[k] = Z[k] || {}); z[a[1]] = (z[a[1]] || 0) + a[0]; return 1; }, INCR: () => (N[k] = (N[k] || 0) + 1), HSET: () => (hash(k)[a[0]] = a[1], 1), HMGET: () => a.map(x => hash(k)[x] ?? null),
+  ZADD: () => { const z = (Z[k] = Z[k] || {}), [m, v, w] = a.length === 2 ? ['', ...a] : a; if (!m) z[w] = v; else if (z[w] === undefined || (m === 'LT' ? v < z[w] : v > z[w])) z[w] = v; return 1; }, ZCARD: () => sorted(k).length,
+  ZRANK: () => sorted(k).findIndex(e => e[0] === a[0]), ZREVRANK: () => sorted(k).reverse().findIndex(e => e[0] === a[0]), ZRANGE: () => (r => (a.includes('WITHSCORES') ? r.flat() : r.map(e => e[0])).map(String))((a.includes('REV') ? sorted(k).reverse() : sorted(k)).slice(a[0], a[1] + 1)) }[c]());
 globalThis.fetch = async (u, o) => (down && String(u).startsWith('http://fake') ? { ok: false, status: 500 } : String(u).startsWith('http://fake') ? { ok: true, json: async () => JSON.parse(o.body).map(c => ({ result: run(c) })) } : real(u, o));
 const api = require('../api/scores.js'); module.exports = api;
-const hit = (body, ip = '1', headers = {}) => new Promise(done => { const r = { setHeader() {}, end: t => done([r.statusCode, JSON.parse(t)]) }; api(typeof body === 'string' ? { method: 'GET', url: '/api/scores?board=' + body, headers } : { method: 'POST', body, headers: { 'x-real-ip': ip, ...headers } }, r); });
-module.exports.fake = { B, down: v => { down = v; }, count: () => cmds };
+const hit = (body, ip = '1', headers = {}) => new Promise(done => { const r = { setHeader() {}, end: t => done([r.statusCode, JSON.parse(t)]) }; api(typeof body === 'string' ? { method: 'GET', url: '/api/scores?' + (body.includes('=') && !body.startsWith('climb') ? body : 'board=' + body), headers } : { method: 'POST', body, headers: { 'x-real-ip': ip, ...headers } }, r); });
+module.exports.hit = hit; module.exports.fake = { HH, Z, SS, B, down: v => { down = v; }, count: () => cmds };
 if (require.main === module) (async () => {
   const os = require('os'), f = require('path').join(os.tmpdir(), 'foldfall-run-' + process.pid + '.json'), Sim = require('../sim.js'), crypto = require('crypto');
   require('child_process').execFileSync(process.execPath, [__dirname + '/check.js'], { env: { ...process.env, TAPE: f } }); const win = JSON.parse(require('fs').readFileSync(f)); require('fs').unlinkSync(f);

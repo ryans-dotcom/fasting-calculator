@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), at = (...p) => path.join(__dirname, '..', ...p);
 const host = process.env.SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || 'localhost:3000', url = (/^http/.test(host) ? host : (/^localhost/.test(host) ? 'http://' : 'https://') + host).replace(/\/$/, '');
 fs.rmSync(at('dist-web'), { recursive: true, force: true }); fs.mkdirSync(at('dist-web'));
-for (const f of ['sim.js', 'game.js', 'leaderboard.js', 'thumb.jpg', 'icon.png']) fs.copyFileSync(at(f), at('dist-web', f));
+for (const f of ['sim.js', 'game.js', 'maps.js', 'leaderboard.js', 'thumb.jpg', 'icon.png']) fs.copyFileSync(at(f), at('dist-web', f));
 fs.mkdirSync(at('dist-web/lib')); for (const f of fs.readdirSync(at('site/lib'))) fs.copyFileSync(at('site/lib', f), at('dist-web/lib', f)); fs.copyFileSync(at('site/boot.js'), at('dist-web/boot.js'));
 fs.writeFileSync(at('dist-web/robots.txt'), 'User-agent: *\nAllow: /\n');
 const text = 'A brutally hard climber. Flip between 2D and 3D, dodge the birds, throw your friend through a portal. Free in your browser.';

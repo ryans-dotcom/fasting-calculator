@@ -26,10 +26,24 @@ score. It never reads a claimed one. A ticket belongs to one player, and a run c
 time since its ticket. A bot that really plays the game well can still post a real run: remove those
 with `site/moderate.js`.
 
+## Player maps
+
+`maps.js` is the list and the builder; the map format and its limits are in `sim.js` (`packMap`, `readMap`,
+`mapProblem`). A map can only be posted with a climb of it, which the server replays from the ground to the
+flag, so everything on the list can be beaten. A map's id is a hash of its contents, so a copy can't be
+posted twice. Each map has its own record board. Changing the physics in `sim.js` can make posted maps
+harder or impossible, so avoid that after launch.
+
+Players can report a map. Read the reports and take maps down with:
+
+    node game/site/moderate.js maps all
+    node game/site/moderate.js remove <map>
+
 Before every change goes out:
 
     node game/tools/check.js --stamp   # only after editing sim.js; runs in progress become unranked
     node game/tools/check.js           # both towers can be climbed, and replays match
     node game/tools/check-api.js       # the score server, honest and hostile
+    node game/tools/check-maps.js      # player maps: a bot builds, beats, posts and cheats
 
 Keep the code to 2019-era JavaScript so older phones can run it.

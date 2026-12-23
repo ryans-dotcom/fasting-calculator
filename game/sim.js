@@ -1,6 +1,6 @@
 // Foldfall: level and physics. No drawing in here, so tools/check.js can run it in Node.
 (function (root) {
-  const VERSION = 'c22a1d8f'; // tools/check.js keeps this honest: replays only match the same rules
+  const VERSION = '4106e625'; // tools/check.js keeps this honest: replays only match the same rules
   // Browsers disagree in the last digit of Math.sin, cos and hypot. The server replays every
   // run, so these use only + - * / and sqrt, which are identical everywhere.
   const PI2 = Math.PI / 2;
@@ -137,7 +137,46 @@
   }
   const solo = buildLevel(false), pair = buildLevel(true);
   let L = solo;
-  const use = duo => (api.L = L = duo ? pair : solo);
+  const use = w => (api.L = L = w && typeof w === 'object' ? w : w ? pair : solo);
+
+  /* ---------- Player maps ----------
+     A map is { wind, birds, e: [{ k, x, y, z, w, d }] }, on a grid of half metres (quarters for
+     height), stored as two bytes plus six per piece. Reordering KINDS would break posted maps. */
+  const KINDS = ['slab', 'crumble', 'moverx', 'moverz', 'paper', 'glass', 'wall', 'flag'], MAP = { pieces: 80, xz: 20, up: 60, size: 8, low: 4, least: 4 };
+  function packMap(m) {
+    const b = [1, (m.wind ? 1 : 0) | (m.birds ? 2 : 0)];
+    for (const p of m.e) b.push(KINDS.indexOf(p.k), Math.round(p.x * 2) + 40, Math.round(p.y * 4), Math.round(p.z * 2) + 40, Math.round(p.w * 2), Math.round(p.d * 2));
+    return b;
+  }
+  function readMap(b) { // null for anything the builder could not have made
+    if (!b || b[0] !== 1 || !(b[1] <= 3) || (b.length - 2) % 6 || b.length > 2 + 6 * MAP.pieces) return null;
+    const m = { wind: !!(b[1] & 1), birds: !!(b[1] & 2), e: [] };
+    for (let i = 2; i < b.length; i += 6) {
+      const [k, x, y, z, w, d] = [b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5]];
+      if (!(k < KINDS.length && x <= 80 && z <= 80 && y >= 1 && y <= 240 && w >= 2 && w <= 16 && d >= 2 && d <= 16)) return null;
+      m.e.push({ k: KINDS[k], x: x / 2 - 20, y: y / 4, z: z / 2 - 20, w: w / 2, d: d / 2 });
+    }
+    return m;
+  }
+  function mapProblem(m) { // what still stops this map from being posted, or ''
+    const flags = m.e.filter(p => p.k === 'flag');
+    if (flags.length !== 1) return flags.length ? 'Only one flag, please.' : 'Add a flag. That is where the climb ends.';
+    if (m.e.filter(p => p.k !== 'wall').length < MAP.least) return `Add more ledges. A map needs at least ${MAP.least}, counting the flag.`;
+    if (flags[0].y < MAP.low) return `Put the flag at least ${MAP.low} m up.`;
+    return '';
+  }
+  function mapLevel(m) {
+    const P = [{ id: 0, type: 'slab', x: 0, y: 0, z: 0, w: 60, d: 60, zone: 0, base: true }], walls = [];
+    m.e.forEach((p, src) => {
+      if (p.k === 'wall') { walls.push({ x: p.x, z: p.z, w: p.w, d: p.d, y0: p.y, y1: p.y + 3.5, src }); return; }
+      const o = { id: P.length, type: p.k, x: p.x, y: p.y, z: p.z, w: p.w, d: p.d, zone: Math.min(5, Math.floor(p.y / 8)), src };
+      if (p.k === 'moverx' || p.k === 'moverz') Object.assign(o, { type: 'mover', axis: p.k[5], amp: 1.5, period: 5 });
+      if (p.k === 'flag') Object.assign(o, { type: 'slab', summit: true });
+      P.push(o);
+    });
+    const flag = P.find(p => p.summit);
+    return { P, walls, path: [], zones: [{ name: '', note: '', y: 0, id: 0 }], top: flag ? flag.y : 8, custom: true, wind: m.wind, birds: m.birds };
+  }
 
   /* ---------- State ---------- */
   function create(o) {
@@ -172,7 +211,7 @@
   const far = (S, p) => { const b = axis(S) === 'x' ? 'z' : 'x'; return Math.max(0, Math.abs(S[b] - at(p, b, S.t)) - size(p, b) / 2); };
   const inWall = (S, w) => S.y < w.y1 - 1e-6 && S.y + C.tall > w.y0 && over(S, w, C.half);
   const hitWall = S => L.walls.find(w => inWall(S, w));
-  const windPower = y => (y < C.windFrom ? 0 : Math.min(8, 3.2 + (y - C.windFrom) * 0.075));
+  const windPower = y => (L.custom ? (L.wind && y > 1.5 ? 4.5 : 0) : y < C.windFrom ? 0 : Math.min(8, 3.2 + (y - C.windFrom) * 0.075));
 
   function flip(S) {
     S.flat = !S.flat;
@@ -351,12 +390,12 @@
      A run is a seed plus a tape: how many ticks passed, then what changed. replay() gives
      the same climb on any machine, so a score is worked out from the tape, never claimed. */
   const MODES = ['climb', 'birds', 'practice', 'duo', 'duop'], isDuo = m => m === 'duo' || m === 'duop';
-  function begin(mode, seed) {
-    const n = isDuo(mode) ? 2 : 1; use(n > 1);
+  function begin(mode, seed, level) { // level: a player map's, for mode 'map'
+    const n = isDuo(mode) ? 2 : 1; use(level || n > 1);
     return prepare(mode, Array.from({ length: n }, (_, i) => create({ seed: seed + i | 0, wseed: seed | 0, coop: n > 1, x: n > 1 ? i * 2 - 1 : 0 })));
   }
   function prepare(mode, all) { // also used when a saved run is picked up again
-    for (const S of all) Object.assign(S, { ev: [], birds: [], poops: [], pull: null, rope: false, held: false, ropeHeld: false, crumbled: all[0].crumbled, t: all[0].t, birdRate: mode === 'birds' ? 1.8 : 1, birdsFrom: mode === 'birds' ? 4 : C.birdsFrom });
+    for (const S of all) Object.assign(S, { ev: [], birds: [], poops: [], pull: null, rope: false, held: false, ropeHeld: false, crumbled: all[0].crumbled, t: all[0].t, birdRate: mode === 'birds' ? 1.8 : 1, birdsFrom: L.custom ? (L.birds ? 3 : 1e9) : mode === 'birds' ? 4 : C.birdsFrom });
     return all;
   }
   const act = (S, op) => S.down <= 0 && !S.pull && !S.rope && (op === 'flip' ? flip(S) : turn(S, op === 'left' ? -1 : 1));
@@ -374,7 +413,8 @@
     bytes() { const t = Object.create(Tape.prototype); t.b = this.b.slice(); t.n = this.n; t.put(END); return t.b; },
   };
   // Returns { ticks, top (cm), time (ms, 0 if the summit was not reached) }, or null for a broken tape
-  function replay(mode, seed, b, maxTicks) {
+  function replay(...a) { const was = L; try { return rerun(...a); } finally { use(was); } }
+  function rerun(mode, seed, b, maxTicks, level) {
     const n = isDuo(mode) ? 2 : 1, ev = []; let total = 0;
     for (let i = 0; i < b.length;) {
       let t = 0, m = 1, c; do { c = b[i++]; if (c === undefined || m > 2097152) return null; t += (c & 127) * m; m *= 128; } while (c & 128);
@@ -382,7 +422,7 @@
       if (code < 2) { if (i + 1 >= b.length) return null; x = b[i] | b[i + 1] << 8; i += 2; if ((x & 31) > 16 || (x >> 5 & 31) > 16 || x > 8191) return null; }
       if ((total += t) > maxTicks) return null; ev.push(t, code, x);
     }
-    let all = begin(mode, seed), inp = [inputFrom(IDLE), inputFrom(IDLE)], ticks = 0, time = 0; const top = [0, 0];
+    let all = begin(mode, seed, level), inp = [inputFrom(IDLE), inputFrom(IDLE)], ticks = 0, time = 0; const top = [0, 0];
     for (let e = 0; e < ev.length; e += 3) {
       for (let k = ev[e]; k > 0 && !time; k--) {
         tick(all, inp); ticks++;
@@ -396,6 +436,6 @@
     }
     return { ticks, top: Math.floor(Math.min(top[0], n > 1 ? top[1] : top[0]) * 100 + 1e-6), time, end: all.map(S => [S.x, S.y, S.z]) };
   }
-  const api = { VERSION, MODES, isDuo, begin, prepare, act, tick, inputCode, inputFrom, Tape, replay, sin, cos, use, solo, pair, stepPair, ropeGap, C, L, create, step, flip, turn, at, size, solid, over, axis, crumbleAge, windPower, RIGHT, FWD };
+  const api = { KINDS, MAP, packMap, readMap, mapProblem, mapLevel, VERSION, MODES, isDuo, begin, prepare, act, tick, inputCode, inputFrom, Tape, replay, sin, cos, use, solo, pair, stepPair, ropeGap, C, L, create, step, flip, turn, at, size, solid, over, axis, crumbleAge, windPower, RIGHT, FWD };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);
