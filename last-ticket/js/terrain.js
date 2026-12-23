@@ -1,4 +1,4 @@
-// Park layout, height field, painted path mask, ground/water shading, grass and scatter.
+// Height field, painted path mask, ground/water shading, grass and scatter.
 import { THREE, V, RNG, TAU, noise, fbm, ridge, clamp, smooth, lerp, Builder } from './util.js';
 import { U, patch, pave, textures } from './mats.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -6,34 +6,6 @@ import { makeTree, leafMat } from './flora.js';
 
 const SZ = 900, N = 361, MASK = 360;
 const segD = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)); return Math.hypot(x - a.x - dx * t, z - a.z - dz * t); };
-const P2 = (x, z) => ({ x, z });
-
-export function makeLayout(r) {
-  const kind = r.pick(['ring', 'lagoon', 'boulevard']), m = r.chance(.5) ? 1 : -1, paths = [], plots = [], lakes = [], links = [];
-  const line = (pts, w) => paths.push({ pts: pts.map(p => P2(p.x * m, p.z)), w });
-  const big = (x, z, rot, e) => plots.push({ big: true, x: x * m, z, rot: m < 0 ? -rot : rot, hw: 72, hd: 36, e: P2(e.x * m, e.z) });
-  const flat = (x, z, e) => plots.push({ x: x * m, z, r: 16, rot: Math.atan2((e.x - x) * m, e.z - z), e: P2(e.x * m, e.z) });
-  if (kind !== 'boulevard') {
-    const R = [], j = [0, 1, 2, 3, 4, 5, 6, 7].map(i => (i % 2 ? r.r(60, 68) : r.r(58, 66)));
-    const c = new THREE.CatmullRomCurve3(j.map((q, i) => V(Math.sin(i * TAU / 8) * q, 0, Math.cos(i * TAU / 8) * q)), true); const pts = c.getPoints(48).slice(0, 48); pts.push(pts[0]);
-    line(pts, 6); const c0 = kind === 'lagoon' ? 27 : 0;
-    if (c0) { const q = []; for (let i = 0; i <= 24; i++) q.push(P2(Math.sin(i / 24 * TAU) * c0, Math.cos(i / 24 * TAU) * c0)); line(q, 5); lakes.push({ x: 0, z: 0, r: 21, center: 1 }); }
-    [0, 12, 24, 36].forEach(i => { const p = pts[i], l = Math.hypot(p.x, p.z); line([P2(p.x / l * c0, p.z / l * c0), P2(p.x * .7 + p.x / l * c0 * .3, p.z * .7 + p.z / l * c0 * .3), p], i ? 5 : 8); });
-    line([pts[0], P2(0, 98), P2(0, 126)], 9);
-    const q = c0 ? 47 : 40; [6, 18, 30, 42].forEach(i => { const p = pts[i], l = Math.hypot(p.x, p.z); flat(p.x / l * q * .97, p.z / l * q * .97, p); });
-    big(0, -119, 0, P2(pts[24].x, pts[24].z)); big(119, 0, -Math.PI / 2, P2(pts[12].x, pts[12].z)); big(-119, 0, Math.PI / 2, P2(pts[36].x, pts[36].z)); flat(49, 98, P2(0, 98)); flat(-49, 98, P2(0, 98));
-  } else {
-    line([P2(0, 126), P2(0, 80), P2(0, 55), P2(0, 30), P2(0, 5), P2(0, -20), P2(0, -45), P2(0, -66)], 11);
-    const lp = [P2(0, 80), P2(50, 80), P2(61, 70), P2(63, 30), P2(62, 0), P2(63, -20), P2(61, -55), P2(50, -66), P2(0, -66), P2(-50, -66), P2(-61, -55), P2(-63, -20), P2(-62, 0), P2(-63, 30), P2(-61, 70), P2(-50, 80), P2(0, 80)]; line(lp, 5.5);
-    line([P2(-63, 30), P2(0, 30), P2(63, 30)], 5); line([P2(-63, -20), P2(0, -20), P2(63, -20)], 5);
-    for (const s of [1, -1]) { flat(33 * s, 55, P2(0, 55)); flat(33 * s, 5, P2(0, 5)); flat(33 * s, -44, P2(0, -45)); }
-    big(0, -119, 0, P2(0, -66)); big(119, 0, -Math.PI / 2, P2(62, 0)); big(-119, 0, Math.PI / 2, P2(-62, 0));
-  }
-  const s = r.chance(.5) ? 1 : -1; lakes.push({ x: 116 * s, z: -116, r: 30 }); if (r.chance(.6)) lakes.push({ x: -112 * s, z: 112, r: 28 });
-  const plaza = kind === 'lagoon' ? null : { x: 0, z: kind === 'ring' ? 0 : 30, r: 14 };
-  const queues = plots.map(p => { const d = p.big ? p.hd + 1 : p.r + 1, f = P2(p.x + Math.sin(p.rot) * d, p.z + Math.cos(p.rot) * d); p.front = f; return [p.e, f]; });
-  return { kind, paths, plots, lakes, plaza, queues, gate: P2(0, 122) };
-}
 
 export class Terrain {
   constructor(world, layout, r, quality) {

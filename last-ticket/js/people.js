@@ -35,13 +35,14 @@ function bodyGeo() {
   add(sp(22, 16), S(0, 1.22, -.2, .15, .2, .1), 0, 7, 5); add(sp(12, 8), S(0, 1.13, -.29, .1, .08, .045), 0, 7, 5); for (const s of [1, -1]) add(new THREE.TorusGeometry(.13, .016, 5, 16, 3.5), S(s * .1, 1.3, -.02, 1, 1.05, 1.05, [0, 1.57, .1]), 0, 7, 5);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('aId', new THREE.Float32BufferAttribute(D, 3)); g.setIndex(I); return g;
 }
-const PARS = `attribute vec3 aId;attribute vec4 aAnim,aLook;attribute vec3 aCs,aCp,aCk,aCh;varying vec3 vPC;
+const PARS = `attribute vec3 aId;attribute vec4 aAnim,aLook;attribute vec3 aCs,aCp,aCk,aCh;varying vec3 vPC;uniform float uHead;
   void fw(inout vec3 p,inout vec3 n,vec3 o,float a){float c=cos(a),s=-sin(a);p-=o;p.yz=vec2(p.y*c-p.z*s,p.y*s+p.z*c);n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c);p+=o;}
   void ry(inout vec3 p,inout vec3 n,float a){float c=cos(a),s=sin(a);p.xz=vec2(p.x*c+p.z*s,-p.x*s+p.z*c);n.xz=vec2(n.x*c+n.z*s,-n.x*s+n.z*c);}
   void rz(inout vec3 p,inout vec3 n,vec3 o,float a){float c=cos(a),s=sin(a);p-=o;p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c);n.xy=vec2(n.x*c-n.y*s,n.x*s+n.y*c);p+=o;}
   void pose(inout vec3 p,inout vec3 n){
     float ph=aAnim.x,w=aAnim.y,st=aAnim.z,ar=aAnim.w,pt=aId.x,sd=mod(pt,2.)<.5?1.:-1.,op=aId.z;
     if((op>.5&&op<4.5&&abs(op-aLook.x)>.5)||(op>4.5&&aLook.y<.5)||(aLook.z>.5&&abs(pt-1.)<.5)){p=vec3(0.,1.2,0.);return;}
+    if(gl_InstanceID==0&&abs(pt-1.)<.5)p=vec3(0.,1.5,0.)+(p-vec3(0.,1.5,0.))*uHead;
     if(pt>3.5){float a=ph+(sd>0.?0.:3.14159);float hip=mix(sin(a)*.5*w,1.5,st),kn=mix(-(.12+max(0.,sin(a+1.9))*.85)*w-.02,-1.42,st);vec3 h=vec3(p.x,.9,0.);fw(p,n,vec3(p.x,.5,.0),kn*smoothstep(.57,.43,p.y));fw(p,n,h,hip*smoothstep(1.,.82,p.y));if(st>.5)rz(p,n,vec3(sd*.085,.9,0.),0.);}
     else if(pt>1.5){float a=ph+(sd>0.?3.14159:0.);float up=ar>.75?1.:0.,hold=(ar>.25&&ar<.75&&sd<0.)?1.:0.;
       float sh=mix(sin(a)*.42*w,.75,st),el=mix(.18+.3*w,.7,st);sh=mix(sh,2.85+sin(uTime*7.+ph)*.12,up);el=mix(el,.25,up);sh=mix(sh,.95,hold);el=mix(el,1.35,hold);
@@ -63,8 +64,8 @@ export class Crowd {
     for (let i = 0; i < n; i++) { put(cs, i, r.pick(SHIRT)); put(cp, i, r.pick(PANT)); put(ck, i, r.pick(SKIN), .03); put(ch, i, r.pick(HAIR), .02); this.look.setXYZW(i, r.pick([1, 1, 2, 2, 3, 4]), r.chance(.25) ? 1 : 0, 0, r.chance(.5) ? 1 : 0); this.scale[i] = r.chance(.18) ? r.r(.66, .8) : r.r(.93, 1.06); this.anim.setX(i, r.f() * 6); }
     put(cs, 0, '#e8452f', 0); put(cp, 0, '#3f5680', 0); put(ck, 0, '#d9a27a', 0); this.look.setXYZW(0, 3, 1, 0, 0); this.scale[0] = 1;
     const V0 = { beginnormal_vertex: 'vec3 pp=position;vec3 objectNormal=normal;pose(pp,objectNormal);vPC=pcol();', begin_vertex: 'vec3 transformed=pp;' };
-    const m = patch(new THREE.MeshStandardMaterial({ roughness: .72 }), 'people', { vpars: PARS, v: V0, fpars: 'varying vec3 vPC;', f: { map_fragment: 'diffuseColor.rgb*=vPC;', opaque_fragment: 'float rim=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.);outgoingLight+=diffuseColor.rgb*uSunCol*rim*.22;\n#include <opaque_fragment>' } });
-    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(d, 'peopleD', { vpars: PARS, v: { begin_vertex: 'vec3 pp=position,nn=vec3(0.,1.,0.);pose(pp,nn);vec3 transformed=pp;' } });
+    this.uHead = { value: 1 }; const uniforms = { uHead: this.uHead }, m = patch(new THREE.MeshStandardMaterial({ roughness: .72 }), 'people', { uniforms, vpars: PARS, v: V0, fpars: 'varying vec3 vPC;', f: { map_fragment: 'diffuseColor.rgb*=vPC;', opaque_fragment: 'float rim=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.);outgoingLight+=diffuseColor.rgb*uSunCol*rim*.22;\n#include <opaque_fragment>' } });
+    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(d, 'peopleD', { uniforms, vpars: PARS, v: { begin_vertex: 'vec3 pp=position,nn=vec3(0.,1.,0.);pose(pp,nn);vec3 transformed=pp;' } });
     const ms = this.mesh = new THREE.InstancedMesh(g, m, n); ms.customDepthMaterial = d; ms.castShadow = ms.receiveShadow = true; ms.frustumCulled = false; ms.count = 1; scene.add(ms);
     const bb = new Builder(); bb.ball(.17, 0, 1.32, 0, 'paint', '#fff', [1, 1.2, 1]); bb.cone(.03, .05, 0, 1.1, 0, 'paint', '#fff'); bb.cyl(.004, .004, 1.1, 0, .55, 0, 'paint', '#fff', null, 4); const gb = bb.geoms().paint;
     this.bal = new THREE.InstancedMesh(gb, patch(new THREE.MeshPhysicalMaterial({ roughness: .3, clearcoat: 1, transparent: true, opacity: .93 }), 'balloon'), 60); this.bal.count = 0; this.bal.castShadow = true; this.bal.frustumCulled = false; scene.add(this.bal); for (let i = 0; i < 60; i++) this.bal.setColorAt(i, new THREE.Color(r.pick(['#e23b36', '#2f77d8', '#f4c02c', '#40b06a', '#f07fb0', '#8a55c9'])));
@@ -73,25 +74,29 @@ export class Crowd {
   setup(layout, terrain, count, rides) {
     const r = this.r, nodes = [], find = p => { let n = nodes.find(q => Math.hypot(q.x - p.x, q.z - p.z) < .8); if (!n) nodes.push(n = { x: p.x, z: p.z, e: [] }); return n; };
     layout.paths.forEach(p => { for (let i = 1; i < p.pts.length; i++) { const a = find(p.pts[i - 1]), b = find(p.pts[i]); if (a !== b) { a.e.push([b, p.w]); b.e.push([a, p.w]); } } }); this.nodes = nodes; this.walkers = []; this.static = [];
-    let k = 1; for (let i = 0; i < count; i++, k++) { const a = r.pick(nodes), [b, w] = r.pick(a.e), t = r.f(); this.walkers.push({ i: k, a, b, w, t, off: r.r(-.36, .36), v: r.r(.85, 1.45), x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: 0, stop: 0, bal: r.chance(.16), walk: 1 }); }
+    let k = 1; for (let i = 0; i < count; i++, k++) { const a = r.pick(nodes), [b, w] = r.pick(a.e), t = r.f(); this.walkers.push({ i: k, a, b, w, t, off: r.r(-.36, .36), v: r.r(.85, 1.45), x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: 0, stop: 0, y: 0, vy: 0, vx: 0, vz: 0, rot: 0, rs: 0, flo: 0, flee: 0, fol: 0, bal: r.chance(.16), walk: 1 }); }
     rides.forEach(rd => { const { e, front: f } = rd.plot, L = Math.hypot(f.x - e.x, f.z - e.z), n = Math.min(9, Math.floor((L - 4) / 1.1)); const dx = (f.x - e.x) / L, dz = (f.z - e.z) / L; for (let i = 0; i < n; i++, k++) { const d = 1.2 + i * 1.12 + r.r(-.15, .15), s = r.r(.55, .9) * (i % 2 ? 1 : -1) * .9; this.static.push({ i: k, x: f.x - dx * d - dz * s, z: f.z - dz * d + dx * s, yaw: Math.atan2(dx, dz) + r.r(-.6, .6) }); } });
     this.firstRider = k; this.seated = [];
   }
   sit(list) { this.seated = list; } // [{seat, }]
   update(dt, game) {
-    const M = _m, ms = this.mesh; let nb = 0;
+    const M = _m, ms = this.mesh, frozen = game.pow.frozen; let nb = 0;
     for (const w of this.walkers) {
-      if (w.stop > 0) { w.stop -= dt; w.walk = damp(w.walk, 0, 8, dt); }
+      let hop = 0; if (w.flee > 0) w.flee -= dt; if (w.y > 0 || w.vy > 0) { hop = 1; w.vy -= (game.world.lowG ? 5 : 14) * dt; w.y += w.vy * dt; w.x += w.vx * dt; w.z += w.vz * dt; w.rot += w.rs * dt; if (w.y <= 0) { w.y = w.vy = w.rot = 0; w.stop = 0; } }
+      if (w.flo) { w.flo += dt; w.y = .001 + Math.min(80, (w.flo - 1) ** 1.6 * 1.1); w.vy = 0; w.rot = Math.sin(w.flo * 1.3) * .5; w.x += Math.sin(w.flo + w.i) * dt * .6; if (w.y >= 80) { w.flo = 0; w.y = w.rot = 0; w.a = this.nodes[w.i % this.nodes.length]; [w.b, w.w] = w.a.e[0]; w.t = 0; w.x = w.a.x; w.z = w.a.z; } }
+      else if (w.set) { w.x = w.set.x; w.z = w.set.z; w.yaw = w.set.yaw; w.walk = w.set.walk; } else if (hop) w.walk = 0; else if (frozen) { /* mid-stride */ }
+      else if (w.fol) { const p = game.pl, a = w.fol * 2.4, R = 1.5 + w.fol * .16, tx = p.x - Math.sin(p.yaw) * 1.6 + Math.sin(a) * R, tz = p.z - Math.cos(p.yaw) * 1.6 + Math.cos(a) * R, dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz), v = Math.min(d * 2.5, 9); if (d > .1) { w.x += dx / d * v * dt; w.z += dz / d * v * dt; } w.yaw = d > .8 ? Math.atan2(dx, dz) : w.yaw + dt * 3; w.walk = damp(w.walk, Math.max(.7, Math.min(1.3, v / 2)), 6, dt); }
+      else if (w.stop > 0 && !(w.flee > 0)) { w.stop -= dt; w.walk = damp(w.walk, 0, 8, dt); }
       else {
-        w.walk = damp(w.walk, 1, 6, dt); const dx = w.b.x - w.a.x, dz = w.b.z - w.a.z, L = Math.hypot(dx, dz); w.t += w.v * dt / L;
+        w.walk = damp(w.walk, 1, 6, dt); const dx = w.b.x - w.a.x, dz = w.b.z - w.a.z, L = Math.hypot(dx, dz); w.t += w.v * (w.flee > 0 ? 4.5 : 1) * dt / L;
         if (w.t >= 1) { const o = w.b.e.filter(e => e[0] !== w.a), c = o.length ? o[Math.floor(Math.random() * o.length)] : w.b.e[0]; w.a = w.b;[w.b, w.w] = c; w.t = 0; if (Math.random() < .06) w.stop = 2 + Math.random() * 6; }
-        const ux = (w.b.x - w.a.x), uz = (w.b.z - w.a.z), l = Math.hypot(ux, uz), o = w.off * w.w, tx = w.a.x + ux * w.t - uz / l * o, tz = w.a.z + uz * w.t + ux / l * o, px = w.x, pz = w.z; w.x = damp(w.x, tx, 2.2, dt); w.z = damp(w.z, tz, 2.2, dt);
+        const ux = (w.b.x - w.a.x), uz = (w.b.z - w.a.z), l = Math.hypot(ux, uz), o = w.off * w.w, tx = w.a.x + ux * w.t - uz / l * o, tz = w.a.z + uz * w.t + ux / l * o, px = w.x, pz = w.z; const kf = w.flee > 0 ? 5 : 2.2; w.x = damp(w.x, tx, kf, dt); w.z = damp(w.z, tz, kf, dt);
         const p = game.pl; if (p && !game.ride) { const ex = w.x - p.x, ez = w.z - p.z, d = Math.hypot(ex, ez); if (d < .75 && d > .01) { w.x += ex / d * (.75 - d); w.z += ez / d * (.75 - d); } }
         const mx = w.x - px, mz = w.z - pz; if (mx * mx + mz * mz > 1e-7) { let d = Math.atan2(mx, mz) - w.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.yaw += d * Math.min(1, dt * 6); }
       }
-      const i = w.i, s = this.scale[i]; M.compose(_p.set(w.x, .02, w.z), _q.setFromAxisAngle(_y, w.yaw), _s.set(s, s, s)); ms.setMatrixAt(i, M);
-      this.anim.setXYZW(i, this.anim.getX(i) + dt * w.v * 4.6 / s * w.walk, w.walk, 0, w.bal ? .5 : 0);
-      if (w.bal && nb < 59) { this.bal.setMatrixAt(++nb, M.compose(_p.set(w.x + (-Math.cos(w.yaw) * .2 + Math.sin(w.yaw) * .36) * s, 1.28 * s, w.z + (Math.sin(w.yaw) * .2 + Math.cos(w.yaw) * .36) * s), _q.setFromEuler(_e.set(Math.sin(game.time + i) * .12, 0, Math.cos(game.time * .8 + i) * .12)), _s.set(1, 1, 1))); }
+      const i = w.i, s = this.scale[i], st = w.set, wy = st ? st.y : w.y, rx = st ? st.rx : w.rot; _q.setFromEuler(_e.set(rx, w.yaw, 0, 'YXZ')); _p.set(w.x, .02 + wy, w.z); if (rx) { _s.set(0, s, 0); _p.add(_s); _p.sub(_s.applyQuaternion(_q)); } ms.setMatrixAt(i, M.compose(_p, _q, _s.set(s, s, s)));
+      this.anim.setXYZW(i, this.anim.getX(i) + (frozen ? 0 : dt * w.v * 4.6 / s * w.walk * (w.flee > 0 || w.fol ? 1.9 : 1)), w.walk, 0, wy > .01 || w.flee > 0 || st || (w.fol && Math.sin(game.time * 4 + i) > 0) ? 1 : w.bal ? .5 : 0);
+      if (w.bal && nb < 59 && !(wy > .01) && !st) { this.bal.setMatrixAt(++nb, M.compose(_p.set(w.x + (-Math.cos(w.yaw) * .2 + Math.sin(w.yaw) * .36) * s, 1.28 * s, w.z + (Math.sin(w.yaw) * .2 + Math.cos(w.yaw) * .36) * s), _q.setFromEuler(_e.set(Math.sin(game.time + i) * .12, 0, Math.cos(game.time * .8 + i) * .12)), _s.set(1, 1, 1))); }
     }
     for (const q of this.static) { const s = this.scale[q.i]; ms.setMatrixAt(q.i, M.compose(_p.set(q.x, .02, q.z), _q.setFromAxisAngle(_y, q.yaw), _s.set(s, s, s))); this.anim.setY(q.i, 0); }
     let k = this.firstRider || 1; for (const s of this.seated) { if (k >= MAXP) break; if (s === game.seat || s.userData.gone) continue; M.multiplyMatrices(s.matrixWorld, OFF); const sc = Math.max(.85, this.scale[k]); M.scale(_s.set(sc, sc, sc)); ms.setMatrixAt(k, M); this.anim.setXYZW(k, this.anim.getX(k), 0, 1, (s.userData.arms || 0) > ((k * 7) % 10) / 10 ? 1 : 0); k++; }
