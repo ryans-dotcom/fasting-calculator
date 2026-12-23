@@ -115,7 +115,7 @@ kbd { font: 700 .88em/1 var(--body); background: var(--sail); border: 1.5px soli
 .people { list-style: none; padding: 0; display: grid; gap: 6px; } .people li { display: flex; align-items: center; gap: 10px; font-weight: 700; overflow-wrap: anywhere; } .people i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .cards3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; } .opt { background: var(--mist); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 9px; } .opt h3 { margin: 0; font-size: 19px; } .opt .row, .opt .btn { margin-top: auto; }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; align-items: center; } .keys dt { justify-self: start; } .keys dd { margin: 0; }
-.chart { position: relative; width: min(100%, 74vh); aspect-ratio: 1; margin: 0 auto; border-radius: 12px; overflow: hidden; } .chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chart { position: relative; width: min(74vh, calc(100vw - 72px)); aspect-ratio: 1; margin: 0 auto; border-radius: 12px; overflow: hidden; } .chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* --- in flight --- */
 #say { position: fixed; left: 50%; top: calc(58px + var(--st)); transform: translate(-50%, -10px); max-width: min(560px, calc(100vw - 40px)); padding: 11px 20px 12px; border-radius: 22px; background: var(--sail); color: var(--ink); font-weight: 600; font-size: 17px; opacity: 0; transition: opacity .25s, transform .25s; z-index: 10; pointer-events: none; text-align: center; box-shadow: 0 5px 18px rgba(5, 30, 36, .3); }

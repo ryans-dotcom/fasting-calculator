@@ -117,7 +117,9 @@ export class Geo {
   sheet(f, nu, nv, { two = false, shade = null, thick = 0, soft = false } = {}) {
     const P = [], N = []; for (let i = 0; i <= nu; i++) { P.push([]); for (let j = 0; j <= nv; j++) P[i].push(f(i / nu, j / nv)); }
     for (let i = 0; i <= nu; i++) { N.push([]); for (let j = 0; j <= nv; j++) { const a = P[Math.max(0, i - 1)][j], b = P[Math.min(nu, i + 1)][j], c = P[i][Math.max(0, j - 1)], d = P[i][Math.min(nv, j + 1)];
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; N[i].push(n.map((q) => q / l)); } }
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; N[i].push(l < 1e-9 || l === 1 && !n.some(Boolean) ? null : n.map((q) => q / l)); } }
+    // Where a sheet closes to a point there is no slope to measure: borrow it from the next row along.
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) if (!N[i][j]) N[i][j] = (j < nv / 2 ? N[i][j + 1] : N[i][j - 1]) || N[Math.min(nu, i + 1)]?.[j] || N[Math.max(0, i - 1)][j] || [0, 1, 0];
     const r = this.r, g = this.g, b = this.b, neg = (n) => [-n[0], -n[1], -n[2]], off = (p, n) => [p[0] - n[0] * thick, p[1] - n[1] * thick, p[2] - n[2] * thick];
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
       if (shade) { const k = shade((i + 0.5) / nu, (j + 0.5) / nv); if (typeof k === 'number') { this.r = r * k; this.g = g * k; this.b = b * k; } else this.colour(k); }

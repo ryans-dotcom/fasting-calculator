@@ -201,13 +201,14 @@ export class Flora {
     for (let b = 0; b < 5; b++) { const a = b * 1.31, o = 0.1 + b * 0.055, x = Math.sin(a * 2.4) * o * 2, z = Math.cos(a * 2.4) * o * 2, c = Math.cos(a), q = Math.sin(a), w = 0.032, k = pos.length / 3; pos.push(x - c * w, 0, z - q * w, x + c * w, 0, z + q * w, x - c * w * 0.6 + q * 0.06, 0.5, z - q * w * 0.6 + c * 0.06, x + c * w * 0.6 + q * 0.06, 0.5, z + q * w * 0.6 + c * 0.06, x + q * 0.2, 0.95, z + c * 0.2); idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); }
     for (let i = 0; i < n * 4; i++) s[i] = rng();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.setAttribute('iS', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = 9000; this.grassGeo = g;
-    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: pickU(SKY_UNIFORMS, SHADE_UNIFORMS, 'uHeight', 'uGround', 'uWind'),
-      vertexShader: `attribute vec4 iS; uniform sampler2D uHeight, uGround, uDetail; uniform float uTime; uniform vec2 uWind; varying vec3 vWP, vC; varying float vT;
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: pickU(SKY_UNIFORMS, SHADE_UNIFORMS, 'uHeight', 'uGround', 'uWind', 'uMown'),
+      vertexShader: `attribute vec4 iS; uniform sampler2D uHeight, uGround, uDetail; uniform float uTime; uniform vec2 uWind; uniform vec3 uMown[6]; varying vec3 vWP, vC; varying float vT;
 void main(){
   const float B = 96.0; vec2 q = mod(iS.xy * B - cameraPosition.xz, B) - B * 0.5 + cameraPosition.xz; float d = length(q - cameraPosition.xz);
   vec2 uv = q / ${WORLD.toFixed(1)} + 0.5; vec4 G = texture2D(uGround, uv); float y = texture2D(uHeight, uv).r;
   float green = smoothstep(0.0, 0.05, G.g - G.r * 0.86) * (1.0 - G.a) * step(1.8, y); float meadow = texture2D(uDetail, q / 90.0).a;
   ${RUNWAYS.map((r) => `{ vec2 k = q - vec2(${r.x.toFixed(1)}, ${r.z.toFixed(1)}); float u = abs(k.x * ${Math.sin(r.rot).toFixed(4)} - k.y * ${Math.cos(r.rot).toFixed(4)}), v = abs(k.x * ${Math.cos(r.rot).toFixed(4)} + k.y * ${Math.sin(r.rot).toFixed(4)}); green *= max(step(${(r.len / 2 + 4).toFixed(1)}, u), step(${(r.w / 2 + 1.4).toFixed(1)}, v)); }`).join(' ')}
+  for (int i = 0; i < 6; i++) green *= step(uMown[i].z, distance(q, uMown[i].xy));
   float h = (0.42 + iS.z * 0.55) * green * smoothstep(46.0, 28.0, d) * (0.55 + meadow * 0.9) * smoothstep(60.0, 40.0, cameraPosition.y - y);
   float a = iS.w * 6.2832, c = cos(a), s = sin(a); vec3 p = position; p.xz = mat2(c, s, -s, c) * p.xz * (0.8 + iS.z);
   float gust = sin(uTime * 2.1 + q.x * 0.16 + q.y * 0.11) * 0.5 + 0.7; p.xz += uWind * 0.03 * gust * p.y * p.y; p.y *= h;

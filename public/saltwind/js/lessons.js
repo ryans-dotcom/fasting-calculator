@@ -58,7 +58,7 @@ export const LESSONS = [
     brief: 'The post boat hit a wave. Collect the letters before they get anywhere, dipping your boots to refill.',
     tips: ['Touch the sea to fill up. It takes about three seconds from empty.', 'Watch the water gauge, then watch it again.'],
     start: { at: [1255, 850, { y: 62 }], to: [1500, 900] }, goals: [{ t: 'letters', pts: 45, list: [[1480, 850, 9], [1640, 720, 16], [1820, 800, 7], [1900, 980, 22], [1780, 1150, 9], [1600, 1230, 30], [1440, 1120, 8], [1390, 980, 14]] }, { t: 'land', pts: 35, at: [1238, 858], r: 11 }] },
-  { id: 'k3', craft: 'kettle', title: 'Fire Practice', place: 'Soaker Terraces', hour: 18.6, weather: 'breezy', par: 170, max: 330, time: 20, need: 'k2',
+  { id: 'k3', craft: 'kettle', title: 'Fire Practice', place: 'Soaker Terraces', hour: 17.4, weather: 'breezy', par: 170, max: 330, time: 20, need: 'k2',
     brief: 'Someone has been roasting chestnuts near dry grass. Put out six fires before the chestnuts go to waste.',
     tips: ['Hold {act} to hose water downwards. It is the same water that keeps you up.', 'The hot springs will refill you just as well as the sea.'],
     start: { ground: [2520, -1360], to: [2600, -1300] }, goals: [{ t: 'douse', pts: 50, list: [[2610, -1235], [2690, -1330], [2650, -1440], [2500, -1470], [2420, -1385], [2450, -1250]] }, { t: 'land', pts: 30, at: [2520, -1360], r: 12 }] },

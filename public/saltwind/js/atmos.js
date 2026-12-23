@@ -10,6 +10,7 @@ export const U = {
   uZenith: { value: new Col() }, uHoriz: { value: new Col() }, uGlow: { value: new Col() }, uSunCol: { value: new Col() },
   uAmbSky: { value: new Col() }, uAmbGnd: { value: new Col() },
   uFogDen: { value: 0.00008 }, uNight: { value: 0 }, uOvercast: { value: 0 }, uFlash: { value: 0 }, uAurora: { value: 0 },
+  uMown: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, -1)) }, // circles kept clear of grass: x, z, radius
   uHeight: { value: null }, uGround: { value: null }, uNormalMap: { value: null }, uShadeTex: { value: null },
   uDetail: { value: null }, uDetailN: { value: null }, uWater: { value: null },
   uCloudOff: { value: new THREE.Vector2() }, uCloudShade: { value: 0.5 }, uCloudCover: { value: 0.5 },
@@ -303,6 +304,7 @@ void main(){
   vec3 col = amb * mix(0.95, 0.62, uOvercast) + uSunCol * lit * 0.3 * mix(1.0, 0.5, uOvercast);
   float back = pow(max(dot(-V, uSunDir), 0.0), 7.0);
   col += uGlow * back * (1.0 - t.a * 0.75) * 1.5 * (1.0 - uOvercast);
+  float moon = dot(col, vec3(0.3, 0.5, 0.2)); col = mix(col, moon * vec3(0.8, 0.92, 1.12) * 0.8, uNight * 0.72);
   col = haze(col + uFlash * 0.35, vWP, cameraPosition);
   gl_FragColor = vec4(col, a);
 }`,
@@ -354,7 +356,7 @@ export class Precipitation {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3));
     g.setAttribute('iS', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = n; this.n = n;
     this.mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { ...pickU('uTime', 'uWind', 'uAmbSky', 'uSunCol'), uSnow: { value: 0 }, uAmt: { value: 0 }, uVel: { value: new V3() }, uFall: { value: new V3() } },
       vertexShader: `attribute vec4 iS; uniform float uTime, uSnow, uAmt; uniform vec3 uVel, uFall; varying float vA; varying vec2 vQ;
 void main(){
@@ -364,14 +366,14 @@ void main(){
   p = mod(p - cameraPosition, B) - B * 0.5;
   vec3 v = uVel; float sp = max(length(v), 0.01);
   vec3 dir = v / sp, side = normalize(cross(dir, normalize(p) + 1e-4));
-  float len = uSnow > 0.5 ? clamp(sp * 0.006, 0.035, 0.5) : clamp(sp * 0.03, 0.25, 1.7), wd = uSnow > 0.5 ? 0.035 : 0.011;
+  float len = uSnow > 0.5 ? clamp(sp * 0.006, 0.035, 0.5) : clamp(sp * 0.03, 0.25, 1.7), wd = uSnow > 0.5 ? max(0.045, length(p) * 0.0026) : max(0.012, length(p) * 0.0011);
   vec3 w = cameraPosition + p + side * position.x * wd + dir * (position.y - 0.5) * len;
   vQ = position.xy; vA = step(iS.w, uAmt) * smoothstep(B * 0.5, B * 0.3, length(p)) * smoothstep(0.6, 2.5, length(p));
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`,
       fragmentShader: `uniform vec3 uAmbSky, uSunCol; uniform float uSnow; varying float vA; varying vec2 vQ;
-void main(){ float e = (1.0 - vQ.x * vQ.x) * smoothstep(0.0, 0.2, vQ.y) * smoothstep(1.0, 0.7, vQ.y);
-  gl_FragColor = vec4((uAmbSky * 1.2 + uSunCol * 0.2) * (uSnow > 0.5 ? 1.5 : 1.0), vA * e * (uSnow > 0.5 ? 0.95 : 0.42)); }`,
+void main(){ float e = (1.0 - vQ.x * vQ.x) * smoothstep(0.0, 0.2, vQ.y) * smoothstep(1.0, 0.7, vQ.y); if (uSnow > 0.5) e = smoothstep(1.0, 0.35, length(vec2(vQ.x, vQ.y * 2.0 - 1.0)));
+  gl_FragColor = vec4((uAmbSky * 1.5 + uSunCol * 0.25 + 0.05) * (uSnow > 0.5 ? 1.9 : 1.5), vA * e * (uSnow > 0.5 ? 0.95 : 0.55)); }`,
     });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 80; this.mesh.visible = false; scene.add(this.mesh);
   }
