@@ -1,0 +1,17 @@
+// How the site runs on Cloudflare. You should not need to edit this: "npm run deploy"
+// creates the database and the file storage, then fills in your domain from SITE_DOMAIN.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "insert-prompt",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./public", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" },
+  "d1_databases": [{ "binding": "DB", "database_name": "insert-prompt", "database_id": "local" }],
+  "r2_buckets": [{ "binding": "GAMES", "bucket_name": "insert-prompt-games" }],
+  "version_metadata": { "binding": "VERSION" },
+  // Once a day: clear out old logs, abandoned drafts and expired logins.
+  "triggers": { "crons": ["23 9 * * *"] },
+  "observability": { "enabled": true }
+}

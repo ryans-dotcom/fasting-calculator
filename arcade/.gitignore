@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+.wrangler/
+.env
+.dev.vars
+wrangler.deploy.json
+*.log
+deploy-settings.json
+.secrets.deploy.json

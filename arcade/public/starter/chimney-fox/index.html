@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Chimney Fox</title>
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); }
+:root { --bg: #251c2e; --title: #ff8a3d; --btn: #ff8a3d; --btn-fg: #25131a; --veil: rgb(28 18 34 / .5); }
+#score { position: fixed; top: 16px; left: 0; right: 0; text-align: center; font: 400 clamp(38px, 9vmin, 76px)/1 GameFont, sans-serif; color: #fff; pointer-events: none; text-shadow: 0 3px 0 rgb(0 0 0 / .3); }
+#score small { display: block; font: 700 15px/1.6 system-ui; color: #ffd9a8; }
+</style>
+</head>
+<body>
+<div id="score"></div>
+<script src="kit.js"></script>
+<script>
+const { rand, clamp, lerp, pick, TAU } = kit
+const v = kit.canvas(), { x } = v
+// World units are pixels on a 400-wide shaft. Height grows upward.
+const HALF = 160, GRAV = 1750
+let G = null, time = 0, cam = 0, dust = [], shake = 0, smoke = []
+
+function reset() {
+  G = { on: true, side: -1, h: 0, y: 0, vy: 0, px: -1, air: 0, best: 0, berries: 0, things: [], made: 420, soot: -560, combo: 0, dead: 0, slide: 0, jumps: 2, face: 1 }
+  window.game = G
+  cam = 0; dust = []
+}
+function build() {
+  while (G.made < cam + 1500) {
+    const y = G.made, hard = clamp(y / 9000, 0, 1), r = Math.random()
+    if (r < 0.4) { const s = pick([-1, 1]), n = Math.random() < hard * 0.7 ? 3 : 2; G.things.push({ t: 'spike', s, y, n }); if (Math.random() < 0.55) G.things.push({ t: 'berry', bx: -s * (HALF - 34), y: y + 20 }) }
+    else if (r < 0.62) { G.things.push({ t: 'brick', s: pick([-1, 1]), y, w: rand(70, 96) }); G.things.push({ t: 'berry', bx: 0, y: y + 74 }) }
+    else if (r < 0.62 + hard * 0.24) G.things.push({ t: 'bat', y, p: rand(0, 6), v: rand(1.4, 2.4) })
+    else { const s = pick([-1, 1]); for (let i = 0; i < 4; i++) G.things.push({ t: 'berry', bx: lerp(-s, s, i / 3) * (HALF - 34), y: y + Math.sin((i / 3) * Math.PI) * 62 }) }
+    G.made += rand(205, 265) - hard * 45
+  }
+  G.things = G.things.filter((q) => q.y > cam - 700 && !q.gone)
+}
+function jump() {
+  if (!G?.on || G.jumps <= 0) return
+  const wall = !G.air
+  if (wall) { G.side *= -1; G.air = 1 } else G.side *= -1
+  G.jumps--
+  G.vy = wall ? 640 : 560
+  G.face = G.side
+  kit.tone({ f: wall ? 300 : 420, to: wall ? 620 : 800, d: 0.13, type: 'triangle', v: 0.2 })
+  for (let i = 0; i < 7; i++) dust.push({ x: G.px * (HALF - 20), y: G.y, vx: G.side * rand(20, 130), vy: rand(-90, 60), t: rand(0.2, 0.5), r: rand(3, 7), c: wall ? '#b79a92' : '#ffd9a8' })
+}
+window.jump = jump
+function die(why) {
+  if (!G.on) return
+  G.on = false; G.dead = 0.001; G.vy = 420; shake = 0.5
+  kit.noise({ d: 0.3, v: 0.4, f: 1100, to: 120 }); kit.tone({ f: 420, to: 70, d: 0.7, type: 'sawtooth', v: 0.2 })
+  const m = Math.floor(G.best / 40), best = Math.max(kit.load('fox-best', 0), m); kit.store('fox-best', best)
+  setTimeout(() => { document.getElementById('score').textContent = ''; kit.screen({ big: `${m} m`, lines: [why, `${G.berries} ${G.berries === 1 ? 'berry' : 'berries'}. Highest climb: ${best} m`], button: 'Climb again', go: reset }) }, 1000)
+}
+addEventListener('keydown', (e) => { if (!e.repeat && !kit.open() && ['Space', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.code)) { e.preventDefault(); jump() } })
+v.c.addEventListener('pointerdown', () => !kit.open() && jump())
+
+function step(dt) {
+  time += dt; shake = Math.max(0, shake - dt)
+  for (const d of dust) { d.t -= dt; d.x += d.vx * dt; d.y += d.vy * dt }
+  dust = dust.filter((d) => d.t > 0)
+  if (!G) { cam += 40 * dt; return }
+  if (G.dead) { G.dead += dt; G.vy -= GRAV * dt; G.y += G.vy * dt; return }
+  build()
+  G.vy -= (G.air ? GRAV : 0) * dt
+  if (G.air) {
+    G.px = clamp(G.px + G.side * dt * 5.4, -1, 1)
+    if (G.px === G.side) { G.air = 0; G.jumps = 2; G.vy = Math.max(-60, G.vy * 0.45); G.slide = 0; kit.noise({ d: 0.06, v: 0.14, f: 900 }); for (let i = 0; i < 4; i++) dust.push({ x: G.px * (HALF - 8), y: G.y - 10, vx: -G.side * rand(10, 60), vy: rand(-20, 60), t: 0.3, r: rand(2, 5), c: '#b79a92' }) }
+  } else { G.slide += dt; G.vy = lerp(G.vy, -150, dt * 3.2); if (Math.random() < dt * 14) dust.push({ x: G.px * (HALF - 8), y: G.y + 14, vx: -G.side * 20, vy: 60, t: 0.3, r: 2.5, c: '#b79a92' }) }
+  G.y += G.vy * dt
+  G.best = Math.max(G.best, G.y)
+  cam = Math.max(cam, lerp(cam, G.y - 60, dt * 7))
+  // Soot rises steadily and never lets you rest for long.
+  G.soot = Math.max(G.soot + (62 + clamp(G.best / 60, 0, 150)) * dt, cam - 640)
+  if (G.y < G.soot + 24) die('The soot caught up.')
+  const fx = G.px * (HALF - 24)
+  for (const q of G.things) {
+    if (q.t === 'berry') { if (Math.hypot(q.bx - fx, q.y - G.y) < 36) { q.gone = true; G.berries++; G.combo++; kit.tone({ f: kit.note(G.combo % 12, 523), d: 0.12, v: 0.15 }); for (let i = 0; i < 6; i++) dust.push({ x: q.bx, y: q.y, vx: rand(-110, 110), vy: rand(-110, 110), t: 0.35, r: 3, c: '#ff5e7a' }) } }
+    if (q.t === 'spike' && Math.sign(fx) === q.s && Math.abs(fx) > HALF - 52 && Math.abs(q.y - G.y) < q.n * 13 + 12) die('Mind the nails.')
+    if (q.t === 'brick') { const edge = q.s * (HALF - q.w); if ((q.s > 0 ? fx > edge - 16 : fx < edge + 16) && Math.abs(q.y - G.y) < 28) { if (G.y > q.y) { G.y = q.y + 28; G.vy = Math.max(G.vy, 0); if (G.air && G.vy <= 0) { G.jumps = 2 } } else { G.vy = Math.min(G.vy, -80); G.y = q.y - 28 } } }
+    if (q.t === 'bat') { const bx = Math.sin(time * q.v + q.p) * (HALF - 40); q.bx = bx; if (Math.hypot(bx - fx, q.y - G.y) < 30) die('Bats do not share chimneys.') }
+  }
+  document.getElementById('score').innerHTML = `${Math.floor(G.best / 40)} m<small>${G.berries} ${G.berries === 1 ? 'berry' : 'berries'}</small>`
+}
+
+const brickTone = (r, c) => { const s = Math.sin(r * 12.9 + c * 78.2) * 43758.5; return s - Math.floor(s) }
+function draw() {
+  const k = Math.min(v.w / 420, v.h / 640), mid = v.w / 2 + (shake ? rand(-9, 9) * shake : 0), base = v.h * 0.62
+  const Y = (h) => base - (h - cam) * k, X = (a) => mid + a * k
+  const alt = clamp(cam / 14000, 0, 1)
+  // Inside of the shaft, lit from the opening far above.
+  const g = x.createLinearGradient(0, 0, 0, v.h); g.addColorStop(0, `hsl(${lerp(22, 250, alt)} 48% ${lerp(40, 34, alt)}%)`); g.addColorStop(0.55, '#4a2d42'); g.addColorStop(1, '#1f1424')
+  x.fillStyle = g; x.fillRect(0, 0, v.w, v.h)
+  const RH = 34, first = Math.floor((cam - (v.h - base) / k) / RH) - 1, rows = Math.ceil(v.h / k / RH) + 3
+  // Back wall, dim and slower, for depth.
+  for (let r = 0; r < rows + 4; r++) { const row = Math.floor((cam * 0.55 - (v.h - base) / k) / RH) - 1 + r, py = base - (row * RH - cam * 0.55) * k; for (let c = -3; c < 3; c++) { const t = brickTone(row, c); x.fillStyle = `rgb(30 14 30 / ${0.12 + t * 0.2})`; x.beginPath(); x.roundRect(X((c + (row % 2 ? 0.5 : 0)) * 68) + 2, py + 2, 68 * k - 4, RH * k - 4, 4 * k); x.fill() } }
+  const ray = x.createLinearGradient(0, 0, 0, v.h * 0.9); ray.addColorStop(0, 'rgb(255 214 150 / .34)'); ray.addColorStop(1, 'rgb(255 214 150 / 0)'); x.fillStyle = ray; x.beginPath(); x.moveTo(X(-60), 0); x.lineTo(X(90), 0); x.lineTo(X(150), v.h); x.lineTo(X(-150), v.h); x.fill()
+  // Side walls.
+  for (const s of [-1, 1]) {
+    x.fillStyle = '#2b1a26'; if (s < 0) x.fillRect(0, 0, X(-HALF), v.h); else x.fillRect(X(HALF), 0, v.w, v.h)
+    const cols = Math.ceil((v.w / 2 / k - HALF) / 62) + 1
+    for (let r = 0; r < rows; r++) { const row = first + r, py = Y(row * RH + RH); for (let c = 0; c < cols; c++) { const t = brickTone(row, c * s + 9), off = row % 2 ? 0 : -31, w0 = HALF + c * 62 + (c ? off : 0), w1 = HALF + (c + 1) * 62 + off; const l = lerp(34, 21, clamp(c / 5, 0, 1)) + t * 9; x.fillStyle = `hsl(${14 + t * 10} ${38 - c * 2}% ${l}%)`; const a = X(s < 0 ? -w1 : w0); x.beginPath(); x.roundRect(a + 1.5, py + 1.5, (w1 - w0) * k - 3, RH * k - 3, 3 * k); x.fill() } }
+    const e = x.createLinearGradient(X(s * HALF), 0, X(s * (HALF + 26)), 0); e.addColorStop(0, 'rgb(255 190 130 / .34)'); e.addColorStop(1, 'rgb(255 190 130 / 0)'); x.fillStyle = e; x.fillRect(Math.min(X(s * HALF), X(s * (HALF + 26))), 0, 26 * k, v.h)
+  }
+  for (const q of G?.things ?? []) {
+    const py = Y(q.y); if (py < -90 || py > v.h + 90) continue
+    if (q.t === 'spike') { x.fillStyle = '#cfd6e2'; for (let i = 0; i < q.n * 2; i++) { const sy = py + (i - q.n + 0.5) * 13 * k, e = X(q.s * HALF); x.beginPath(); x.moveTo(e, sy - 6 * k); x.lineTo(e - q.s * 27 * k, sy); x.lineTo(e, sy + 6 * k); x.fill() } x.fillStyle = '#7b8296'; x.fillRect(X(q.s * HALF) - (q.s > 0 ? 5 : 0) * k, py - q.n * 13 * k, 5 * k, q.n * 26 * k) }
+    if (q.t === 'brick') { const a = q.s > 0 ? X(HALF - q.w) : X(-HALF); x.fillStyle = '#5c2f2a'; x.beginPath(); x.roundRect(a, py - 13 * k, q.w * k, 30 * k, 5 * k); x.fill(); x.fillStyle = '#c56a4a'; x.beginPath(); x.roundRect(a, py - 15 * k, q.w * k, 25 * k, 5 * k); x.fill(); x.fillStyle = '#e89a70'; x.fillRect(a + 5 * k, py - 12 * k, q.w * k - 10 * k, 3.5 * k) }
+    if (q.t === 'berry') { const bob = Math.sin(time * 4 + q.y) * 3 * k; x.fillStyle = 'rgb(255 94 122 / .25)'; x.beginPath(); x.arc(X(q.bx), py + bob, 17 * k, 0, TAU); x.fill(); x.fillStyle = '#ff5e7a'; x.beginPath(); x.arc(X(q.bx), py + bob, 9.5 * k, 0, TAU); x.fill(); x.fillStyle = '#ffc2cd'; x.beginPath(); x.arc(X(q.bx) - 3 * k, py + bob - 3 * k, 2.7 * k, 0, TAU); x.fill(); x.fillStyle = '#8ed06a'; x.beginPath(); x.ellipse(X(q.bx) + 4 * k, py + bob - 10 * k, 5 * k, 2.4 * k, -0.5, 0, TAU); x.fill() }
+    if (q.t === 'bat') { const bx = X(q.bx ?? 0), f = Math.sin(time * 17 + q.p) * 13 * k; x.fillStyle = '#1a1026'; x.beginPath(); x.moveTo(bx, py); for (const s of [-1, 1]) { x.quadraticCurveTo(bx + s * 16 * k, py - 14 * k - f, bx + s * 34 * k, py - f); x.quadraticCurveTo(bx + s * 22 * k, py + 2 * k, bx + s * 17 * k, py + 9 * k); x.quadraticCurveTo(bx + s * 9 * k, py + 3 * k, bx, py + 11 * k) } x.fill(); x.beginPath(); x.arc(bx, py, 10 * k, 0, TAU); x.fill(); x.beginPath(); for (const s of [-1, 1]) { x.moveTo(bx + s * 3 * k, py - 7 * k); x.lineTo(bx + s * 8 * k, py - 17 * k); x.lineTo(bx + s * 10 * k, py - 4 * k) } x.fill(); x.fillStyle = '#ffd24a'; for (const s of [-1, 1]) { x.beginPath(); x.arc(bx + s * 4 * k, py - 2 * k, 2.2 * k, 0, TAU); x.fill() } }
+  }
+  for (const d of dust) { x.globalAlpha = Math.min(1, d.t * 3); x.fillStyle = d.c; x.beginPath(); x.arc(X(d.x), Y(d.y), d.r * k, 0, TAU); x.fill() }
+  x.globalAlpha = 1
+  if (G) fox(X(G.px * (HALF - 24)), Y(G.y), k)
+  // Soot: soft dark billows with embers.
+  const sy = G ? Y(G.soot) : v.h + 60
+  if (sy < v.h + 130) {
+    for (const [c, off, amp] of [['#3a2a3c', -36, 20], ['#2a1c2d', -12, 26], ['#160e1a', 18, 18]]) { x.fillStyle = c; x.beginPath(); x.moveTo(0, v.h + 300); for (let i = 0; i <= 16; i++) { const px = (i / 16) * v.w; x.arc(px, sy + off * k + Math.sin(time * 1.6 + i * 1.7 + off) * amp * k * 0.4, (v.w / 16) * 0.8, Math.PI, 0) } x.lineTo(v.w, v.h + 300); x.fill() }
+    for (let i = 0; i < 24; i++) { const p = (time * 0.35 + i * 0.137) % 1; x.globalAlpha = (1 - p) * 0.9; x.fillStyle = '#ff8a3d'; x.beginPath(); x.arc(((i * 0.618) % 1) * v.w + Math.sin(time * 2 + i) * 9, sy - p * 130 * k, (1 - p) * 3.4 * k + 0.6, 0, TAU); x.fill() }
+    x.globalAlpha = 1
+  }
+}
+function fox(px, py, k) {
+  const air = G.air || G.dead, s = G.air ? G.side : -G.side
+  x.save(); x.translate(px, py); x.scale(k * 1.12, k * 1.12)
+  if (G.dead) x.rotate(G.dead * 9); else if (G.air) x.rotate(-s * clamp(G.vy / 1500, -0.5, 0.5)); else x.rotate(-s * 0.16)
+  x.scale(s, 1)
+  // Facing right in local space.
+  const wag = Math.sin(time * (air ? 16 : 7)) * 5
+  x.fillStyle = '#e8702a'; x.beginPath(); x.moveTo(-10, 6); x.bezierCurveTo(-30, 8, -42, -2 + wag, -36, -18 + wag); x.bezierCurveTo(-28, -12 + wag, -20, -6, -8, -4); x.fill()
+  x.fillStyle = '#fff2e2'; x.beginPath(); x.moveTo(-36, -18 + wag); x.bezierCurveTo(-41, -8 + wag, -37, -1 + wag, -31, 1 + wag); x.bezierCurveTo(-31, -7 + wag, -32, -12 + wag, -36, -18 + wag); x.fill()
+  x.strokeStyle = '#4a2320'; x.lineWidth = 5.500; x.lineCap = 'round'; x.beginPath()
+  if (air) { x.moveTo(-7, 8); x.lineTo(-17, 15); x.moveTo(8, 6); x.lineTo(19, 11) } else { x.moveTo(-8, 7); x.lineTo(-15, 13); x.moveTo(-4, -4); x.lineTo(-15, -4) }
+  x.stroke()
+  x.fillStyle = '#ff8a3d'; x.beginPath(); x.ellipse(0, 3, 15, 10.5, -0.2, 0, TAU); x.fill()
+  x.fillStyle = '#fff2e2'; x.beginPath(); x.ellipse(5, 7.5, 9, 5, -0.2, 0, TAU); x.fill()
+  x.fillStyle = '#ff8a3d'; x.beginPath(); x.moveTo(1, -7); x.lineTo(2, -24); x.lineTo(11, -15); x.lineTo(16, -23); x.lineTo(20, -9); x.quadraticCurveTo(31, -3, 28, 1); x.quadraticCurveTo(14, 8, 4, 1); x.fill()
+  x.fillStyle = '#4a2320'; x.beginPath(); x.moveTo(3, -17); x.lineTo(2, -24); x.lineTo(8, -18); x.fill(); x.beginPath(); x.moveTo(14, -19.500); x.lineTo(16, -23); x.lineTo(17.500, -17); x.fill()
+  x.fillStyle = '#fff2e2'; x.beginPath(); x.moveTo(12, 3); x.quadraticCurveTo(18, -4, 28, -1); x.quadraticCurveTo(27, 4, 12, 3); x.fill()
+  x.fillStyle = '#25131a'; x.beginPath(); x.arc(28.500, -1, 2.4, 0, TAU); x.fill(); x.beginPath(); x.arc(15.500, -7, 2.3, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(16.200, -7.800, 0.8, 0, TAU); x.fill()
+  x.restore()
+}
+kit.loop(step, draw)
+kit.screen({ title: 'Chimney Fox', lines: ['Tap to leap to the other wall. Tap again in the air to turn back.', 'Do not stop. The soot is rising.'], button: 'Climb', go: reset })
+</script>
+</body>
+</html>

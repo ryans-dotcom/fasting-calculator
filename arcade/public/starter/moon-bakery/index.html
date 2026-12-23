@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Moon Bakery</title>
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); }
+:root { --bg: #14284b; --title: #ffe9b8; --btn: #ffb84d; --btn-fg: #3b1d12; --veil: rgb(12 26 52 / .55); }
+#count { position: fixed; top: 16px; left: 0; width: var(--sky); text-align: center; pointer-events: none; font: 400 clamp(30px, 6.5vmin, 62px)/1.05 GameFont, sans-serif; color: #ffe9b8; text-shadow: 0 4px 0 rgb(8 16 36 / .45); }
+#count small { display: block; font: 600 16px/1.6 system-ui; color: #c4d6ff; text-shadow: none; }
+#shop { position: fixed; right: 0; top: 0; bottom: 0; width: 352px; box-sizing: border-box; background: #fff4dc; color: #3b1d12; overflow-y: auto; padding: 14px 12px 60px; font: 500 14px/1.3 system-ui; user-select: none; }
+#shop h2 { font: 400 21px/1 GameFont, sans-serif; margin: 4px 4px 10px; }
+#shop button { width: 100%; display: grid; grid-template-columns: 50px 1fr auto; gap: 10px; align-items: center; text-align: left; border: 0; background: #ffe2ad; color: inherit; border-radius: 14px; padding: 7px 12px 7px 7px; margin-bottom: 7px; cursor: pointer; font: inherit; }
+#shop button:hover { background: #ffd58c; } #shop button:active { transform: translateY(2px); }
+#shop button.no { background: #f3e6cb; } #shop button.no > * { opacity: .58; }
+#shop button.pin { background: #ffc3c0; } #shop button.pin.no { background: #f6dcd4; } #shop button.moon { background: #c9d4ff; }
+#shop b { font: 400 16px/1.15 GameFont, sans-serif; display: block; } #shop em { font: 400 23px/1 GameFont, sans-serif; opacity: .55; }
+#shop canvas { width: 50px; height: 50px; background: #1c3766; border-radius: 11px; }
+#toast { position: fixed; left: 0; width: var(--sky); bottom: 22px; text-align: center; pointer-events: none; font: 600 17px/1.4 system-ui; color: #fff; opacity: 0; transition: opacity .3s; padding: 0 20px; box-sizing: border-box; } #toast.on { opacity: 1; }
+:root { --sky: calc(100vw - 352px); }
+.snd { right: auto !important; left: 10px; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) { :root { --sky: 100vw; } #shop { top: 52%; width: auto; left: 0; border-radius: 20px 20px 0 0; } #count { top: 8px; } #toast { bottom: 50%; } .snd { top: 10px; bottom: auto !important; } }
+</style>
+</head>
+<body>
+<div id="count"></div><div id="toast" role="status"></div><div id="shop"></div>
+<script src="kit.js"></script>
+<script>
+const { rand, clamp, lerp, TAU, pick } = kit
+const v = kit.canvas(), { x } = v
+const HELP = [
+  { id: 'whisk', name: 'Magic whisk', cost: 12, rate: 0.2 },
+  { id: 'mouse', name: 'Moon mouse', cost: 90, rate: 1.4 },
+  { id: 'star', name: 'Star oven', cost: 950, rate: 10 },
+  { id: 'comet', name: 'Comet courier', cost: 11000, rate: 66 },
+  { id: 'mill', name: 'Crater mill', cost: 130000, rate: 420 },
+  { id: 'rocket', name: 'Rocket fridge', cost: 1.6e6, rate: 2700 },
+  { id: 'saturn', name: 'Saturn mixer', cost: 2.1e7, rate: 18000 },
+  { id: 'nebula', name: 'Nebula kitchen', cost: 3e8, rate: 130000 },
+]
+const STEPS = [10, 25, 50, 100, 150, 200]
+const fresh = () => ({ pies: 0, run: 0, own: HELP.map(() => 0), pin: 0, sugar: 0, taps: 0, t: Date.now() })
+let S = { ...fresh(), ...kit.load('bakery', {}) }, live = false, time = 0, bits = [], squash = 0, blink = 3, joy = 0, comet = null, nextComet = 25, frenzy = 0, shown = 0, dirty = true, lastSave = 0
+window.game = S
+const NAMES = ['', ' thousand', ' million', ' billion', ' trillion', ' quadrillion', ' quintillion', ' sextillion']
+const say = (n) => { if (n < 1000) return n < 10 && Math.abs(n - Math.round(n)) > 0.04 ? n.toFixed(1) : String(Math.floor(n + 0.04)); const e = Math.min(NAMES.length - 1, Math.floor(Math.log10(n) / 3)); if (e === 1) return Math.floor(n).toLocaleString('en-US'); const q = n / 1000 ** e; return `${q.toFixed(q < 10 ? 2 : q < 100 ? 1 : 0)}${NAMES[e]}` }
+const boost = (n) => 2 ** STEPS.filter((s) => n >= s).length
+const sweet = () => 1 + S.sugar * 0.1
+const perHelper = (i) => HELP[i].rate * boost(S.own[i]) * sweet()
+const rate = () => HELP.reduce((a, _, i) => a + S.own[i] * perHelper(i), 0)
+const price = (i) => Math.ceil(HELP[i].cost * 1.15 ** S.own[i])
+const pinPrice = () => Math.ceil(80 * 7 ** S.pin)
+const tapWorth = () => (2 ** S.pin * sweet() + rate() * 0.03) * (frenzy > 0 ? 8 : 1)
+const sugarNow = () => Math.floor(Math.sqrt(S.run / 5e6))
+const earn = (n) => { S.pies += n; S.run += n }
+const save = () => { S.t = Date.now(); kit.store('bakery', S) }
+let toastT = 0
+const toast = (t) => { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 4200) }
+
+/* ---------- shop ---------- */
+const shop = document.getElementById('shop')
+shop.innerHTML = '<h2>The kitchen</h2>'
+const row = (cls, go) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = '<canvas width="150" height="150"></canvas><span><b></b><span class="d"></span></span><em></em>'; b.addEventListener('click', () => { go(); b.blur() }); shop.append(b); return { b, n: b.querySelector('b'), d: b.querySelector('.d'), c: b.querySelector('em'), g: b.querySelector('canvas').getContext('2d') } }
+const ding = (i = 0) => { kit.tone({ f: kit.note(i, 392), d: 0.18, type: 'triangle', v: 0.2 }); kit.tone({ f: kit.note(i + 2, 392), d: 0.22, type: 'triangle', v: 0.16, at: 0.07 }) }
+const nope = () => kit.tone({ f: 170, to: 140, d: 0.1, type: 'square', v: 0.07 })
+const pin = row('pin', () => { if (S.pies < pinPrice()) return nope(); S.pies -= pinPrice(); S.pin++; ding(3); dirty = true; toast('Every tap now bakes twice as much.') })
+const rows = HELP.map((h, i) => row('', () => {
+  const p = price(i); if (S.pies < p) return nope()
+  const was = boost(S.own[i]); S.pies -= p; S.own[i]++; ding(i); dirty = true
+  if (boost(S.own[i]) > was) { toast(`${S.own[i]} of them! ${h.name} output doubled.`); joy = 1.5; for (let k = 0; k < 40; k++) spark(pick(['#ffe9b8', '#ffb84d', '#ff8fa3'])) }
+}))
+const moon = row('moon', () => {
+  const n = sugarNow(); if (n < 1) return nope()
+  if (!moon.sure) { moon.sure = true; dirty = true; setTimeout(() => { moon.sure = false; dirty = true }, 5000); return }
+  S = { ...fresh(), sugar: S.sugar + n, taps: S.taps }; window.game = S; moon.sure = false; shown = 0; dirty = true; joy = 3; save()
+  toast(`A new moon rises. Everything bakes ${Math.round(S.sugar * 10)}% more, forever.`); [0, 2, 4, 5, 7].forEach((k, i) => kit.tone({ f: kit.note(k, 330), d: 0.6, type: 'triangle', v: 0.16, at: i * 0.11 }))
+})
+function refresh() {
+  pin.b.classList.toggle('no', S.pies < pinPrice()); pin.n.textContent = 'Better rolling pin'; pin.d.textContent = `${say(pinPrice())} pies. Doubles each tap.`; pin.c.textContent = S.pin || ''
+  let seen = 0
+  rows.forEach((r, i) => {
+    const known = S.own[i] > 0 || S.run >= HELP[i].cost * 0.35 || i === 0; r.b.hidden = !known && seen++ > 0; r.b.style.display = r.b.hidden ? 'none' : ''
+    r.b.classList.toggle('no', S.pies < price(i)); r.n.textContent = known ? HELP[i].name : 'Something new'
+    const next = STEPS.find((s) => s > S.own[i]); r.d.textContent = known ? `${say(price(i))} pies. Bakes ${say(perHelper(i))} a second${S.own[i] && next ? `. Doubles at ${next}` : ''}` : `Bake ${say(HELP[i].cost * 0.35)} pies to find out`; r.c.textContent = S.own[i] || ''
+  })
+  const n = sugarNow(); moon.b.style.display = n || S.sugar ? '' : 'none'; moon.b.classList.toggle('no', !n); moon.n.textContent = moon.sure ? 'Tap again to start over' : 'New moon'; moon.d.textContent = n ? `Start fresh with ${n} moon sugar. Each adds 10% forever.` : 'Bake 5 million pies for more moon sugar'; moon.c.textContent = S.sugar || ''
+}
+
+/* ---------- play ---------- */
+const sky = () => { const side = innerWidth > 760 && innerWidth > innerHeight; const w = side ? v.w - 352 : v.w, h = side ? v.h : v.h * 0.52; return { w, h, cx: w / 2, cy: side ? h * 0.56 : h * 0.6, r: Math.min(w * 0.27, h * (side ? 0.25 : 0.27)) } }
+function spark(c, px, py, up = 1) { const q = sky(); bits.push({ x: px ?? q.cx + rand(-q.r, q.r), y: py ?? q.cy + rand(-q.r, q.r) * 0.6, vx: rand(-190, 190), vy: rand(-330, -60) * up, t: rand(0.6, 1.1), c, r: rand(2.500, 6), a: rand(0, 6) }) }
+function tap(px, py) {
+  const n = tapWorth(); earn(n); S.taps++; squash = 1; joy = Math.max(joy, 0.5); dirty = true
+  bits.push({ x: px + rand(-14, 14), y: py - 20, vx: 0, vy: -85, t: 0.95, text: `+${say(n)}` })
+  for (let i = 0; i < 7; i++) spark(pick(['#f3c57c', '#d99a4e', '#fff0cd', '#b86f34']), px, py)
+  kit.tone({ f: rand(250, 285), to: 130, d: 0.09, type: 'sine', v: 0.32 }); kit.noise({ d: 0.05, v: 0.12, f: 2400 })
+}
+window.tapPie = () => { const q = sky(); tap(q.cx + rand(-60, 60), q.cy + rand(-60, 60)) }
+v.c.addEventListener('pointerdown', (e) => {
+  if (!live) return
+  if (comet && Math.hypot(e.clientX - comet.x, e.clientY - comet.y) < 62) {
+    if (Math.random() < 0.5) { frenzy = 12; toast('Star rush! Every tap counts eight times for 12 seconds.') } else { const n = Math.max(60, rate() * 90); earn(n); toast(`A falling star brought ${say(n)} pies.`) }
+    for (let i = 0; i < 34; i++) spark(pick(['#ffe066', '#fff', '#ffb84d']), comet.x, comet.y, rand(-1, 1)); comet = null; joy = 2;[2, 4, 5, 7, 9].forEach((k, i) => kit.tone({ f: kit.note(k, 440), d: 0.3, type: 'triangle', v: 0.15, at: i * 0.06 })); return
+  }
+  const q = sky(); if (Math.hypot(e.clientX - q.cx, e.clientY - q.cy) < q.r * 1.16) tap(e.clientX, e.clientY)
+})
+addEventListener('keydown', (e) => { if (live && e.code === 'Space' && !e.repeat) { e.preventDefault(); window.tapPie() } })
+document.addEventListener('visibilitychange', () => { if (!live) return; if (document.hidden) save(); else catchUp() })
+addEventListener('pagehide', () => live && save())
+function catchUp() { const away = Math.min(8 * 3600, (Date.now() - S.t) / 1000), n = away * rate() * 0.5; S.t = Date.now(); if (away > 60 && n >= 1) { earn(n); toast(`While you were away the kitchen baked ${say(n)} pies.`) } }
+
+function step(dt) {
+  time += dt; squash = Math.max(0, squash - dt * 5.500); joy = Math.max(0, joy - dt); blink -= dt; if (blink < -0.13) blink = rand(2, 5); frenzy = Math.max(0, frenzy - dt)
+  for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (!b.text) { b.vy += 800 * dt; b.a += dt * 6 } }
+  bits = bits.filter((b) => b.t > 0)
+  if (!live) return
+  const r = rate(); earn(r * dt)
+  shown = Math.abs(S.pies - shown) < 1 ? S.pies : lerp(shown, S.pies, Math.min(1, dt * 12))
+  document.getElementById('count').innerHTML = `${say(shown)}${shown < 1e6 ? ' pies' : ''}<small>${shown >= 1e6 ? 'pies, ' : ''}${say(r)} a second</small>`
+  nextComet -= dt; const q = sky()
+  if (nextComet <= 0 && !comet) { comet = { x: -50, y: rand(q.h * 0.2, q.h * 0.5), v: q.w / 8 }; nextComet = rand(45, 95) }
+  if (comet) { comet.x += comet.v * dt; comet.y += Math.sin(time * 1.4) * 14 * dt + 9 * dt; if (Math.random() < dt * 30) bits.push({ x: comet.x - 14, y: comet.y + rand(-8, 8), vx: rand(-60, -10), vy: rand(-60, 10), t: 0.6, c: '#ffe066', r: rand(2, 4), a: 0 }); if (comet.x > q.w + 60) comet = null }
+  if (time - lastSave > 0.25) { lastSave = time; refresh(); if (Math.floor(time) % 10 === 0) save() } else if (dirty) { dirty = false; refresh() }
+}
+
+/* ---------- drawing ---------- */
+const disc = (g, a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(a, b, r, 0, TAU); g.fill() }
+const oval = (g, a, b, rx, ry, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(a, b, rx, ry, rot, 0, TAU); g.fill() }
+const starPath = (g, r, k = 0.5, n = 5) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + (i * Math.PI) / n, q = i % 2 ? r * k : r; g.lineTo(Math.cos(a) * q, Math.sin(a) * q) } g.closePath() }
+// Each helper is drawn inside a 40 by 40 box, centred on zero.
+const ART = {
+  whisk(g, t) { g.save(); g.rotate(0.6 + Math.sin(t * 9) * 0.25); g.strokeStyle = '#dfe9ff'; g.lineWidth = 2; for (const w of [3, 7, 10]) { g.beginPath(); g.ellipse(0, -7, w, 12, 0, 0, TAU); g.stroke() } g.fillStyle = '#ff7f7a'; g.beginPath(); g.roundRect(-3, 4, 6, 16, 3); g.fill(); g.restore() },
+  mouse(g, t) { const h = Math.abs(Math.sin(t * 5)) * 2.500; g.strokeStyle = '#e8a5a8'; g.lineWidth = 2.500; g.lineCap = 'round'; g.beginPath(); g.moveTo(-11, 9); g.quadraticCurveTo(-21, 11, -18, 1); g.stroke(); g.translate(0, -h); oval(g, -2, 6, 12, 10, '#c9d2e8'); oval(g, -1, 9, 7, 6, '#f0f4ff'); disc(g, -5, -10, 6.500, '#c9d2e8'); disc(g, -5, -10, 4, '#ffb9bd'); disc(g, 10, -10, 6.500, '#c9d2e8'); disc(g, 10, -10, 4, '#ffb9bd'); oval(g, 3, -2, 10.500, 9, '#dbe2f3'); disc(g, 0, -3, 1.700, '#26203d'); disc(g, 8, -3, 1.700, '#26203d'); disc(g, 4, 1, 1.900, '#ff7f8f'); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-3, -20, 14, 6, 2); g.fill(); disc(g, 0, -21, 4, '#fff'); disc(g, 5, -23, 5, '#fff'); disc(g, 10, -21, 4, '#fff') },
+  star(g, t) { g.save(); g.lineJoin = 'round'; starPath(g, 18, 0.62); g.fillStyle = '#ffc93d'; g.strokeStyle = '#ffc93d'; g.lineWidth = 5; g.stroke(); g.fill(); g.fillStyle = '#7a2f1b'; g.beginPath(); g.roundRect(-9, -5, 18, 13, 4); g.fill(); g.fillStyle = `hsl(${24 + Math.sin(t * 8) * 9} 100% 58%)`; g.beginPath(); g.moveTo(-6, 7); g.quadraticCurveTo(-4, -4 + Math.sin(t * 11) * 2, 0, 2); g.quadraticCurveTo(3, -5, 6, 7); g.fill(); g.restore() },
+  comet(g) { const l = g.createLinearGradient(-22, 8, 8, -4); l.addColorStop(0, 'rgb(120 200 255 / 0)'); l.addColorStop(1, '#8fd4ff'); g.fillStyle = l; g.beginPath(); g.moveTo(10, -13); g.quadraticCurveTo(-8, -6, -22, 10); g.quadraticCurveTo(-3, 9, 12, 7); g.fill(); disc(g, 9, -3, 10, '#d9f3ff'); disc(g, 6, -4, 1.600, '#20365f'); disc(g, 13, -4, 1.600, '#20365f'); g.fillStyle = '#e4803a'; g.beginPath(); g.roundRect(2, -17, 14, 6, 3); g.fill(); g.fillRect(12, -13, 7, 2.500) },
+  mill(g, t) { g.fillStyle = '#efe3c8'; g.beginPath(); g.moveTo(-9, 18); g.lineTo(-6, -7); g.lineTo(6, -7); g.lineTo(9, 18); g.fill(); g.fillStyle = '#d5574f'; g.beginPath(); g.moveTo(-9, -6); g.lineTo(0, -17); g.lineTo(9, -6); g.fill(); g.fillStyle = '#7a4b2b'; g.beginPath(); g.roundRect(-3, 9, 6, 9, 3); g.fill(); g.save(); g.translate(0, -6); g.rotate(t * 1.6); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.fillStyle = '#fff'; g.fillRect(1, -2.500, 15, 6); g.strokeStyle = '#9aa7c7'; g.lineWidth = 1; g.strokeRect(1, -2.500, 15, 6) } g.restore(); disc(g, 0, -6, 2.500, '#ffc93d') },
+  rocket(g, t) { g.save(); g.rotate(0.5); g.fillStyle = '#ffb13d'; g.beginPath(); g.moveTo(-5, 12); g.quadraticCurveTo(0, 25 + Math.sin(t * 20) * 4, 5, 12); g.fill(); g.fillStyle = '#e8505b'; g.beginPath(); g.moveTo(-7, 3); g.lineTo(-14, 14); g.lineTo(14, 14); g.lineTo(7, 3); g.fill(); g.fillStyle = '#f4f7ff'; g.beginPath(); g.moveTo(-8, 12); g.quadraticCurveTo(-11, -8, 0, -20); g.quadraticCurveTo(11, -8, 8, 12); g.fill(); g.fillStyle = '#e8505b'; g.beginPath(); g.moveTo(-6, -11); g.quadraticCurveTo(-3, -17, 0, -20); g.quadraticCurveTo(3, -17, 6, -11); g.fill(); disc(g, 0, -3, 4.500, '#4aa3df'); disc(g, -1, -4, 1.700, '#d9f3ff'); g.restore() },
+  saturn(g, t) { g.save(); g.rotate(-0.35); g.strokeStyle = '#ffdf9e'; g.lineWidth = 4; g.beginPath(); g.ellipse(0, 1, 20, 6, 0, Math.PI, TAU); g.stroke(); disc(g, 0, 0, 12, '#d9789e'); g.save(); g.beginPath(); g.arc(0, 0, 12, 0, TAU); g.clip(); g.fillStyle = '#f0a3bb'; g.fillRect(-14, -7, 28, 4); g.fillRect(-14, 2, 28, 3); g.restore(); g.beginPath(); g.ellipse(0, 1, 20, 6, 0, 0, Math.PI); g.stroke(); disc(g, Math.cos(t * 2) * 20, 1 + Math.abs(Math.sin(t * 2)) * 6, 2.500, '#fff'); g.restore() },
+  nebula(g, t) { for (let i = 0; i < 6; i++) disc(g, Math.cos(t * 0.8 + i * 1.05) * 7, -9 + Math.sin(t + i * 1.7) * 4, 7, ['#b06cf0', '#5fb4ff', '#ff83c4'][i % 3]); for (let i = 0; i < 5; i++) disc(g, Math.sin(i * 2.3 + t) * 10, -13 + Math.cos(i * 1.9 + t) * 6, 1.300, '#fff'); g.fillStyle = '#39406e'; g.beginPath(); g.moveTo(-15, -3); g.quadraticCurveTo(-16, 18, 0, 18); g.quadraticCurveTo(16, 18, 15, -3); g.fill(); g.fillStyle = '#5a64a0'; g.beginPath(); g.roundRect(-18, -6, 36, 6, 3); g.fill() },
+}
+function art(g, id, a, b, s, t = 0) { g.save(); g.translate(a, b); g.scale(s, s); ART[id](g, t); g.restore() }
+const STARS = Array.from({ length: 170 }, () => [Math.random(), Math.random(), rand(0.6, 2), rand(0, 6)])
+function draw() {
+  const q = sky(), { cx, cy, r } = q
+  const bg = x.createLinearGradient(0, 0, 0, q.h); bg.addColorStop(0, '#0c1a38'); bg.addColorStop(0.55, '#1d3f73'); bg.addColorStop(1, '#3f6a94'); x.fillStyle = bg; x.fillRect(0, 0, v.w, v.h)
+  for (const [a, b, s, p] of STARS) { x.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(time * 0.6 + p)); disc(x, a * q.w, b * q.h, s, '#fff') } x.globalAlpha = 1
+  const halo = x.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 2.500); halo.addColorStop(0, frenzy ? 'rgb(255 190 80 / .65)' : 'rgb(255 226 160 / .42)'); halo.addColorStop(1, 'rgb(255 226 160 / 0)'); x.fillStyle = halo; x.fillRect(0, 0, q.w, q.h)
+  if (frenzy) { x.save(); x.translate(cx, cy); x.rotate(time * 0.4); x.fillStyle = 'rgb(255 224 130 / .16)'; for (let i = 0; i < 12; i++) { x.rotate(TAU / 12); x.beginPath(); x.moveTo(0, 0); x.lineTo(-r * 0.32, -r * 3); x.lineTo(r * 0.32, -r * 3); x.fill() } x.restore() }
+  // Cloud counter along the bottom.
+  for (const [c, dy, amp] of [['#5b86ad', -26, 9], ['#86a9c6', 6, 11], ['#c6d8e6', 40, 8]]) { x.fillStyle = c; for (let i = -1; i < 12; i++) { x.beginPath(); x.arc((i + 0.5) * (q.w / 10) + Math.sin(time * 0.25 + i + dy) * 14, q.h + dy + 26 + Math.sin(i * 2.1 + dy) * amp, q.w / 13, 0, TAU); x.fill() } }
+  // Helpers circle the moon in two rings, half behind it and half in front.
+  const crew = []; HELP.forEach((h, i) => { for (let k = 0; k < Math.min(S.own[i], 9); k++) crew.push({ h, i, k }) })
+  const place = ({ i, k }) => { const n = Math.min(S.own[i], 9), a = time * (i % 2 ? -0.13 : 0.17) * (1 + i * 0.05) + (k / n) * TAU + i * 0.8, R = r * (1.3 + (i % 4) * 0.13), tilt = 0.32 + (i % 3) * 0.1; return { px: cx + Math.cos(a) * R * 1.12, py: cy + Math.sin(a) * R * tilt * 1.6 + r * 0.1, z: Math.sin(a) } }
+  const size = clamp(r / 130, 0.62, 1.4), put = (front) => crew.forEach((c) => { const p = place(c); if (p.z > 0 === front) art(x, c.h.id, p.px, p.py, size * (0.8 + p.z * 0.2), time + c.k * 1.7) })
+  if (live) put(false)
+  pie(cx, cy + Math.sin(time * 1.1) * 5, r)
+  if (live) put(true)
+  if (comet) { x.save(); x.translate(comet.x, comet.y); const g = x.createRadialGradient(0, 0, 4, 0, 0, 62); g.addColorStop(0, 'rgb(255 224 102 / .75)'); g.addColorStop(1, 'rgb(255 224 102 / 0)'); x.fillStyle = g; x.fillRect(-62, -62, 124, 124); x.rotate(time * 1.8); starPath(x, 28, 0.55); x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = '#ffe066'; x.lineWidth = 7; x.stroke(); x.fill(); x.restore() }
+  for (const b of bits) { x.globalAlpha = Math.min(1, b.t * 2.2); if (b.text) { x.font = '400 25px GameFont'; x.textAlign = 'center'; x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#4a2414'; x.strokeText(b.text, b.x, b.y); x.fillStyle = '#ffe9b8'; x.fillText(b.text, b.x, b.y) } else { x.save(); x.translate(b.x, b.y); x.rotate(b.a); x.fillStyle = b.c; x.fillRect(-b.r, -b.r * 0.7, b.r * 2, b.r * 1.4); x.restore() } }
+  x.globalAlpha = 1
+}
+function pie(cx, cy, r) {
+  const s = Math.sin(squash * Math.PI) * 0.06; x.save(); x.translate(cx, cy); x.scale(1 + s, 1 - s)
+  // Crimped crust.
+  for (const [c, dy, k] of [['#8a4b22', 9, 1.02], ['#c9803a', 0, 1.02]]) { x.fillStyle = c; x.beginPath(); for (let i = 0; i <= 96; i++) { const a = (i / 96) * TAU, q = r * k * (1 + 0.032 * Math.cos(a * 24)); x.lineTo(Math.cos(a) * q, Math.sin(a) * q + dy) } x.fill() }
+  x.strokeStyle = 'rgb(138 75 34 / .55)'; x.lineWidth = r * 0.018; x.lineCap = 'round'; for (let i = 0; i < 24; i++) { const a = ((i + 0.5) / 24) * TAU; x.beginPath(); x.moveTo(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9); x.lineTo(Math.cos(a) * r * 0.98, Math.sin(a) * r * 0.98); x.stroke() }
+  disc(x, 0, 0, r * 0.88, '#b06a2d')
+  const top = x.createRadialGradient(-r * 0.32, -r * 0.4, r * 0.1, 0, 0, r * 0.95); top.addColorStop(0, '#fff3cf'); top.addColorStop(0.55, '#fbdc9a'); top.addColorStop(1, '#eab765'); x.fillStyle = top; x.beginPath(); x.arc(0, 0, r * 0.855, 0, TAU); x.fill()
+  for (const [a, b, q] of [[-0.5, -0.42, 0.13], [0.48, -0.5, 0.09], [0.58, 0.32, 0.12], [-0.6, 0.3, 0.08], [0.02, -0.66, 0.07], [-0.2, 0.66, 0.09], [0.28, 0.64, 0.05]]) { oval(x, a * r, b * r, q * r, q * r * 0.86, '#e2a955'); oval(x, a * r, b * r + q * r * 0.16, q * r * 0.84, q * r * 0.66, '#f4cb84') }
+  x.strokeStyle = 'rgb(255 255 255 / .5)'; x.lineWidth = r * 0.035; x.beginPath(); x.arc(0, 0, r * 0.76, Math.PI * 1.08, Math.PI * 1.36); x.stroke()
+  // Face.
+  const shut = blink < 0 || joy > 0.9, ey = -r * 0.06; x.strokeStyle = x.fillStyle = '#4a2414'; x.lineWidth = r * 0.036
+  for (const k of [-1, 1]) { const ex = k * r * 0.25; if (shut) { x.beginPath(); x.arc(ex, ey + r * 0.04, r * 0.07, Math.PI * 1.1, Math.PI * 1.9); x.stroke() } else { oval(x, ex, ey, r * 0.052, r * 0.078, '#4a2414'); disc(x, ex - r * 0.016, ey - r * 0.028, r * 0.02, '#fff') } oval(x, k * r * 0.42, r * 0.11, r * 0.095, r * 0.06, 'rgb(255 120 110 / .5)') }
+  const open = clamp(joy * 1.6, 0, 1); x.fillStyle = '#8f2f2a'; x.beginPath(); x.moveTo(-r * 0.12, r * 0.1); x.quadraticCurveTo(0, r * (0.17 + open * 0.2), r * 0.12, r * 0.1); if (open > 0.15) { x.quadraticCurveTo(0, r * 0.13, -r * 0.12, r * 0.1); x.fill() } x.stroke()
+  x.restore()
+}
+pin.g.scale(3.2, 3.2); pin.g.translate(23.500, 23.500); pin.g.rotate(-0.7); pin.g.fillStyle = '#e4a15b'; pin.g.beginPath(); pin.g.roundRect(-12, -5.500, 24, 11, 4); pin.g.fill(); pin.g.fillStyle = '#ff7f7a'; for (const k of [-18, 12]) { pin.g.beginPath(); pin.g.roundRect(k, -2.500, 6, 5, 2.500); pin.g.fill() }
+rows.forEach((r, i) => { r.g.scale(3.1, 3.1); art(r.g, HELP[i].id, 24, 25, 0.96, 0.4) })
+disc(moon.g, 75, 75, 48, '#ffe9b8'); disc(moon.g, 98, 62, 42, '#1c3766')
+refresh(); kit.loop(step, draw)
+kit.screen({ title: 'Moon Bakery', lines: [S.taps ? 'Your kitchen kept baking.' : 'Tap the moon pie. Hire helpers. Feed the galaxy.'], button: S.taps ? 'Open up' : 'Start baking', go: () => { live = true; shown = S.pies; catchUp(); dirty = true } })
+</script>
+</body>
+</html>

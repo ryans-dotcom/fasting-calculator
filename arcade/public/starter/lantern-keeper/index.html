@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Lantern Keeper</title>
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); }
+:root { --bg: #0a0f0c; --title: #ffd27a; --btn: #ffb03b; --btn-fg: #261404; --veil: rgb(5 8 6 / .62); }
+#hud { position: fixed; inset: 0; pointer-events: none; font: 400 22px/1 GameFont, serif; color: #ffe9c4; text-shadow: 0 2px 6px #000; }
+#hud[hidden] { display: none; }
+#xp { position: absolute; inset: 0 0 auto 0; height: 7px; background: rgb(255 210 122 / .14); }
+#xp i { display: block; height: 100%; background: #ffb03b; transform-origin: left; }
+#clock { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: clamp(26px, 5vmin, 44px); font-variant-numeric: tabular-nums; }
+#life { position: absolute; top: 20px; left: 18px; width: clamp(110px, 24vmin, 220px); height: 14px; border-radius: 7px; background: rgb(0 0 0 / .55); overflow: hidden; }
+#life i { display: block; height: 100%; background: #e5533d; transform-origin: left; transition: transform .15s; }
+#kills { position: absolute; top: 14px; right: 18px; font-size: clamp(20px, 3.8vmin, 30px); }
+#lvl { position: absolute; top: 40px; left: 18px; font-size: 17px; opacity: .85; }
+#picks { position: fixed; inset: 0; z-index: 12; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgb(5 8 6 / .66); padding: 16px; box-sizing: border-box; }
+#picks[hidden] { display: none; }
+#picks h2 { font: 400 clamp(26px, 6vmin, 48px)/1 GameFont, serif; color: #ffd27a; margin: 0; }
+#picks div { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+#picks button { width: min(240px, 86vw); padding: 18px 16px; border: 2px solid #8a6030; border-radius: 14px; background: #1c1710; color: #f3e4c8; font: 500 15px/1.4 system-ui; text-align: left; cursor: pointer; }
+#picks button b { display: block; font: 400 23px/1.1 GameFont, serif; color: #ffd27a; margin-bottom: 6px; }
+#picks button:hover, #picks button:focus-visible { background: #33260f; border-color: #ffb03b; outline: none; }
+@media (max-width: 600px) { #picks button { padding: 12px 16px; } }
+</style>
+</head>
+<body>
+<div id="hud" hidden><div id="xp"><i></i></div><div id="life"><i></i></div><div id="lvl"></div><div id="clock"></div><div id="kills"></div></div>
+<div id="picks" hidden><h2>The flame grows</h2><div></div></div>
+<script src="kit.js"></script>
+<script>
+const { rand, pick, clamp, lerp, TAU } = kit
+const v = kit.canvas()
+const dark = document.createElement('canvas'), dx = dark.getContext('2d')
+const fitDark = () => { dark.width = Math.ceil(v.w / 2); dark.height = Math.ceil(v.h / 2) }
+fitDark(); addEventListener('resize', fitDark)
+const $ = (s) => document.querySelector(s)
+const { x } = v
+let G, foes, shots, embers, bits, words, stick = null, time = 0
+const best = () => kit.load('lantern-best', 0)
+
+const KINDS = {
+  moth: { r: 11, hp: 8, v: 74, dmg: 7, xp: 1, col: '#b8a58a' },
+  gnat: { r: 7, hp: 4, v: 118, dmg: 4, xp: 1, col: '#8fa07a' },
+  beetle: { r: 17, hp: 42, v: 44, dmg: 13, xp: 4, col: '#3f5a57' },
+  wisp: { r: 13, hp: 26, v: 88, dmg: 10, xp: 3, col: '#7fd1c4' },
+  queen: { r: 44, hp: 620, v: 56, dmg: 24, xp: 60, col: '#a8563f' },
+}
+const UP = [
+  { id: 'dmg', name: 'White heat', text: 'Sparks hit 35% harder.', go: () => (G.dmg *= 1.35) },
+  { id: 'rate', name: 'Quick wick', text: 'Throw sparks 22% faster.', go: () => (G.rate *= 0.78) },
+  { id: 'count', name: 'Split flame', text: 'One more spark each time.', max: 6, go: () => G.count++ },
+  { id: 'light', name: 'Tall flame', text: 'Bigger light, longer reach.', max: 6, go: () => (G.light += 48) },
+  { id: 'fly', name: 'Firefly', text: 'A firefly circles you and burns what it touches.', max: 7, go: () => G.flies++ },
+  { id: 'speed', name: 'Light boots', text: 'Walk 12% faster.', max: 6, go: () => (G.speed *= 1.12) },
+  { id: 'pierce', name: 'Needle sparks', text: 'Sparks pass through one more target.', max: 5, go: () => G.pierce++ },
+  { id: 'flare', name: 'Flare', text: 'A ring of fire bursts from the lantern. Repeats faster each time you pick it.', max: 6, go: () => G.flare++ },
+  { id: 'hp', name: 'Fresh oil', text: '25 more health, and heal 40.', go: () => { G.max += 25; G.hp = Math.min(G.max, G.hp + 40) } },
+  { id: 'magnet', name: 'Warm draft', text: 'Embers drift to you from further away.', max: 4, go: () => (G.magnet *= 1.5) },
+]
+
+function reset() {
+  G = { on: true, x: 0, y: 0, hp: 100, max: 100, t: 0, kills: 0, lvl: 1, xp: 0, need: 6, dmg: 9, rate: 0.52, count: 1, light: 215, flies: 0, speed: 158, pierce: 0, flare: 0, magnet: 78, cool: 0, flareT: 2, face: 1, step: 0, hurt: 0, spawn: 0, had: {}, ring: 0, choosing: false }
+  window.game = G
+  foes = []; shots = []; embers = []; bits = []; words = []
+  $('#hud').hidden = false
+}
+
+// Bigger screens zoom in, so everyone sees the same amount of meadow.
+const Z = () => Math.max(0.85, Math.sqrt(v.w * v.h) / 830), W = () => v.w / Z(), H = () => v.h / Z()
+function add(kind, far = 1) {
+  const a = rand(0, TAU), d = Math.hypot(W(), H()) / 2 + 40 * far, k = KINDS[kind], grow = 1 + G.t / 115
+  foes.push({ kind, ...k, hp: k.hp * grow, full: k.hp * grow, x: G.x + Math.cos(a) * d, y: G.y + Math.sin(a) * d, w: rand(0, TAU), hit: 0, burn: 0, kx: 0, ky: 0, v: k.v * rand(0.78, 1.18), sway: rand(-1.1, 1.1), beat: rand(0.12, 0.4) })
+}
+
+function strike(f, dmg, ax, ay, push = 120) {
+  f.hp -= dmg; f.hit = 0.12
+  if (f.kind !== 'queen') { f.kx += ax * push; f.ky += ay * push }
+  words.push({ x: f.x + rand(-6, 6), y: f.y - f.r, t: 0.55, s: Math.round(dmg) })
+  if (f.hp > 0) return kit.tone({ f: 210, to: 120, d: 0.05, type: 'square', v: 0.05 })
+  f.dead = true; G.kills++
+  for (let i = 0; i < f.xp && i < 24; i++) embers.push({ x: f.x + rand(-f.r, f.r), y: f.y + rand(-f.r, f.r), n: Math.max(1, f.xp / 24), t: rand(0, 6) })
+  for (let i = 0; i < 9 + f.r / 3; i++) { const a = rand(0, TAU), s = rand(30, 190); bits.push({ x: f.x, y: f.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: rand(0.25, 0.7), r: rand(1.5, 4), c: pick(['#ffb03b', '#ff7a2f', '#ffe3a1', f.col]) }) }
+  kit.noise({ d: 0.12, v: 0.13, f: 1500, to: 300 })
+}
+
+function levelUp() {
+  G.lvl++; G.xp -= G.need; G.need = Math.round(G.need * 1.24 + 3); G.choosing = true
+  ;[0, 1, 2, 3].forEach((i) => kit.tone({ f: kit.note(i + 2, 262), d: 0.35, type: 'triangle', v: 0.16, at: i * 0.07 }))
+  const open = UP.filter((u) => !u.max || (G.had[u.id] ?? 0) < u.max).sort(() => Math.random() - 0.5).slice(0, 3)
+  const box = $('#picks div'); box.replaceChildren()
+  open.forEach((u, i) => {
+    const b = document.createElement('button')
+    b.append(Object.assign(document.createElement('b'), { textContent: u.name }), u.text)
+    b.onclick = () => { u.go(); G.had[u.id] = (G.had[u.id] ?? 0) + 1; G.choosing = false; $('#picks').hidden = true; G.ring = 0.6; kit.tone({ f: 520, to: 900, d: 0.2, type: 'triangle', v: 0.2 }) }
+    box.append(b)
+  })
+  $('#picks').hidden = false
+}
+addEventListener('keydown', (e) => { if (G?.choosing && /^Digit[123]$/.test(e.code)) $('#picks div').children[+e.code[5] - 1]?.click() })
+
+function step(dt) {
+  time += dt
+  if (!G?.on || G.choosing) return
+  G.t += dt
+  let { x: mx, y: my } = kit.axis()
+  if (stick) { mx = (stick.x - stick.ox) / 46; my = (stick.y - stick.oy) / 46 }
+  const m = Math.hypot(mx, my)
+  if (m > 0.12) { const k = Math.min(1, m) / m; G.x += mx * k * G.speed * dt; G.y += my * k * G.speed * dt; G.step += dt * 9; if (Math.abs(mx) > 0.1) G.face = Math.sign(mx) }
+  G.hurt = Math.max(0, G.hurt - dt); G.ring = Math.max(0, G.ring - dt)
+
+  // The night thickens as time passes, and a queen arrives every minute.
+  G.spawn -= dt
+  if (G.spawn <= 0 && foes.length < 260) {
+    const t = G.t
+    for (let i = 0; i < 1 + t / 52; i++) add(pick(t < 18 ? ['moth'] : t < 45 ? ['moth', 'moth', 'gnat'] : t < 90 ? ['moth', 'gnat', 'gnat', 'beetle'] : ['moth', 'gnat', 'beetle', 'wisp', 'wisp']), rand(1, 3))
+    G.spawn = Math.max(0.24, 1.15 - t / 190)
+  }
+  if (Math.floor(G.t / 60) > Math.floor((G.t - dt) / 60)) { add('queen'); kit.tone({ f: 90, to: 55, d: 1.2, type: 'sawtooth', v: 0.3 }) }
+
+  G.cool -= dt
+  if (G.cool <= 0) {
+    const reach = G.light + 60
+    const near = foes.map((f) => [f, Math.hypot(f.x - G.x, f.y - G.y)]).filter((a) => a[1] < reach).sort((a, b) => a[1] - b[1]).slice(0, G.count)
+    if (near.length) {
+      for (let i = 0; i < G.count; i++) {
+        const [f] = near[i % near.length], a = Math.atan2(f.y - G.y, f.x - G.x) + (i >= near.length ? rand(-0.35, 0.35) : 0)
+        shots.push({ x: G.x + G.face * 13, y: G.y - 6, vx: Math.cos(a) * 470, vy: Math.sin(a) * 470, t: 0.95, left: 1 + G.pierce, seen: new Set() })
+      }
+      G.cool = G.rate
+      kit.tone({ f: 760, to: 380, d: 0.07, type: 'triangle', v: 0.07 })
+    }
+  }
+  if (G.flare) { G.flareT -= dt; if (G.flareT <= 0) { G.flareT = Math.max(1.3, 5.2 - G.flare * 0.65); G.ring = 0.6; kit.noise({ d: 0.4, v: 0.2, f: 300, to: 1500 }); for (const f of foes) { const d = Math.hypot(f.x - G.x, f.y - G.y); if (d < G.light * 0.92) strike(f, G.dmg * 1.6, (f.x - G.x) / d, (f.y - G.y) / d, 260) } } }
+
+  for (const s of shots) {
+    s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt
+    for (const f of foes) if (!f.dead && !s.seen.has(f) && Math.hypot(f.x - s.x, f.y - s.y) < f.r + 6) { s.seen.add(f); strike(f, G.dmg * rand(0.85, 1.2), s.vx / 470, s.vy / 470); if (--s.left <= 0) { s.t = 0; break } }
+  }
+  shots = shots.filter((s) => s.t > 0)
+
+  for (let i = 0; i < G.flies; i++) {
+    const a = time * 2.1 + (i / G.flies) * TAU, fx = G.x + Math.cos(a) * 92, fy = G.y + Math.sin(a) * 92
+    for (const f of foes) if (f.burn <= 0 && Math.hypot(f.x - fx, f.y - fy) < f.r + 11) { f.burn = 0.45; strike(f, G.dmg * 0.95, Math.cos(a), Math.sin(a), 150) }
+  }
+
+  for (const f of foes) {
+    f.w += dt * (f.kind === 'beetle' ? 6 : 16); f.hit -= dt; f.burn -= dt
+    const ax = G.x - f.x, ay = G.y - f.y, d = Math.hypot(ax, ay) || 1, wob = f.kind === 'moth' || f.kind === 'gnat' ? f.sway * 0.55 + Math.sin(f.w * f.beat) * 0.8 : f.sway * 0.25
+    f.x += ((ax / d - (ay / d) * wob) * f.v + f.kx) * dt; f.y += ((ay / d + (ax / d) * wob) * f.v + f.ky) * dt
+    f.kx *= 1 - 7 * dt; f.ky *= 1 - 7 * dt
+    if (d > Math.max(W(), H()) * 1.4) { const a = rand(0, TAU), q = Math.hypot(W(), H()) / 2 + 40; f.x = G.x + Math.cos(a) * q; f.y = G.y + Math.sin(a) * q }
+    if (d < f.r + 12 && G.hurt <= 0) { G.hp -= f.dmg; G.hurt = 0.5; kit.noise({ d: 0.22, v: 0.4, f: 700, to: 120 }); f.kx = (-ax / d) * 320; f.ky = (-ay / d) * 320 }
+  }
+  // Keep the crowd from stacking into one blob.
+  for (let i = 0; i < foes.length; i++) { const a = foes[i]; for (let j = i + 1; j < foes.length; j++) { const b = foes[j], ex = b.x - a.x, ey = b.y - a.y, room = (a.r + b.r) * 1.35; if (Math.abs(ex) > room || Math.abs(ey) > room) continue; const d = Math.hypot(ex, ey) || 1, o = room - d; if (o > 0) { const k = (o / d) * 0.22; a.x -= ex * k; a.y -= ey * k; b.x += ex * k; b.y += ey * k } } }
+  foes = foes.filter((f) => !f.dead)
+
+  for (const e of embers) {
+    const ax = G.x - e.x, ay = G.y - e.y, d = Math.hypot(ax, ay) || 1
+    if (d < G.magnet) { e.x += (ax / d) * 380 * dt; e.y += (ay / d) * 380 * dt }
+    if (d < 20) { e.got = true; G.xp += e.n; kit.tone({ f: kit.note(3 + (G.xp % 8), 392), d: 0.07, v: 0.06 }) }
+  }
+  embers = embers.filter((e) => !e.got)
+  if (embers.length > 500) embers.splice(0, embers.length - 500)
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.95; b.vy *= 0.95; b.t -= dt }
+  bits = bits.filter((b) => b.t > 0)
+  for (const w of words) { w.t -= dt; w.y -= 34 * dt }
+  words = words.filter((w) => w.t > 0)
+
+  $('#xp i').style.transform = `scaleX(${Math.min(1, G.xp / G.need)})`
+  $('#life i').style.transform = `scaleX(${clamp(G.hp / G.max, 0, 1)})`
+  $('#lvl').textContent = `Level ${G.lvl}`
+  $('#kills').textContent = `${G.kills} burned`
+  $('#clock').textContent = `${Math.floor(G.t / 60)}:${String(Math.floor(G.t % 60)).padStart(2, '0')}`
+  if (G.hp <= 0) return end()
+  if (G.xp >= G.need) levelUp()
+}
+
+function end() {
+  G.on = false
+  const b = Math.max(best(), Math.floor(G.t)); kit.store('lantern-best', b)
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+  kit.tone({ f: 300, to: 60, d: 1.3, type: 'triangle', v: 0.4 })
+  $('#hud').hidden = true
+  kit.screen({ title: 'The light went out', big: clock(G.t), lines: [`${G.kills} burned, level ${G.lvl}`, `Longest night: ${clock(b)}`], button: 'Light it again', go: reset })
+}
+
+/* ---------- drawing ---------- */
+// Ground details come from the position itself, so the meadow is endless and never changes.
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) }
+function ground(cx, cy) {
+  x.fillStyle = '#4a6244'; x.fillRect(0, 0, W(), H())
+  const S = 74, x0 = Math.floor((cx - W() / 2) / S) - 1, y0 = Math.floor((cy - H() / 2) / S) - 1
+  for (let i = 0; i < W() / S + 3; i++) for (let j = 0; j < H() / S + 3; j++) {
+    const gx = x0 + i, gy = y0 + j, h = hash(gx, gy), k = hash(gy + 9, gx - 4), px = (gx + h) * S - cx + W() / 2, py = (gy + k) * S - cy + H() / 2
+    if (h < 0.24) { x.fillStyle = k > 0.5 ? '#40573b' : '#567150'; x.beginPath(); x.ellipse(px, py, 46 * (k + 0.4), 26 * (k + 0.4), h * 6, 0, TAU); x.fill() }
+    if (h > 0.55) { x.strokeStyle = k > 0.4 ? '#7d9a5e' : '#38502f'; x.lineWidth = 2.2; x.beginPath(); for (let q = -2; q <= 2; q++) { x.moveTo(px + q * 3.5, py); x.quadraticCurveTo(px + q * 4, py - 9, px + q * 6 + Math.sin(time * 1.6 + gx) * 2, py - 13 - k * 6) } x.stroke() }
+    if (h > 0.33 && h < 0.39) { x.fillStyle = '#7a8078'; x.beginPath(); x.ellipse(px, py, 13 + k * 12, 9 + k * 7, 0, 0, TAU); x.fill(); x.fillStyle = '#98a095'; x.beginPath(); x.ellipse(px - 3, py - 3, 8 + k * 8, 4 + k * 4, 0, 0, TAU); x.fill() }
+    if (h > 0.45 && h < 0.49) for (let q = 0; q < 4; q++) { x.fillStyle = k > 0.5 ? '#e8b4c0' : '#e9e2b4'; x.beginPath(); x.arc(px + Math.cos(q * 2) * 9, py + Math.sin(q * 2) * 7, 2.8, 0, TAU); x.fill() }
+  }
+}
+function bug(f) {
+  const flap = Math.sin(f.w * 1.4), a = Math.atan2(G.y - f.y, G.x - f.x), r = f.r
+  x.save(); x.translate(f.x, f.y)
+  x.fillStyle = 'rgb(0 0 0 / .28)'; x.beginPath(); x.ellipse(0, r * 1.15, r * 0.9, r * 0.34, 0, 0, TAU); x.fill()
+  x.rotate(a + Math.PI / 2)
+  const white = f.hit > 0
+  if (f.kind === 'beetle') {
+    x.strokeStyle = white ? '#fff' : '#1d2b2a'; x.lineWidth = 3; x.beginPath(); for (const s of [-1, 1]) for (const q of [-0.5, 0.1, 0.65]) { x.moveTo(s * r * 0.6, q * r); x.lineTo(s * r * 1.25, q * r + Math.sin(f.w + q * 9) * 4) } x.stroke()
+    x.fillStyle = white ? '#fff' : '#3f5a57'; x.beginPath(); x.ellipse(0, 0, r * 0.82, r, 0, 0, TAU); x.fill()
+    x.fillStyle = white ? '#fff' : '#6d9a90'; x.beginPath(); x.ellipse(-r * 0.3, -r * 0.1, r * 0.24, r * 0.6, 0.2, 0, TAU); x.fill()
+    x.strokeStyle = '#1d2b2a'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -r * 0.6); x.lineTo(0, r); x.stroke()
+    x.fillStyle = '#1d2b2a'; x.beginPath(); x.arc(0, -r * 0.85, r * 0.4, 0, TAU); x.fill()
+  } else if (f.kind === 'wisp') {
+    const g = x.createRadialGradient(0, 0, 1, 0, 0, r * 2.2); g.addColorStop(0, white ? '#fff' : '#e4fff8'); g.addColorStop(0.35, 'rgb(127 209 196 / .75)'); g.addColorStop(1, 'rgb(127 209 196 / 0)')
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, r * 2.2, 0, TAU); x.fill()
+    x.fillStyle = '#123'; for (const s of [-4, 4]) { x.beginPath(); x.arc(s, -3, 2.4, 0, TAU); x.fill() }
+  } else {
+    const wing = f.kind === 'queen' ? '#a8563f' : f.col
+    x.fillStyle = white ? '#fff' : wing
+    for (const s of [-1, 1]) {
+      x.save(); x.scale(s * (0.72 + flap * 0.28), 1)
+      x.beginPath(); x.moveTo(0, -r * 0.3); x.bezierCurveTo(r * 1.1, -r * 1.7, r * 2.3, -r * 0.7, r * 1.5, r * 0.15); x.bezierCurveTo(r * 1.6, r * 1.1, r * 0.5, r * 1.2, 0, r * 0.4); x.fill()
+      x.fillStyle = white ? '#fff' : f.kind === 'queen' ? '#ffd27a' : 'rgb(40 28 16 / .55)'; x.beginPath(); x.arc(r * 1.15, -r * 0.45, r * 0.27, 0, TAU); x.fill()
+      x.fillStyle = white ? '#fff' : wing; x.restore()
+    }
+    x.fillStyle = white ? '#fff' : '#3a2a1c'; x.beginPath(); x.ellipse(0, 0, r * 0.27, r * 0.8, 0, 0, TAU); x.fill()
+    x.strokeStyle = '#3a2a1c'; x.lineWidth = Math.max(1, r * 0.08); x.beginPath(); for (const s of [-1, 1]) { x.moveTo(0, -r * 0.7); x.quadraticCurveTo(s * r * 0.3, -r * 1.2, s * r * 0.6, -r * 1.3) } x.stroke()
+  }
+  x.restore()
+  if (f.kind === 'queen') { x.fillStyle = '#000a'; x.fillRect(f.x - 40, f.y - r - 26, 80, 7); x.fillStyle = '#ff7a2f'; x.fillRect(f.x - 40, f.y - r - 26, 80 * clamp(f.hp / f.full, 0, 1), 7) }
+}
+function keeper() {
+  const b = Math.sin(G.step) * 2.4, y = G.y
+  x.save(); x.translate(G.x, y)
+  x.fillStyle = 'rgb(0 0 0 / .35)'; x.beginPath(); x.ellipse(0, 17, 14, 5, 0, 0, TAU); x.fill()
+  x.scale(G.face, 1)
+  x.fillStyle = '#2c2118'; x.fillRect(-7, 8 + Math.max(0, b), 5, 9); x.fillRect(2, 8 + Math.max(0, -b), 5, 9)
+  x.fillStyle = G.hurt > 0.35 ? '#fff' : '#a63d2f'; x.beginPath(); x.moveTo(-3, -17); x.quadraticCurveTo(-16, 2, -12, 13); x.lineTo(12, 13); x.quadraticCurveTo(13, 0, 4, -17); x.fill()
+  x.fillStyle = '#7c2a21'; x.beginPath(); x.moveTo(-3, -17); x.quadraticCurveTo(-16, 2, -12, 13); x.lineTo(-5, 13); x.quadraticCurveTo(-7, 0, -3, -17); x.fill()
+  x.fillStyle = '#f0c9a0'; x.beginPath(); x.arc(1.5, -14, 7, 0, TAU); x.fill()
+  x.fillStyle = '#a63d2f'; x.beginPath(); x.moveTo(-9, -12); x.quadraticCurveTo(-9, -30, 4, -26); x.quadraticCurveTo(12, -22, 8, -16); x.quadraticCurveTo(0, -22, -3, -10); x.fill()
+  x.fillStyle = '#241a12'; x.beginPath(); x.arc(5, -14, 1.4, 0, TAU); x.fill()
+  x.strokeStyle = '#6b4a2a'; x.lineWidth = 3; x.beginPath(); x.moveTo(4, -2); x.lineTo(15, -13); x.stroke()
+  x.fillStyle = '#4a3018'; x.fillRect(11, -11, 9, 2.5); x.fillRect(11, 1, 9, 2.5)
+  x.fillStyle = '#ffd67d'; x.fillRect(12, -8.5, 7, 9.5)
+  x.restore()
+}
+function draw() {
+  x.save(); x.scale(Z(), Z())
+  if (!G) { ground(time * 14, 0); x.fillStyle = 'rgb(5 8 6 / .5)'; x.fillRect(0, 0, W(), H()); x.restore(); return }
+  const cx = G.x, cy = G.y
+  ground(cx, cy)
+  x.save(); x.translate(W() / 2 - cx, H() / 2 - cy)
+  for (const e of embers) { x.fillStyle = '#ff8a2f'; x.beginPath(); x.arc(e.x, e.y + Math.sin(time * 4 + e.t) * 2, 4.2, 0, TAU); x.fill(); x.fillStyle = '#ffe9b0'; x.beginPath(); x.arc(e.x, e.y + Math.sin(time * 4 + e.t) * 2, 2, 0, TAU); x.fill() }
+  foes.sort((a, b) => a.y - b.y)
+  let drawn = false
+  for (const f of foes) { if (!drawn && f.y > G.y) { keeper(); drawn = true } bug(f) }
+  if (!drawn) keeper()
+  x.restore()
+
+  // Night: everything is covered, then the lantern and the sparks cut holes in it.
+  const flick = 1 + Math.sin(time * 9) * 0.012 + Math.sin(time * 23) * 0.008, hx = dark.width / 2, hy = dark.height / 2
+  dx.globalCompositeOperation = 'source-over'; dx.fillStyle = 'rgb(7 15 28 / .9)'; dx.clearRect(0, 0, dark.width, dark.height); dx.fillRect(0, 0, dark.width, dark.height)
+  dx.globalCompositeOperation = 'destination-out'
+  const hole = (px, py, r, a = 1) => { const g = dx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgb(0 0 0 / ${a})`); g.addColorStop(0.45, `rgb(0 0 0 / ${a * 0.86})`); g.addColorStop(1, 'rgb(0 0 0 / 0)'); dx.fillStyle = g; dx.beginPath(); dx.arc(px, py, r, 0, TAU); dx.fill() }
+  const z = Z() / 2
+  hole(hx, hy, G.light * flick * z * 1.55)
+  const at = (o) => [hx + (o.x - cx) * z, hy + (o.y - cy) * z]
+  for (const s of shots) hole(...at(s), 60 * z, 0.7)
+  for (const f of foes) if (f.kind === 'wisp' || f.kind === 'queen') hole(...at(f), f.r * 3.4 * z, 0.75)
+  for (const e of embers.slice(0, 120)) hole(...at(e), 20 * z, 0.55)
+  const flyAt = Array.from({ length: G.flies }, (_, i) => { const a = time * 2.1 + (i / G.flies) * TAU; return { x: cx + Math.cos(a) * 92, y: cy + Math.sin(a) * 92 } })
+  for (const f of flyAt) hole(...at(f), 70 * z, 0.8)
+  x.drawImage(dark, 0, 0, W(), H())
+
+  x.save(); x.translate(W() / 2 - cx, H() / 2 - cy); x.globalCompositeOperation = 'lighter'
+  const warm = x.createRadialGradient(cx + G.face * 15, cy - 4, 0, cx, cy, G.light); warm.addColorStop(0, 'rgb(255 190 90 / .5)'); warm.addColorStop(0.16, 'rgb(255 150 60 / .2)'); warm.addColorStop(1, 'rgb(255 120 30 / 0)')
+  x.fillStyle = warm; x.beginPath(); x.arc(cx, cy, G.light, 0, TAU); x.fill()
+  const spark = (px, py, r) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, '#fff6d8'); g.addColorStop(0.25, 'rgb(255 170 60 / .85)'); g.addColorStop(1, 'rgb(255 90 20 / 0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill() }
+  for (const s of shots) { x.strokeStyle = 'rgb(255 150 50 / .55)'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(s.x, s.y); x.lineTo(s.x - s.vx * 0.055, s.y - s.vy * 0.055); x.stroke(); spark(s.x, s.y, 14) }
+  for (const f of flyAt) spark(f.x, f.y, 20)
+  for (const b of bits) { x.globalAlpha = Math.min(1, b.t * 3); x.fillStyle = b.c; x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fill() }
+  x.globalAlpha = 1
+  if (G.ring > 0) { const k = 1 - G.ring / 0.6; x.strokeStyle = `rgb(255 160 60 / ${1 - k})`; x.lineWidth = 16 * (1 - k); x.beginPath(); x.arc(cx, cy, G.light * 0.92 * k, 0, TAU); x.stroke() }
+  x.globalCompositeOperation = 'source-over'; x.textAlign = 'center'; x.font = '700 14px system-ui'
+  for (const w of words) { x.globalAlpha = Math.min(1, w.t * 3); x.fillStyle = '#fff1cf'; x.fillText(w.s, w.x, w.y) }
+  x.restore(); x.globalAlpha = 1
+  if (G.hurt > 0.2) { x.fillStyle = `rgb(200 40 20 / ${(G.hurt - 0.2) * 0.7})`; x.fillRect(0, 0, W(), H()) }
+  x.restore()
+  if (stick) { x.strokeStyle = 'rgb(255 233 196 / .3)'; x.lineWidth = 3; x.beginPath(); x.arc(stick.ox, stick.oy, 46, 0, TAU); x.stroke(); x.fillStyle = 'rgb(255 233 196 / .35)'; x.beginPath(); x.arc(stick.ox + clamp(stick.x - stick.ox, -46, 46), stick.oy + clamp(stick.y - stick.oy, -46, 46), 20, 0, TAU); x.fill() }
+}
+v.c.addEventListener('pointerdown', (e) => (stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY }))
+addEventListener('pointermove', (e) => { if (stick?.id === e.pointerId) { stick.x = e.clientX; stick.y = e.clientY } })
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => { if (stick?.id === e.pointerId) stick = null })
+kit.loop(step, draw)
+kit.screen({ title: 'Lantern Keeper', lines: ['The moths want your light. Keep walking, keep it burning.', 'Move with WASD, the arrow keys or your thumb. Sparks throw themselves.'], button: 'Light the lantern', go: reset })
+</script>
+</body>
+</html>

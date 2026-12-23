@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Skyline Stack</title>
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); }
+:root { --bg: #f7a072; --title: #fff; --btn: #fff; --btn-fg: #4a2545; --veil: linear-gradient(rgb(74 37 69 / .1), rgb(74 37 69 / .5)); }
+#score { position: fixed; top: 4vh; left: 0; right: 0; text-align: center; font: 400 clamp(54px, 15vmin, 130px)/1 GameFont, sans-serif; color: #fff; pointer-events: none; text-shadow: 0 4px 0 rgb(74 37 69 / .25); }
+#say { position: fixed; top: calc(5vh + clamp(54px, 15vmin, 130px)); left: 0; right: 0; text-align: center; font: 400 clamp(18px, 4.4vmin, 36px)/1 GameFont, sans-serif; color: #fff; pointer-events: none; opacity: 0; }
+#say.go { animation: say .9s ease-out; }
+@keyframes say { 15% { opacity: 1; transform: scale(1.12); } 100% { opacity: 0; transform: translateY(-14px); } }
+</style>
+</head>
+<body>
+<div id="score"></div><div id="say"></div>
+<script src="kit.js"></script>
+<script>
+const { rand, clamp, lerp, pick, TAU } = kit
+const v = kit.canvas(), { x } = v
+const H = 0.62, START = 3.4
+let G = null, time = 0, cam = 0, cuts = [], rings = [], shake = 0
+const windowsFor = () => Array.from({ length: 24 }, () => Math.random() < 0.55)
+const hue = (i) => (318 + i * 7) % 360
+const block = (i, a, b, w, d) => ({ i, a, b, w, d, win: windowsFor(), lit: 0 })
+const stars = Array.from({ length: 90 }, () => [Math.random(), Math.random(), rand(0.5, 1.8), rand(0, 6)])
+const clouds = Array.from({ length: 9 }, (_, i) => ({ x: Math.random(), y: 1.5 + i * 5.5, s: rand(0.6, 1.4), v: rand(0.004, 0.012) }))
+const back = Array.from({ length: 34 }, () => ({ x: Math.random(), w: rand(0.03, 0.075), h: rand(0.12, 0.42), l: Math.random() }))
+
+function reset() {
+  G = { on: true, stack: [block(0, 0, 0, START, START)], combo: 0, score: 0, dir: 1 }
+  window.game = G
+  cuts = []; rings = []
+  next()
+  show()
+}
+const show = () => (document.getElementById('score').textContent = G.score)
+function next() {
+  const t = G.stack.at(-1), axis = G.stack.length % 2 ? 'a' : 'b'
+  G.move = { ...block(G.stack.length, t.a, t.b, t.w, t.d), axis, p: -6.2, v: 4.3 + Math.min(5.2, G.stack.length * 0.085) }
+  G.move[axis] += G.move.p
+}
+const say = (t) => { const s = document.getElementById('say'); s.textContent = t; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go') }
+function place() {
+  if (!G?.on) return
+  const m = G.move, t = G.stack.at(-1), size = m.axis === 'a' ? 'w' : 'd', off = m[m.axis] - t[m.axis], left = t[size] - Math.abs(off)
+  if (left <= 0.02) {
+    G.on = false; cuts.push({ ...m, vy: 0, y: 0, r: 0 })
+    kit.tone({ f: 220, to: 50, d: 0.7, type: 'sawtooth', v: 0.25 })
+    const best = Math.max(kit.load('stack-best', 0), G.score); kit.store('stack-best', best)
+    setTimeout(() => { document.getElementById('score').textContent = ''; kit.screen({ big: G.score, lines: [G.score >= best && G.score ? 'Your tallest tower yet' : `Tallest: ${best} floors`], button: 'Build again', go: reset }) }, 900)
+    return
+  }
+  if (Math.abs(off) < 0.13) {
+    G.combo++
+    m.a = t.a; m.b = t.b; m.w = t.w; m.d = t.d
+    if (G.combo >= 3) { m.w = Math.min(START, m.w + 0.18); m.d = Math.min(START, m.d + 0.18) }
+    m.lit = 1
+    rings.push({ i: m.i, a: m.a, b: m.b, w: m.w, d: m.d, t: 0 })
+    say(G.combo >= 3 ? `Perfect ×${G.combo}. It grows!` : G.combo > 1 ? `Perfect ×${G.combo}` : 'Perfect')
+    kit.tone({ f: kit.note(G.combo + 1, 294), d: 0.5, type: 'triangle', v: 0.26 }); kit.tone({ f: kit.note(G.combo + 3, 294), d: 0.5, v: 0.14, at: 0.05 })
+  } else {
+    G.combo = 0
+    const cut = { ...m, win: m.win, vy: 0, y: 0, r: 0, side: Math.sign(off), axis: m.axis }
+    cut[size] = Math.abs(off); cut[m.axis] = t[m.axis] + Math.sign(off) * (t[size] / 2 + Math.abs(off) / 2)
+    cuts.push(cut)
+    m[size] = left; m[m.axis] = t[m.axis] + off / 2
+    shake = 0.25
+    kit.noise({ d: 0.14, v: 0.35, f: 900, to: 200 }); kit.tone({ f: 170, to: 110, d: 0.12, type: 'square', v: 0.12 })
+  }
+  G.stack.push(m); G.score++; show(); next()
+}
+window.place = place
+addEventListener('keydown', (e) => { if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowDown') && !e.repeat && !kit.open()) { e.preventDefault(); place() } })
+v.c.addEventListener('pointerdown', () => !kit.open() && place())
+
+function step(dt) {
+  time += dt
+  cam = lerp(cam, G ? Math.max(0, G.stack.length - 2) : 0, Math.min(1, dt * 4.5))
+  shake = Math.max(0, shake - dt)
+  if (G?.on) { const m = G.move, t = G.stack.at(-1); m.p += m.v * G.dir * dt; if (Math.abs(m.p) > 6.2) { m.p = Math.sign(m.p) * 6.2; G.dir *= -1 } m[m.axis] = t[m.axis] + m.p }
+  for (const c of cuts) { c.vy += 17 * dt; c.y -= c.vy * dt; c.r += dt; if (c.side) c[c.axis] += c.side * 1.6 * dt }
+  cuts = cuts.filter((c) => c.y > -26)
+  for (const r of rings) r.t += dt * 1.7
+  rings = rings.filter((r) => r.t < 1)
+}
+
+/* Isometric view: a runs right-down, b runs left-down, height goes up. */
+let U = 50, ox = 0, oy = 0
+const P = (a, b, h) => [ox + (a - b) * U * 0.866, oy + (a + b) * U * 0.5 - h * U]
+const face = (pts, fill) => { x.fillStyle = fill; x.beginPath(); pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.closePath(); x.fill() }
+function box(k, h) {
+  const { a, b, w, d, i } = k, a0 = a - w / 2, a1 = a + w / 2, b0 = b - d / 2, b1 = b + d / 2, u = hue(i), night = clamp(i / 60, 0, 1), base = 62 - night * 6
+  face([P(a0, b0, h + H), P(a1, b0, h + H), P(a1, b1, h + H), P(a0, b1, h + H)], `hsl(${u} 78% ${base + 16}%)`)
+  face([P(a0, b1, h + H), P(a1, b1, h + H), P(a1, b1, h), P(a0, b1, h)], `hsl(${u} 62% ${base - 4}%)`)
+  face([P(a1, b0, h + H), P(a1, b1, h + H), P(a1, b1, h), P(a1, b0, h)], `hsl(${u + 14} 58% ${base - 21}%)`)
+  const win = (lit, side) => (k.lit ? '#fff3bf' : lit ? (side ? '#ffe39a' : '#ffedb8') : `hsl(${u} 45% ${base - (side ? 32 : 18)}%)`)
+  const na = Math.floor(w / 0.42), nb = Math.floor(d / 0.42), y0 = h + H * 0.26, y1 = h + H * 0.74
+  for (let q = 0; q < na; q++) { const s = a0 + ((q + 0.5) * w) / na; face([P(s - 0.12, b1, y1), P(s + 0.12, b1, y1), P(s + 0.12, b1, y0), P(s - 0.12, b1, y0)], win(k.win[q], 0)) }
+  for (let q = 0; q < nb; q++) { const s = b0 + ((q + 0.5) * d) / nb; face([P(a1, s - 0.12, y1), P(a1, s + 0.12, y1), P(a1, s + 0.12, y0), P(a1, s - 0.12, y0)], win(k.win[12 + q], 1)) }
+}
+const mix = (a, b, t) => a.map((c, i) => Math.round(lerp(c, b[i], t)))
+const SKY = [[[255, 201, 143], [240, 118, 107]], [[245, 137, 120], [150, 76, 135]], [[120, 84, 160], [48, 40, 104]], [[44, 52, 116], [12, 16, 48]]]
+function draw() {
+  const h = cam, k = clamp(h / 22, 0, SKY.length - 1.001), i = Math.floor(k), t = k - i
+  const g = x.createLinearGradient(0, 0, 0, v.h), top = mix(SKY[i][1], SKY[i + 1][1], t), low = mix(SKY[i][0], SKY[i + 1][0], t)
+  g.addColorStop(0, `rgb(${top})`); g.addColorStop(1, `rgb(${low})`)
+  x.fillStyle = g; x.fillRect(0, 0, v.w, v.h)
+  U = Math.min(v.w / 9.2, v.h / 11.5)
+  const starry = clamp((h - 22) / 20, 0, 1)
+  if (starry) for (const [a, b, r, p] of stars) { x.globalAlpha = starry * (0.5 + 0.5 * Math.sin(time * 1.5 + p)); x.fillStyle = '#fff'; x.beginPath(); x.arc(a * v.w, b * v.h, r, 0, TAU); x.fill() }
+  x.globalAlpha = 1
+  const sunY = v.h * 0.34 + h * U * 0.25
+  if (sunY < v.h + 200) { x.fillStyle = 'rgb(255 236 200 / .9)'; x.beginPath(); x.arc(v.w * 0.76, sunY, Math.min(v.w, v.h) * 0.11, 0, TAU); x.fill() }
+  for (const layer of [0, 1]) { const drop = h * U * (0.22 + layer * 0.2); x.fillStyle = layer ? `rgb(${mix(low, [74, 37, 69], 0.6)})` : `rgb(${mix(low, [74, 37, 69], 0.28)})`; for (const b of back) { const bx = ((b.x + layer * 0.37) % 1) * v.w * 1.1 - v.w * 0.05, bh = b.h * v.h * (layer ? 0.75 : 1.15); x.fillRect(bx, v.h - bh + drop, b.w * v.w, bh + 10) } }
+  for (const c of clouds) { const cx = ((c.x + time * c.v) % 1.3) * v.w - v.w * 0.15, cy = v.h * 0.75 + (h - c.y) * U * 0.5 - v.h * 0.35, s = c.s * U; if (cy > -90 && cy < v.h + 90) { x.fillStyle = 'rgb(255 255 255 / .3)'; x.beginPath(); for (const [a, b, r] of [[0, 0, 0.55], [0.6, -0.12, 0.7], [1.25, 0, 0.5]]) x.arc(cx + a * s, cy + b * s, r * s, 0, TAU); x.roundRect(cx - 0.5 * s, cy, 2.2 * s, 0.5 * s, 0.25 * s); x.fill() } }
+  ox = v.w / 2 + (shake ? rand(-5, 5) * shake * 3 : 0); oy = v.h * 0.6 + h * H * U
+  const stack = G ? G.stack : [block(0, 0, 0, START, START)]
+  // A tall base so the tower grows out of the city instead of floating.
+  const f = stack[0]
+  if (cam < 18) for (let q = 16; q > 0; q--) box({ ...f, i: -q * 0.4 + 0, win: f.win }, -q * H)
+  stack.forEach((b, n) => { if (n > cam - 16) box(b, n * H) })
+  for (const c of cuts) box(c, c.i * H + c.y)
+  if (G?.on) box(G.move, G.stack.length * H)
+  for (const r of rings) { const e = r.t * 0.9, y = r.i * H; x.strokeStyle = `rgb(255 255 255 / ${1 - r.t})`; x.lineWidth = 5 * (1 - r.t) + 1; x.beginPath(); const A = r.w / 2 + e, B = r.d / 2 + e; [[-A, -B], [A, -B], [A, B], [-A, B]].forEach(([a, b], q) => x[q ? 'lineTo' : 'moveTo'](...P(r.a + a, r.b + b, y))); x.closePath(); x.stroke() }
+}
+kit.loop(step, draw)
+kit.screen({ title: 'Skyline Stack', lines: ['Drop each floor on the one below. Whatever hangs over falls off.', 'Tap, click or press Space.'], button: 'Start building', go: reset })
+</script>
+</body>
+</html>

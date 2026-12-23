@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Bend Light</title>
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); }
+:root { --bg: #f3f1ea; --fg: #2a2b33; --title: #2a2b33; --btn: #2a2b33; --btn-fg: #f3f1ea; --veil: rgb(243 241 234 / .86); }
+.scr h1 { letter-spacing: -.04em; font-size: clamp(30px, 8.4vmin, 84px); }
+#bar { position: fixed; inset: 14px 16px auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 400 14px/1 GameFont, sans-serif; z-index: 5; }
+#bar[hidden] { display: none; }
+#bar span { font-variant-numeric: tabular-nums; }
+#bar button { font: 600 14px/1 system-ui; border: 2px solid #2a2b33; background: none; color: #2a2b33; border-radius: 9px; padding: 9px 13px; cursor: pointer; }
+#bar button:hover { background: #2a2b33; color: #f3f1ea; }
+#bar button:disabled { opacity: .3; pointer-events: none; }
+#bar div { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+<div id="bar" hidden><span id="name"></span><div><button id="prev">Back</button><button id="again">Reset</button><button id="next">Skip</button></div></div>
+<script src="kit.js"></script>
+<script>
+const { clamp, lerp, TAU } = kit
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]
+const INK = ['#f0304f', '#1487f0', '#f5b400', '#19a86b']
+let L = null, time = 0, won = 0, hover = null
+const v = kit.canvas(() => L && layout())
+const { x } = v
+
+/** Bounce: '/' (0) and '\' (1) swap the travel direction like real mirrors. */
+const bounce = (d, m) => (m === 0 ? [3, 2, 1, 0] : [1, 0, 3, 2])[d]
+
+/** Builds a level by walking the light first and placing mirrors along the way, so every level can be solved. */
+function make(n) {
+  const r = kit.seeded(n * 7919 + 13), int = (a, b) => a + Math.floor(r() * (b - a + 1))
+  const size = Math.min(11, 5 + Math.floor(n / 4)), beams = Math.min(4, 1 + Math.floor((n + 1) / 4)), turns = Math.min(7, 2 + Math.floor(n / 5))
+  for (let tries = 0; tries < 400; tries++) {
+    const cells = new Map(), lit = new Set(), key = (a, b) => a + ',' + b
+    const inside = (a, b) => a >= 0 && b >= 0 && a < size && b < size
+    const src = []
+    let ok = true
+    for (let k = 0; k < beams && ok; k++) {
+      const side = int(0, 3), at = int(0, size - 1)
+      let d = side, cx = side === 0 ? -1 : side === 2 ? size : at, cy = side === 1 ? -1 : side === 3 ? size : at
+      if (src.some((s) => s.x === cx && s.y === cy)) { ok = false; break }
+      const s = { x: cx, y: cy, d, c: k }
+      let made = 0
+      while (ok) {
+        const run = int(1, Math.max(2, Math.floor(size / 2)))
+        const path = []
+        for (let q = 0; q < run; q++) {
+          const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1]
+          if (!inside(nx, ny) || cells.has(key(nx, ny))) break
+          cx = nx; cy = ny; path.push(key(nx, ny))
+        }
+        if (!path.length || lit.has(path.at(-1))) { ok = false; break }
+        path.slice(0, -1).forEach((p) => lit.add(p))
+        const here = path.at(-1)
+        if (made >= turns) { cells.set(here, { t: 'gem', c: k, x: cx, y: cy, glow: 0 }); break }
+        // Turn toward the side with more room.
+        const options = [0, 1].map((m) => ({ m, d: bounce(d, m) })).filter((o) => { const ax = cx + DIRS[o.d][0], ay = cy + DIRS[o.d][1]; return inside(ax, ay) && !cells.has(key(ax, ay)) })
+        if (!options.length) { ok = false; break }
+        const o = options[int(0, options.length - 1)]
+        cells.set(here, { t: 'mirror', m: o.m, a: o.m, x: cx, y: cy }); lit.add(here)
+        d = o.d; made++
+      }
+      src.push(s)
+    }
+    if (!ok) continue
+    // A few extra mirrors off the path keep you honest.
+    for (let q = 0; q < Math.floor(size * 0.6); q++) { const a = int(0, size - 1), b = int(0, size - 1), k = key(a, b); if (!cells.has(k) && !lit.has(k)) cells.set(k, r() < 0.3 ? { t: 'wall', x: a, y: b } : { t: 'mirror', m: int(0, 1), a: 0, x: a, y: b }) }
+    const mirrors = [...cells.values()].filter((c) => c.t === 'mirror')
+    for (const m of mirrors) if (r() < 0.55) m.m = 1 - m.m
+    for (const m of mirrors) { m.a = m.m; m.start = m.m }
+    const level = { n, size, cells, src, moves: 0, key }
+    trace(level)
+    if (!level.done) return level
+  }
+  return make(n + 1000)
+}
+
+function trace(l) {
+  const gems = [...l.cells.values()].filter((c) => c.t === 'gem')
+  gems.forEach((g) => (g.on = false))
+  l.rays = l.src.map((s) => {
+    let { x: a, y: b, d } = s
+    const pts = [[a + 0.5 + DIRS[d][0] * 0.32, b + 0.5 + DIRS[d][1] * 0.32]], seen = new Set()
+    for (let i = 0; i < 400; i++) {
+      a += DIRS[d][0]; b += DIRS[d][1]
+      if (a < 0 || b < 0 || a >= l.size || b >= l.size) { pts.push([a + 0.5 - DIRS[d][0] * 0.5, b + 0.5 - DIRS[d][1] * 0.5]); break }
+      const c = l.cells.get(l.key(a, b))
+      if (!c) continue
+      if (c.t === 'mirror') { pts.push([a + 0.5, b + 0.5]); d = bounce(d, c.m); const k = a + ',' + b + d; if (seen.has(k)) break; seen.add(k); continue }
+      pts.push([a + 0.5 - DIRS[d][0] * 0.3, b + 0.5 - DIRS[d][1] * 0.3])
+      if (c.t === 'gem' && c.c === s.c) c.on = true
+      break
+    }
+    return { c: s.c, pts }
+  })
+  l.done = gems.every((g) => g.on)
+}
+
+function layout() {
+  const room = Math.min(v.w - 24, v.h - 110)
+  L.cell = Math.floor(room / (L.size + 2)); L.ox = Math.round((v.w - L.cell * L.size) / 2); L.oy = Math.round((v.h + 34 - L.cell * L.size) / 2)
+}
+const topLevel = () => kit.load('bend-top', 1)
+function openLevel(n) {
+  L = make(n); window.game = L; won = 0; layout()
+  document.getElementById('bar').hidden = false
+  document.getElementById('name').textContent = `Level ${n}`
+  document.getElementById('prev').disabled = n <= 1
+  kit.store('bend-level', n); kit.store('bend-top', Math.max(topLevel(), n))
+}
+document.getElementById('prev').onclick = () => openLevel(L.n - 1)
+document.getElementById('next').onclick = () => openLevel(L.n + 1)
+document.getElementById('again').onclick = () => { for (const c of L.cells.values()) if (c.t === 'mirror') c.m = c.start; L.moves = 0; trace(L) }
+
+const cellAt = (e) => [Math.floor((e.clientX - L.ox) / L.cell), Math.floor((e.clientY - L.oy) / L.cell)]
+v.c.addEventListener('pointermove', (e) => { if (L) hover = L.key(...cellAt(e)) })
+v.c.addEventListener('pointerdown', (e) => {
+  if (!L || kit.open()) return
+  if (won > 0.7) return openLevel(L.n + 1)
+  const c = L.cells.get(L.key(...cellAt(e)))
+  if (won || c?.t !== 'mirror') return
+  flip(c)
+})
+function flip(c) {
+  const before = [...L.cells.values()].filter((g) => g.t === 'gem' && g.on).length
+  c.m = 1 - c.m; L.moves++
+  trace(L)
+  const after = [...L.cells.values()].filter((g) => g.t === 'gem' && g.on).length
+  kit.tone({ f: 420, to: 560, d: 0.06, type: 'triangle', v: 0.14 })
+  if (after > before) kit.tone({ f: kit.note(after + 4, 330), d: 0.4, v: 0.22, at: 0.05 })
+  if (L.done) { won = 0.001; [0, 2, 4, 5, 7].forEach((n, i) => kit.tone({ f: kit.note(n, 392), d: 0.5, v: 0.16, at: 0.15 + i * 0.08 })) }
+}
+window.flip = flip
+
+function step(dt) {
+  time += dt
+  if (!L) return
+  if (won) won += dt
+  if (won > 2.2) return openLevel(L.n + 1)
+  for (const c of L.cells.values()) { if (c.t === 'mirror') c.a = lerp(c.a, c.m, Math.min(1, dt * 18)); if (c.t === 'gem') c.glow = lerp(c.glow, c.on ? 1 : 0, Math.min(1, dt * 9)) }
+}
+const round = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r) }
+function draw() {
+  x.globalCompositeOperation = 'source-over'
+  x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, v.w, v.h)
+  if (!L) return
+  const { cell: s, ox, oy, size } = L, P = (a, b) => [ox + a * s, oy + b * s]
+  for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) { x.fillStyle = (i + j) % 2 ? '#eae7dc' : '#ebe9e0'; round(ox + i * s + 1.5, oy + j * s + 1.5, s - 3, s - 3, s * 0.12); x.fill() }
+  // Beams multiply like ink on paper, so where two colours cross you get a third.
+  x.globalCompositeOperation = 'multiply'; x.lineCap = 'round'; x.lineJoin = 'round'
+  for (const r of L.rays) {
+    for (const [w, a] of [[0.44, 0.13], [0.26, 0.28], [0.12, 1]]) { x.strokeStyle = INK[r.c]; x.globalAlpha = a; x.lineWidth = s * w * (1 + (won ? Math.sin(won * 9) * 0.2 : 0)); x.beginPath(); r.pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...P(...p))); x.stroke() }
+  }
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'
+  // Little pulses travel along each beam.
+  for (const r of L.rays) {
+    const len = r.pts.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - r.pts[i][0], p[1] - r.pts[i][1]), 0)
+    for (let q = (time * 2.4) % 1.6; q < len; q += 1.6) { let left = q; for (let i = 1; i < r.pts.length; i++) { const [a, b] = r.pts[i - 1], [c, d] = r.pts[i], l = Math.hypot(c - a, d - b); if (left <= l) { x.fillStyle = 'rgb(255 255 255 / .9)'; x.beginPath(); x.arc(...P(a + ((c - a) * left) / l, b + ((d - b) * left) / l), s * 0.035, 0, TAU); x.fill(); break } left -= l } }
+  }
+  for (const r of L.src) {
+    const [px, py] = P(r.x + 0.5, r.y + 0.5), [ax, ay] = DIRS[r.d]
+    x.save(); x.translate(px, py); x.rotate(Math.atan2(ay, ax)); x.fillStyle = INK[r.c]; round(-s * 0.3, -s * 0.26, s * 0.46, s * 0.52, s * 0.12); x.fill(); x.fillStyle = '#2a2b33'; round(s * 0.1, -s * 0.17, s * 0.2, s * 0.34, s * 0.05); x.fill(); x.restore()
+  }
+  for (const c of L.cells.values()) {
+    const [px, py] = P(c.x + 0.5, c.y + 0.5)
+    x.save(); x.translate(px, py)
+    if (c.t === 'wall') { x.fillStyle = '#b9b5a6'; round(-s * 0.36, -s * 0.36, s * 0.72, s * 0.72, s * 0.13); x.fill() }
+    if (c.t === 'mirror') {
+      if (hover === L.key(c.x, c.y) && !won) { x.fillStyle = 'rgb(42 43 51 / .08)'; x.beginPath(); x.arc(0, 0, s * 0.45, 0, TAU); x.fill() }
+      x.rotate(-Math.PI / 4 + c.a * (Math.PI / 2))
+      x.fillStyle = 'rgb(42 43 51 / .16)'; round(-s * 0.37, s * 0.0, s * 0.74, s * 0.16, s * 0.08); x.fill()
+      x.fillStyle = '#2a2b33'; round(-s * 0.38, -s * 0.075, s * 0.76, s * 0.15, s * 0.075); x.fill()
+      x.fillStyle = '#cfd8e6'; round(-s * 0.33, -s * 0.038, s * 0.66, s * 0.05, s * 0.025); x.fill()
+    }
+    if (c.t === 'gem') {
+      const k = c.glow, p = 1 + k * 0.1 * Math.sin(time * 5) + (won ? Math.sin(Math.min(1, won * 2) * Math.PI) * 0.3 : 0)
+      x.globalAlpha = k * 0.25; x.fillStyle = INK[c.c]; x.beginPath(); x.arc(0, 0, s * (0.42 + 0.2 * k), 0, TAU); x.fill(); x.globalAlpha = 1
+      x.rotate(Math.PI / 4 + k * time * 0.7); x.scale(p, p)
+      x.lineWidth = s * 0.075; x.strokeStyle = INK[c.c]; x.fillStyle = k > 0.5 ? INK[c.c] : '#f3f1ea'; round(-s * 0.2, -s * 0.2, s * 0.4, s * 0.4, s * 0.06); x.fill(); x.stroke()
+      if (k > 0.5) { x.fillStyle = 'rgb(255 255 255 / .55)'; round(-s * 0.12, -s * 0.12, s * 0.11, s * 0.11, s * 0.03); x.fill() }
+    }
+    x.restore()
+  }
+  x.fillStyle = '#6c6b66'; x.textAlign = 'center'; x.font = `500 ${clamp(s * 0.24, 13, 18)}px system-ui`
+  const foot = Math.min(v.h - 16, oy + (size + 1) * s + 22)
+  if (won) { x.fillStyle = '#2a2b33'; x.font = `400 ${clamp(v.w * 0.03, 16, 30)}px GameFont`; x.fillText(L.moves === 1 ? 'Solved in 1 turn' : `Solved in ${L.moves} turns`, v.w / 2, foot) }
+  else if (L.n === 1) x.fillText('Tap a mirror to turn it. Bring each beam to the gem of its own color.', v.w / 2, foot)
+}
+kit.loop(step, draw)
+kit.screen({ title: 'Bend Light', lines: ['Turn the mirrors. Send every beam home.'], button: kit.load('bend-level', 1) > 1 ? `Continue at level ${kit.load('bend-level', 1)}` : 'Start', go: () => openLevel(kit.load('bend-level', 1)) })
+</script>
+</body>
+</html>

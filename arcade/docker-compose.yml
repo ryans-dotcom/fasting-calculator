@@ -1,0 +1,43 @@
+# Self-hosting. Put your settings in a file called .env (copy .env.example).
+#   On a rented server:   docker compose --profile server up -d --build
+#   On your own computer: docker compose --profile tunnel up -d --build
+services:
+  site:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - data:/data
+    environment:
+      SITE_URL: https://${SITE_DOMAIN:?Set SITE_DOMAIN in the .env file}
+      GAMES_HOST: ${GAMES_DOMAIN:+*.${GAMES_DOMAIN}}
+      TRUST_PROXY: '1'
+      SETUP_KEY: ${SETUP_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+
+  # Rented server: Caddy gets a free HTTPS certificate and renews it.
+  caddy:
+    image: caddy:2-alpine
+    profiles: [server]
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [site]
+
+  # Own computer: a Cloudflare Tunnel makes the site reachable without opening your router.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [site]
+
+volumes:
+  data:
+  caddy:

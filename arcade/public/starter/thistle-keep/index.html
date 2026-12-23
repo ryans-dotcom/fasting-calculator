@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Thistle Keep</title>
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); font-weight: 100 900; }
+:root { --bg: #35603a; --title: #fff3c9; --btn: #ffce4a; --btn-fg: #2f3a16; --veil: rgb(24 48 26 / .6); }
+.scr h1, .scr .big, .scr button { font-weight: 800 !important; }
+#top, #bar, #pop { font-family: GameFont, sans-serif; color: #2f3a16; }
+#top { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+#top[hidden], #bar[hidden], #pop[hidden] { display: none !important; }
+#top > * { background: #fff8e2; border-radius: 12px; padding: 7px 13px; font-weight: 800; font-size: 17px; line-height: 1.2; pointer-events: auto; border: 0; color: inherit; font-family: inherit; white-space: nowrap; }
+#top i { font-style: normal; font-weight: 600; font-size: 13px; opacity: .75; margin-right: 5px; }
+#top button { cursor: pointer; } #next { margin-left: auto; background: #ffce4a !important; } #next:disabled { opacity: .55; cursor: default; }
+#bar { position: fixed; left: 0; right: 0; bottom: 8px; display: flex; gap: 8px; justify-content: center; pointer-events: none; padding: 0 8px; }
+#bar button { pointer-events: auto; cursor: pointer; border: 3px solid transparent; background: #fff8e2; border-radius: 16px; display: grid; grid-template-columns: 52px auto; column-gap: 7px; align-items: center; text-align: left; padding: 4px 13px 4px 4px; font: 800 16px/1.15 GameFont, sans-serif; color: inherit; }
+#bar button small { font-weight: 600; font-size: 12.500px; display: block; opacity: .78; }
+#bar button.on { border-color: #ff7a3d; background: #fff; } #bar button.poor { filter: saturate(.35); opacity: .72; }
+#bar canvas { width: 52px; height: 52px; }
+#pop { position: fixed; z-index: 5; background: #fff8e2; border-radius: 14px; padding: 9px; display: grid; gap: 6px; min-width: 150px; font-weight: 800; font-size: 15px; transform: translate(-50%, -100%); }
+#pop small { font-weight: 600; } #pop button { font: 800 15px/1 GameFont, sans-serif; border: 0; border-radius: 9px; padding: 10px; cursor: pointer; background: #ffce4a; color: inherit; } #pop button:disabled { opacity: .5; } #pop button.sell { background: #e8dfc2; }
+.snd { bottom: auto !important; top: 58px; }
+@media (max-width: 760px) { #bar { gap: 5px; padding: 0 5px; } #bar button { grid-template-columns: 1fr; text-align: center; justify-items: center; padding: 2px 4px 7px; flex: 1; font-size: 13.500px; } #bar button small { font-size: 11.500px; } #bar canvas { width: 42px; height: 42px; } #top > * { padding: 7px 9px; font-size: 15px; } #top i { display: none; } }
+</style>
+</head>
+<body>
+<div id="top" hidden><div><i>Roses</i><span id="life"></span></div><div><i>Dew</i><span id="dew"></span></div><div><i>Wave</i><span id="wave"></span></div><button id="next">Send wave</button><button id="speed">1×</button></div>
+<div id="bar" hidden></div><div id="pop" hidden></div>
+<script src="kit.js"></script>
+<script>
+const { rand, clamp, lerp, TAU, pick, seeded } = kit
+const C = 60, COLS = 15, ROWS = 10, WIN = 20
+const ROAD = [[-1, 2], [3, 2], [3, 7], [6, 7], [6, 3], [9, 3], [9, 8], [12, 8], [12, 4], [13, 4]]
+const PTS = ROAD.map(([a, b]) => [(a + 0.5) * C, (b + 0.5) * C])
+const LEGS = PTS.slice(1).map((p, i) => { const q = PTS[i], l = Math.hypot(p[0] - q[0], p[1] - q[1]); return { q, p, l, dx: (p[0] - q[0]) / l, dy: (p[1] - q[1]) / l } })
+const LONG = LEGS.reduce((a, l) => a + l.l, 0)
+const at = (d) => { for (const l of LEGS) { if (d <= l.l) return [l.q[0] + l.dx * d, l.q[1] + l.dy * d, l.dx, l.dy]; d -= l.l } const l = LEGS.at(-1); return [...l.p, l.dx, l.dy] }
+const onRoad = new Set()
+for (let d = 0; d < LONG; d += 20) { const [a, b] = at(d); onRoad.add(`${Math.floor(a / C)},${Math.floor(b / C)}`) }
+for (const k of ['13,3', '13,4', '14,3', '14,4', '13,5', '14,5']) onRoad.add(k)
+
+const PLANTS = {
+  thistle: { name: 'Thistle', tip: 'Quick darts', cost: 50, dmg: 9, every: 0.55, range: 142 },
+  sundew: { name: 'Sundew', tip: 'Slows bugs', cost: 70, dmg: 5, every: 0.25, range: 112, slow: 0.5 },
+  puff: { name: 'Puffball', tip: 'Hits groups', cost: 95, dmg: 17, every: 1.35, range: 155, splash: 62 },
+  sun: { name: 'Sunflower', tip: 'Burns armor', cost: 160, dmg: 78, every: 2.1, range: 235, pierce: true },
+}
+const BUGS = {
+  ant: { hp: 26, speed: 74, pay: 4, size: 12, armor: 0 },
+  beetle: { hp: 62, speed: 46, pay: 8, size: 17, armor: 5 },
+  moth: { hp: 38, speed: 92, pay: 6, size: 15, armor: 0, fly: true },
+  snail: { hp: 190, speed: 27, pay: 14, size: 21, armor: 2 },
+  stag: { hp: 1150, speed: 25, pay: 110, size: 33, armor: 7, boss: true },
+}
+let G = null, time = 0, choice = null, picked = null, hover = null, bits = [], view = {}, ground = null
+
+const v = kit.canvas(() => layout())
+const { x } = v
+function layout() {
+  const tall = innerHeight > innerWidth, w = tall ? ROWS * C : COLS * C, h = tall ? COLS * C : ROWS * C
+  const small = innerWidth <= 760, head = 54, foot = small ? 98 : 80
+  const s = Math.min(innerWidth / w, (innerHeight - head - foot) / h)
+  view = { tall, s, ox: (innerWidth - w * s) / 2, oy: head + (innerHeight - head - foot - h * s) / 2, w, h }
+  ground = null
+}
+const P = (a, b) => (view.tall ? [b, a] : [a, b])
+const toWorld = (px, py) => { const a = (px - view.ox) / view.s, b = (py - view.oy) / view.s; return view.tall ? [b, a] : [a, b] }
+
+function begin() {
+  G = { dew: 130, life: 20, wave: 0, queue: [], plants: [], bugs: [], shots: [], rest: 0, speed: 1, over: false, kills: 0 }
+  window.game = G
+  choice = 'thistle'; picked = null
+  for (const id of ['top', 'bar']) document.getElementById(id).hidden = false
+  document.getElementById('speed').textContent = '1×'
+  hud()
+}
+function makeWave(n) {
+  const list = [], add = (t, count, gap, start = 0) => { for (let i = 0; i < count; i++) list.push({ t, at: start + i * gap }) }
+  if (n % 10 === 0) { add('stag', n / 10, 5, 2); add('ant', 10 + n, 0.4) }
+  else if (n % 5 === 0) add('moth', 7 + n, 0.42)
+  else {
+    add('ant', 6 + Math.round(n * 1.1), Math.max(0.28, 0.75 - n * 0.02))
+    if (n >= 3) add('beetle', 1 + Math.floor(n * 0.6), 0.95, 2.5)
+    if (n >= 6) add('snail', Math.floor(n / 4), 2.2, 1)
+    if (n >= 8 && n % 2) add('moth', Math.floor(n / 2), 0.5, 5)
+  }
+  return list.sort((a, b) => a.at - b.at)
+}
+const power = (n) => 1 + (n - 1) * 0.2 + (n > 5 ? (n - 5) ** 2 * 0.075 : 0) + (n > WIN ? (n - WIN) ** 2 * 0.3 : 0)
+function sendWave() {
+  if (!G || G.over || G.queue.length) return
+  if (G.wave && G.bugs.length) G.dew += Math.min(25, 5 + G.wave)
+  G.wave++; G.queue = makeWave(G.wave); G.clock = 0; G.calling = true
+  kit.tone({ f: 262, to: 392, d: 0.3, type: 'triangle', v: 0.2 }); kit.tone({ f: 392, d: 0.4, type: 'triangle', v: 0.16, at: 0.16 })
+  hud()
+}
+const strength = (p) => ({ dmg: PLANTS[p.t].dmg * 1.75 ** (p.lv - 1), range: PLANTS[p.t].range * (1 + 0.1 * (p.lv - 1)), slow: PLANTS[p.t].slow && PLANTS[p.t].slow + 0.09 * (p.lv - 1) })
+const upCost = (p) => Math.round((PLANTS[p.t].cost * (0.75 + p.lv * 0.4)) / 5) * 5
+const worth = (p) => Math.round(p.spent * 0.7)
+const free = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && !onRoad.has(`${c},${r}`) && !G.plants.some((p) => p.c === c && p.r === r)
+function plant(t, c, r) {
+  const k = PLANTS[t]
+  if (G.dew < k.cost || !free(c, r)) return false
+  G.dew -= k.cost
+  G.plants.push({ t, c, r, x: (c + 0.5) * C, y: (r + 0.5) * C, lv: 1, cool: 0, spent: k.cost, born: time, kick: 0, a: 0 })
+  kit.noise({ d: 0.12, v: 0.3, f: 700 }); kit.tone({ f: 330, to: 495, d: 0.14, type: 'triangle', v: 0.2 })
+  for (let i = 0; i < 9; i++) bits.push({ x: (c + 0.5) * C, y: (r + 0.5) * C + 14, vx: rand(-70, 70), vy: rand(-90, -20), t: 0.5, c: '#7a5230', r: rand(2, 4) })
+  hud(); return true
+}
+function upgrade(p) {
+  const cost = upCost(p); if (p.lv >= 3 || G.dew < cost) return false
+  G.dew -= cost; p.spent += cost; p.lv++; p.born = time
+  ;[0, 2, 4].forEach((n, i) => kit.tone({ f: kit.note(n, 392), d: 0.16, type: 'triangle', v: 0.17, at: i * 0.06 }))
+  hud(); return true
+}
+
+function hurt(b, dmg, pierce) {
+  if (b.dead) return
+  b.hp -= Math.max(dmg * 0.25, dmg - (pierce ? 0 : b.k.armor)); b.flash = 0.09
+  if (b.hp > 0) return
+  b.dead = true; G.dew += b.k.pay; G.kills++
+  for (let i = 0; i < (b.k.boss ? 40 : 8); i++) bits.push({ x: b.x, y: b.y, vx: rand(-90, 90), vy: rand(-110, 20), t: rand(0.3, 0.7), c: pick(['#fff3c9', '#8ed0ff', '#c4e77a']), r: rand(2, 4.500) })
+  bits.push({ x: b.x, y: b.y - 14, vx: 0, vy: -40, t: 0.8, text: `+${b.k.pay}` })
+  kit.tone({ f: b.k.boss ? 180 : rand(480, 620), to: b.k.boss ? 60 : 240, d: b.k.boss ? 0.6 : 0.08, type: 'square', v: b.k.boss ? 0.2 : 0.06 })
+}
+function step1(dt) {
+  if (G.queue.length) { G.clock += dt; while (G.queue.length && G.queue[0].at <= G.clock) { const { t } = G.queue.shift(), k = BUGS[t], hp = k.hp * power(G.wave); G.bugs.push({ t, k, hp, max: hp, d: 0, x: 0, y: 0, slow: 0, flash: 0, off: rand(-11, 11), ph: rand(0, 6) }) } }
+  for (const b of G.bugs) {
+    b.slow = Math.max(0, b.slow - dt * 1.6); b.flash -= dt
+    b.d += b.k.speed * (b.k.fly ? 1 : 1 - Math.min(0.75, b.slow)) * dt
+    const [a, c, dx, dy] = at(b.d); b.x = a - dy * b.off; b.y = c + dx * b.off; b.dx = dx; b.dy = dy
+    if (b.d >= LONG) { b.dead = true; G.life -= b.k.boss ? 8 : 1; G.bump = time; kit.tone({ f: 200, to: 90, d: 0.3, type: 'sawtooth', v: 0.18 }) }
+  }
+  for (const p of G.plants) {
+    const k = PLANTS[p.t], s = strength(p); p.cool -= dt; p.kick = Math.max(0, p.kick - dt * 5)
+    const near = G.bugs.filter((b) => !b.dead && Math.hypot(b.x - p.x, b.y - p.y) < s.range)
+    if (!near.length) continue
+    if (p.t === 'sundew') { for (const b of near) b.slow = Math.max(b.slow, s.slow); if (p.cool <= 0) { p.cool = k.every; for (const b of near) hurt(b, s.dmg * k.every, true) } continue }
+    const aim = near.reduce((a, b) => (b.d > a.d ? b : a)); p.a = Math.atan2(aim.y - p.y, aim.x - p.x)
+    if (p.cool > 0) continue
+    p.cool = k.every; p.kick = 1
+    if (p.t === 'thistle') { G.shots.push({ t: 'dart', x: p.x, y: p.y - 12, b: aim, v: 640, dmg: s.dmg }); kit.noise({ d: 0.04, v: 0.09, f: 4200, type: 'highpass' }) }
+    if (p.t === 'puff') { const [tx, ty] = at(aim.d + aim.k.speed * 0.5 * (1 - aim.slow)); G.shots.push({ t: 'spore', x0: p.x, y0: p.y - 10, x1: tx, y1: ty, q: 0, dmg: s.dmg, r: k.splash * (1 + 0.12 * (p.lv - 1)) }); kit.tone({ f: 190, to: 90, d: 0.12, v: 0.2 }) }
+    if (p.t === 'sun') { hurt(aim, s.dmg, true); G.shots.push({ t: 'ray', p, x: aim.x, y: aim.y, q: 0 }); kit.tone({ f: 880, to: 1320, d: 0.2, type: 'sine', v: 0.1 }); for (let i = 0; i < 8; i++) bits.push({ x: aim.x, y: aim.y, vx: rand(-90, 90), vy: rand(-90, 90), t: 0.35, c: '#ffd64f', r: 3 }) }
+  }
+  for (const s of G.shots) {
+    if (s.t === 'dart') { const dx = s.b.x - s.x, dy = s.b.y - s.y, d = Math.hypot(dx, dy); s.a = Math.atan2(dy, dx); if (d < s.v * dt + 9 || s.b.dead) { s.done = true; hurt(s.b, s.dmg) } else { s.x += (dx / d) * s.v * dt; s.y += (dy / d) * s.v * dt } }
+    if (s.t === 'spore') { s.q += dt * 2; if (s.q >= 1) { s.done = true; for (const b of G.bugs) if (Math.hypot(b.x - s.x1, b.y - s.y1) < s.r + b.k.size * 0.5) hurt(b, s.dmg); for (let i = 0; i < 14; i++) { const a = rand(0, TAU); bits.push({ x: s.x1, y: s.y1, vx: Math.cos(a) * s.r * rand(0.8, 1.7), vy: Math.sin(a) * s.r * rand(0.8, 1.7), t: rand(0.3, 0.55), c: pick(['#f3d9ff', '#d9a8f2', '#fff']), r: rand(5, 11), puff: true }) } kit.noise({ d: 0.18, v: 0.2, f: 600, to: 150 }) } }
+    if (s.t === 'ray') { s.q += dt * 5; if (s.q >= 1) s.done = true }
+  }
+  G.bugs = G.bugs.filter((b) => !b.dead); G.shots = G.shots.filter((s) => !s.done)
+  if (G.calling && !G.queue.length && !G.bugs.length) { G.calling = false; G.dew += 22 + G.wave * 3; G.rest = 12; if (G.wave === WIN) win() }
+  if (!G.calling && G.wave && !G.over) { G.rest -= dt; if (G.rest <= 0) sendWave() }
+  if (G.life <= 0 && !G.over) lose()
+}
+function finish(o) { G.over = true; picked = null; pop(); for (const id of ['top', 'bar']) document.getElementById(id).hidden = true; const best = Math.max(kit.load('keep-best', 0), G.wave); kit.store('keep-best', best); kit.screen({ ...o, lines: [...o.lines, `Best: wave ${best}`] }) }
+const lose = () => finish({ big: `Wave ${G.wave}`, lines: ['The bugs ate the last rose.'], button: 'Replant', go: begin })
+const win = () => finish({ title: 'Garden saved', lines: [`All ${WIN} waves beaten with ${G.life} roses left. How long can you hold on now?`], button: 'Keep going', go: () => { G.over = false; for (const id of ['top', 'bar']) document.getElementById(id).hidden = false } })
+function step(dt) {
+  time += dt
+  for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.puff) { b.vx *= 0.93; b.vy *= 0.93 } else if (!b.text) b.vy += 260 * dt }
+  bits = bits.filter((b) => b.t > 0)
+  if (!G || G.over) return
+  for (let i = 0; i < G.speed && !G.over; i++) step1(dt)
+  if (!G.over) hud()
+}
+
+/* ---------- interface ---------- */
+const $ = (id) => document.getElementById(id), set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t }
+for (const [t, k] of Object.entries(PLANTS)) {
+  const b = document.createElement('button'); b.dataset.t = t; b.innerHTML = `<canvas width="156" height="156"></canvas><span>${k.name} <small>${k.cost} dew. ${k.tip}</small></span>`
+  b.addEventListener('click', () => { choice = choice === t ? null : t; picked = null; pop(); hud(); b.blur() }); $('bar').append(b)
+}
+function hud() {
+  set('life', String(Math.max(0, G.life))); set('dew', String(G.dew)); set('wave', G.wave > WIN ? String(G.wave) : `${G.wave}/${WIN}`)
+  const n = $('next'); n.disabled = G.queue.length > 0; set('next', G.queue.length ? 'Here they come' : G.calling ? 'Send next early' : G.wave ? `Next wave (${Math.ceil(G.rest)})` : 'Send first wave')
+  for (const b of $('bar').children) { b.classList.toggle('on', b.dataset.t === choice); b.classList.toggle('poor', G.dew < PLANTS[b.dataset.t].cost) }
+  if (picked) { const u = $('pop').querySelector('.up'); if (u) u.disabled = G.dew < upCost(picked) }
+}
+function pop() {
+  const e = $('pop'); e.hidden = !picked; if (!picked) return
+  const p = picked, [a, b] = P(p.x, p.y); e.innerHTML = `<div>${PLANTS[p.t].name} <small>level ${p.lv}</small></div>`
+  if (p.lv < 3) { const u = Object.assign(document.createElement('button'), { className: 'up', textContent: `Upgrade: ${upCost(p)}` }); u.onclick = () => { upgrade(p); pop() }; e.append(u) } else e.insertAdjacentHTML('beforeend', '<small>Fully grown</small>')
+  const s = Object.assign(document.createElement('button'), { className: 'sell', textContent: `Dig up: +${worth(p)}` }); s.onclick = () => { G.dew += worth(p); G.plants = G.plants.filter((q) => q !== p); picked = null; pop(); hud() }; e.append(s)
+  const px = view.ox + a * view.s, py = view.oy + (b - 40) * view.s, below = py < 175
+  e.style.left = `${clamp(px, 90, innerWidth - 90)}px`; e.style.top = `${below ? view.oy + (b + 34) * view.s : py}px`; e.style.transform = `translate(-50%, ${below ? 0 : '-100%'})`; hud()
+}
+$('next').onclick = () => { sendWave(); $('next').blur() }
+$('speed').onclick = () => { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('speed').textContent = `${G.speed}×`; $('speed').blur() }
+const cellAt = (e) => { const [a, b] = toWorld(e.clientX, e.clientY); return [Math.floor(a / C), Math.floor(b / C)] }
+v.c.addEventListener('pointermove', (e) => { hover = e.pointerType === 'mouse' ? cellAt(e) : null })
+v.c.addEventListener('pointerleave', () => (hover = null))
+v.c.addEventListener('pointerdown', (e) => {
+  if (!G || G.over || kit.open()) return
+  const [c, r] = cellAt(e), p = G.plants.find((q) => q.c === c && q.r === r)
+  if (p) { picked = picked === p ? null : p; pop(); return }
+  if (picked) { picked = null; pop(); return }
+  if (choice && free(c, r) && !plant(choice, c, r)) { kit.tone({ f: 170, to: 130, d: 0.14, type: 'square', v: 0.1 }); bits.push({ x: (c + 0.5) * C, y: (r + 0.5) * C, vx: 0, vy: -30, t: 1, text: 'Not enough dew' }) }
+})
+addEventListener('keydown', (e) => { if (!G || G.over) return; const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0) { choice = Object.keys(PLANTS)[i]; picked = null; pop() } if (e.code === 'Space' && !kit.open()) { e.preventDefault(); sendWave() } if (e.code === 'Escape') { choice = null; picked = null; pop() } })
+addEventListener('resize', () => { picked = null; if (G) pop() })
+
+/* ---------- drawing ---------- */
+const disc = (g, a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(a, b, r, 0, TAU); g.fill() }
+const oval = (g, a, b, rx, ry, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(a, b, rx, ry, rot, 0, TAU); g.fill() }
+function road(g, w, c, dy = 0) { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath(); [[-900, PTS[0][1]], ...PTS].forEach((p, i) => { const [a, b] = P(...p); g[i ? 'lineTo' : 'moveTo'](a, b + dy) }); g.stroke() }
+function paint() {
+  ground = document.createElement('canvas'); ground.width = v.c.width; ground.height = v.c.height
+  const g = ground.getContext('2d'), rnd = seeded(7), s = view.s * v.dpr
+  const bg = g.createLinearGradient(0, 0, ground.width, ground.height); bg.addColorStop(0, '#7dbb58'); bg.addColorStop(1, '#4f9450'); g.fillStyle = bg; g.fillRect(0, 0, ground.width, ground.height)
+  g.setTransform(s, 0, 0, s, view.ox * v.dpr, view.oy * v.dpr)
+  const X0 = -view.ox / view.s, X1 = view.w - X0, Y0 = -view.oy / view.s, Y1 = view.h + 120 / view.s
+  // Mown patches where things can grow.
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!onRoad.has(`${c},${r}`)) { const [a, b] = P((c + 0.5) * C, (r + 0.5) * C); g.fillStyle = (c + r) % 2 ? 'rgb(255 255 190 / .09)' : 'rgb(20 70 30 / .05)'; g.beginPath(); g.roundRect(a - 27, b - 27, 54, 54, 13); g.fill() }
+  road(g, 64, '#3f7a3e', 5); road(g, 58, '#b98a57', 2); road(g, 52, '#e4bd84'); road(g, 34, '#efcd99')
+  for (let i = 0; i < 230; i++) { const [a, b] = at(rnd() * LONG), q = P(a + (rnd() - 0.5) * 44, b + (rnd() - 0.5) * 44); oval(g, q[0], q[1], 1.5 + rnd() * 3, 1 + rnd() * 2, rnd() < 0.5 ? '#cfa269' : '#f8e0b6', rnd() * 3) }
+  for (let i = 0; i < 1500; i++) {
+    const a = lerp(X0, X1, rnd()), b = lerp(Y0, Y1, rnd()), [wx, wy] = P(a, b)
+    if (onRoad.has(`${Math.floor(wx / C)},${Math.floor(wy / C)}`)) continue
+    if (i % 7) { g.strokeStyle = rnd() < 0.5 ? 'rgb(52 118 52 / .5)' : 'rgb(168 214 104 / .55)'; g.lineWidth = 1.6; g.beginPath(); for (const o of [-3, 0, 3]) { g.moveTo(a + o * 0.5, b); g.quadraticCurveTo(a + o * 0.6, b - 5, a + o * 1.5, b - 8 - rnd() * 3) } g.stroke() }
+    else { const c = ['#fff', '#ffd84f', '#ff9ebb', '#c5b3ff'][Math.floor(rnd() * 4)]; for (let k = 0; k < 5; k++) disc(g, a + Math.cos(k * 1.257) * 2.9, b + Math.sin(k * 1.257) * 2.9, 2.1, c); disc(g, a, b, 1.7, c === '#ffd84f' ? '#c9791f' : '#ffc93d') }
+  }
+  // Leafy hedge around the edges of the screen.
+  for (let i = 0; i < 260; i++) { const side = i % 2, t = rnd(), a = side ? lerp(X0, X1, t) : rnd() < 0.5 ? X0 + rnd() * 16 : X1 - rnd() * 16, b = side ? (rnd() < 0.5 ? Y0 + rnd() * 12 : Y1 - rnd() * 14) : lerp(Y0, Y1, t); disc(g, a, b, 14 + rnd() * 20, ['#2f6a3a', '#3b7d42', '#478f49', '#2a5e36'][i % 4]) }
+}
+function drawPlant(g, p, t) {
+  const grow = clamp((time - p.born) * 5, 0, 1), z = (0.6 + 0.4 * grow + Math.sin(grow * Math.PI) * 0.15) * (0.88 + p.lv * 0.12), sway = Math.sin(time * 1.7 + p.c * 1.3 + p.r) * 0.05
+  g.save(); oval(g, 0, 16, 23, 9, 'rgb(20 55 25 / .3)'); oval(g, 0, 14, 19, 8, '#6d4527'); oval(g, 0, 12, 17, 6, '#87592f'); g.translate(0, 13); g.scale(z, z); g.rotate(sway)
+  const stem = (h, c = '#3f8a3c') => { g.strokeStyle = c; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-2, -h / 2, 0, -h); g.stroke() }, leaf = (s, y, l = 17) => oval(g, s * l * 0.55, y, l * 0.6, 5, s > 0 ? '#57a848' : '#4a9a42', s * -0.5)
+  const lean = view.tall ? Math.sin(p.a) : Math.cos(p.a)
+  if (t === 'thistle') { stem(22); leaf(-1, -7); leaf(1, -9); g.translate(lean * p.kick * -5, -27); g.fillStyle = '#5b3aa6'; for (let i = 0; i < 9 + p.lv * 2; i++) { const a = -Math.PI + (i / (8 + p.lv * 2)) * Math.PI; g.save(); g.rotate(a); g.beginPath(); g.moveTo(3, -3.500); g.lineTo(20 + (i % 2) * 3, 0); g.lineTo(3, 3.500); g.fill(); g.restore() } g.fillStyle = '#a674ec'; for (let i = 0; i < 7; i++) { g.save(); g.rotate(-Math.PI * 0.82 + i * 0.36 * 0.82 * 1.02); g.beginPath(); g.moveTo(0, -3); g.lineTo(15, 0); g.lineTo(0, 3); g.fill(); g.restore() } disc(g, 0, 3, 11, '#58a24a'); g.strokeStyle = '#3c7d38'; g.lineWidth = 1.6; g.beginPath(); for (const i of [-5, 0, 5]) { g.moveTo(i - 5, 0); g.lineTo(i, 6); g.lineTo(i + 5, 0) } g.stroke(); face(g, 0, 6, 0.8) }
+  if (t === 'puff') { const q = 1 + p.kick * 0.16; stem(12, '#e7d3b0'); g.translate(0, -20); g.scale(1 / Math.sqrt(q), q); oval(g, 0, 0, 22, 19, '#c98ae2'); oval(g, -2, -2, 19, 16, '#e3b1f4'); for (const [a, b, r] of [[-9, -8, 4], [6, -11, 5], [12, 0, 3.500], [-14, 2, 3]]) disc(g, a, b, r, '#fbe6ff'); oval(g, 0, -17, 5, 2.500, '#8b4fa8'); face(g, 0, 4, 1) }
+  if (t === 'sundew') { for (let i = 0; i < 6 + p.lv; i++) { const n = 6 + p.lv, a = -Math.PI + ((i + 0.5) / n) * Math.PI, l = 27 + (i % 2) * 6, wob = Math.sin(time * 2 + i) * 2, ex = Math.cos(a) * l + wob, ey = Math.sin(a) * l - 3; g.strokeStyle = '#6fb344'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -3); g.quadraticCurveTo(Math.cos(a) * 9, -20, ex, ey); g.stroke(); disc(g, ex, ey, 6, '#e8415f'); disc(g, ex - 1.800, ey - 2, 2.2, '#ffd3dc') } disc(g, 0, -8, 9.500, '#7cc04e'); face(g, 0, -7, 0.75) }
+  if (t === 'sun') { stem(34); leaf(-1, -9, 21); leaf(1, -14, 21); g.translate(0, -40); const glow = 1 - clamp(p.cool / 2.1, 0, 1); disc(g, 0, 0, 24 + glow * 6, `rgb(255 220 80 / ${0.12 + glow * 0.2})`); for (let i = 0; i < 14; i++) { g.save(); g.rotate((i / 14) * TAU + Math.sin(time) * 0.05); oval(g, 16, 0, 9, 4.800, i % 2 ? '#ffb521' : '#ffd23f'); g.restore() } disc(g, 0, 0, 12.500, '#7b4a22'); disc(g, 0, 0, 10, '#935c2c'); face(g, 0, 0, 0.85, '#fff3c9') }
+  g.restore()
+}
+function face(g, a, b, s, c = '#2c2140') { const blink = Math.sin(time * 0.9 + a) > 0.985 ? 0.15 : 1; for (const k of [-1, 1]) oval(g, a + k * 4.500 * s, b, 1.900 * s, 2.500 * s * blink, c); g.strokeStyle = c; g.lineWidth = 1.500 * s; g.lineCap = 'round'; g.beginPath(); g.arc(a, b + 2.200 * s, 2.600 * s, 0.35, Math.PI - 0.35); g.stroke() }
+function drawBug(b) {
+  const [a, c] = P(b.x, b.y), [dx, dy] = P(b.dx ?? 1, b.dy ?? 0), ang = Math.atan2(dy, dx), r = b.k.size, w = Math.sin(time * 16 * (1 - b.slow * 0.7) + b.ph)
+  oval(x, a, c + (b.k.fly ? 22 : 5), r, r * 0.5, 'rgb(40 30 10 / .25)')
+  x.save(); x.translate(a, c - (b.k.fly ? 10 + w * 2 : 0))
+  if (b.t === 'snail') { x.scale(dx < -0.1 ? -1 : 1, 1); oval(x, 2, 5, r * 1.25, 7, '#d9c08a'); x.strokeStyle = '#d9c08a'; x.lineWidth = 3; x.lineCap = 'round'; for (const o of [0, 6]) { x.beginPath(); x.moveTo(r - 2 + o, 2); x.lineTo(r + 2 + o, -11); x.stroke(); disc(x, r + 2 + o, -12, 3, '#3a2a18') } disc(x, -3, -5, r * 0.82, '#a44b3a'); x.strokeStyle = '#e59a6c'; x.lineWidth = 4; x.beginPath(); for (let i = 0; i < 40; i++) { const q = i / 40, an = q * 9 + 1; x.lineTo(-3 + Math.cos(an) * r * 0.68 * (1 - q), -5 + Math.sin(an) * r * 0.68 * (1 - q)) } x.stroke() }
+  else {
+    x.rotate(ang)
+    if (b.k.fly) { for (const s of [-1, 1]) { x.save(); x.scale(1, s * (0.45 + 0.55 * Math.abs(w))); oval(x, -2, r * 0.9, r * 0.75, r, '#f1e4c4'); oval(x, -4, r * 1.05, r * 0.32, r * 0.4, '#c98f5a'); x.restore() } oval(x, 0, 0, r * 0.85, 5, '#7d5a3a'); disc(x, r * 0.75, 0, 5, '#5b3f28') }
+    else {
+      x.strokeStyle = '#33241c'; x.lineWidth = b.k.boss ? 5 : 2.6; x.lineCap = 'round'
+      for (const s of [-1, 1]) for (let i = -1; i <= 1; i++) { x.beginPath(); x.moveTo(i * r * 0.5, 0); x.lineTo(i * r * 0.62 + w * s * (i % 2 ? 1 : -1) * r * 0.2, s * r * 1.02); x.stroke() }
+      if (b.t === 'ant') { oval(x, -r * 0.75, 0, r * 0.62, r * 0.5, '#8c3524'); disc(x, 0, 0, r * 0.36, '#a5432d'); disc(x, r * 0.62, 0, r * 0.44, '#a5432d') }
+      else { const main = b.t === 'stag' ? '#3a2550' : '#2c6f86', hi = b.t === 'stag' ? '#7d55a8' : '#5db7c9'; if (b.k.boss) { x.strokeStyle = '#a2692f'; x.lineWidth = 7; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(r * 0.8, s * 8); x.quadraticCurveTo(r * 1.5, s * 24, r * 1.75, s * 6); x.stroke() } } disc(x, r * 0.72, 0, r * 0.5, '#241a22'); oval(x, -r * 0.12, 0, r, r * 0.8, main); oval(x, -r * 0.2, -r * 0.34, r * 0.6, r * 0.2, hi); x.strokeStyle = 'rgb(10 10 20 / .55)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-r, 0); x.lineTo(r * 0.7, 0); x.stroke() }
+      for (const s of [-1, 1]) disc(x, r * 0.85, s * r * 0.24, Math.max(1.6, r * 0.11), '#fff')
+    }
+  }
+  if (b.flash > 0) { x.globalAlpha = 0.5; disc(x, 0, 0, r * 0.95, '#fff'); x.globalAlpha = 1 }
+  if (b.slow > 0.1 && !b.k.fly) { x.globalAlpha = 0.4; disc(x, 0, 0, r, '#ff7b95'); x.globalAlpha = 1 }
+  x.restore()
+  if (b.hp < b.max) { const w2 = r * 2, y = c - r - (b.k.fly ? 22 : 13); x.fillStyle = 'rgb(30 40 20 / .55)'; x.beginPath(); x.roundRect(a - w2 / 2 - 1.500, y - 1.500, w2 + 3, 8, 4); x.fill(); x.fillStyle = b.hp / b.max > 0.4 ? '#c8f06a' : '#ff8a5c'; x.beginPath(); x.roundRect(a - w2 / 2, y, Math.max(3, (w2 * b.hp) / b.max), 5, 2.500); x.fill() }
+}
+function drawKeep() {
+  const [a, b] = P(PTS.at(-1)[0] + 22, PTS.at(-1)[1] - 4), hit = G?.bump && time - G.bump < 0.25 ? rand(-3, 3) : 0
+  x.save(); x.translate(a + hit, b); oval(x, 0, 32, 52, 17, 'rgb(20 55 25 / .32)')
+  x.fillStyle = '#f7e6c4'; x.beginPath(); x.moveTo(-27, 32); x.quadraticCurveTo(-34, -6, -22, -22); x.lineTo(22, -22); x.quadraticCurveTo(34, -6, 27, 32); x.quadraticCurveTo(0, 41, -27, 32); x.fill(); x.fillStyle = 'rgb(150 100 60 / .22)'; x.beginPath(); x.moveTo(10, 36); x.quadraticCurveTo(20, 0, 12, -22); x.lineTo(22, -22); x.quadraticCurveTo(34, -6, 27, 32); x.fill()
+  x.fillStyle = '#9b3038'; x.beginPath(); x.ellipse(0, -18, 53, 13, 0, 0, TAU); x.fill(); x.fillStyle = '#df4a4a'; x.beginPath(); x.moveTo(-53, -19); x.bezierCurveTo(-48, -76, 48, -76, 53, -19); x.quadraticCurveTo(0, -4, -53, -19); x.fill(); for (const [p, q, r] of [[-25, -34, 8], [2, -48, 10], [27, -33, 8.500], [-3, -23, 6]]) oval(x, p, q, r, r * 0.8, '#fff3e3')
+  x.fillStyle = '#7a4b2b'; x.beginPath(); x.roundRect(-10, 8, 20, 28, [10, 10, 2, 2]); x.fill(); disc(x, 5.500, 23, 1.800, '#ffce4a'); disc(x, -18, 6, 5.500, '#ffe07a'); disc(x, 18, 6, 5.500, '#ffe07a')
+  // Roses you are protecting.
+  const n = G ? Math.max(0, G.life) : 20; for (let i = 0; i < 20; i++) { const an = 0.15 + (i / 19) * (Math.PI - 0.3), px = Math.cos(an) * 52, py = 30 + Math.sin(an) * 20; oval(x, px, py + 4, 6, 3, '#4b9a43'); if (i < n) { disc(x, px, py, 5.400, '#ff5d86'); disc(x, px - 1, py - 1, 2.500, '#ffb3c6') } }
+  x.restore()
+}
+function draw() {
+  if (!ground) paint()
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(ground, 0, 0); x.setTransform(v.dpr, 0, 0, v.dpr, 0, 0)
+  x.save(); x.translate(view.ox, view.oy); x.scale(view.s, view.s)
+  const ring = (p, range, ok = true) => { const [a, b] = P(p.x, p.y); disc(x, a, b, range, ok ? 'rgb(255 255 220 / .2)' : 'rgb(255 90 70 / .2)'); x.strokeStyle = ok ? 'rgb(255 255 230 / .85)' : 'rgb(255 110 90 / .9)'; x.lineWidth = 2.500; x.setLineDash([9, 8]); x.lineDashOffset = -time * 14; x.stroke(); x.setLineDash([]) }
+  if (G) {
+    if (picked) ring(picked, strength(picked).range)
+    const things = [...G.plants.map((p) => ({ y: P(p.x, p.y)[1], d: () => { const [a, b] = P(p.x, p.y); x.save(); x.translate(a, b); drawPlant(x, p, p.t); for (let i = 1; i < p.lv; i++) disc(x, -9 + i * 6, 25, 2.800, '#ffe07a'); x.restore() } })), ...G.bugs.filter((b) => !b.k.fly).map((b) => ({ y: P(b.x, b.y)[1], d: () => drawBug(b) })), { y: P(...PTS.at(-1))[1] + 30, d: drawKeep }]
+    things.sort((p, q) => p.y - q.y).forEach((t) => t.d())
+    G.bugs.filter((b) => b.k.fly).forEach(drawBug)
+    if (choice && hover && !picked && !G.over && hover[0] >= 0 && hover[1] >= 0 && hover[0] < COLS && hover[1] < ROWS) { const ghost = { x: (hover[0] + 0.5) * C, y: (hover[1] + 0.5) * C, c: hover[0], r: hover[1], lv: 1, born: -9, kick: 0, a: 0, cool: 1 }, ok = free(...hover) && G.dew >= PLANTS[choice].cost; if (free(...hover) || onRoad.has(`${hover}`)) { ring(ghost, PLANTS[choice].range, ok); const [a, b] = P(ghost.x, ghost.y); x.save(); x.globalAlpha = 0.65; x.translate(a, b); drawPlant(x, ghost, choice); x.restore() } }
+    for (const s of G.shots) {
+      if (s.t === 'dart') { const [a, b] = P(s.x, s.y), an = view.tall ? Math.PI / 2 - (s.a ?? 0) : s.a ?? 0; x.save(); x.translate(a, b); x.rotate(an); x.fillStyle = '#5b3aa6'; x.beginPath(); x.moveTo(11, 0); x.lineTo(-8, -4); x.lineTo(-8, 4); x.fill(); x.restore() }
+      if (s.t === 'spore') { const [a, b] = P(lerp(s.x0, s.x1, s.q), lerp(s.y0, s.y1, s.q)), up = Math.sin(s.q * Math.PI) * 70; oval(x, a, b + 6, 7, 3.500, 'rgb(20 55 25 / .3)'); disc(x, a, b - up, 9, '#c98ae2'); disc(x, a - 2, b - up - 2, 5, '#fbe6ff') }
+      if (s.t === 'ray') { const [a, b] = P(s.p.x, s.p.y), [c, d] = P(s.x, s.y); x.globalAlpha = 1 - s.q; x.lineCap = 'round'; for (const [w, col] of [[16, 'rgb(255 214 79 / .45)'], [7, '#ffe58a'], [2.500, '#fff']]) { x.strokeStyle = col; x.lineWidth = w * (1 - s.q * 0.5); x.beginPath(); x.moveTo(a, b - 32); x.lineTo(c, d); x.stroke() } x.globalAlpha = 1 }
+    }
+  } else drawKeep()
+  for (const b of bits) { const [a, c] = P(b.x, b.y); x.globalAlpha = Math.min(1, b.t * 2.500) * (b.puff ? 0.7 : 1); if (b.text) { x.font = '800 17px GameFont'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#2f5a30'; x.strokeText(b.text, a, c); x.fillStyle = '#fff3c9'; x.fillText(b.text, a, c) } else disc(x, a, c, b.r, b.c) }
+  x.globalAlpha = 1; x.restore()
+}
+for (const b of $('bar').children) { const g = b.firstChild.getContext('2d'); g.scale(3, 3); g.translate(26, b.dataset.t === 'sun' ? 37 : 32); g.scale(...(b.dataset.t === 'sun' ? [0.68, 0.68] : [0.82, 0.82])); drawPlant(g, { t: b.dataset.t, c: 0, r: 0, lv: 1, born: -9, kick: 0, a: 0, cool: 1 }, b.dataset.t) }
+kit.loop(step, draw)
+kit.screen({ title: 'Thistle Keep', lines: ['Plant the garden. Stop the bugs. Save the roses.', 'Pick a plant below, then tap the grass. Tap a plant to upgrade it.'], button: 'Start planting', go: begin })
+</script>
+</body>
+</html>
