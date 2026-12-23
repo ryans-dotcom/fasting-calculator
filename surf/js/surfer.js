@@ -8,7 +8,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Y = V(0, 1, 0);
 
 export async function loadBody(url) {
-  const buf = await (await fetch(url)).arrayBuffer(), dv = new DataView(buf), hl = dv.getUint32(0, true);
+  const raw = atob((await (await fetch(url)).json()).rows.join('')), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const buf = bytes.buffer, dv = new DataView(buf), hl = dv.getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)).trim()), base = 4 + hl, parts = {};
   for (const p of head.parts) {
     const q = new Uint16Array(buf, base + p.o[0], p.n * 3), pos = new Float32Array(p.n * 3);

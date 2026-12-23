@@ -35,7 +35,7 @@ export class World {
 
   async loadRider(id, boardId, paint, flip) {
     const g = this.gfx, look = RIDERS[id], ld = (n) => (this.tex['s_' + n] ||= g.loadTexture(`${base}surfers/${n}.webp`, { srgb: true, flipY: false, aniso: 8 }));
-    const [body, skin, hair, brow, eyes] = await Promise.all([(this.bodies[id] ||= loadBody(`${base}surfers/${id}.bin`)), ld(look.skin), ld(look.hair), ld(look.brow), ld('eyes')]);
+    const [body, skin, hair, brow, eyes] = await Promise.all([(this.bodies[id] ||= loadBody(`${base}surfers/${id}.json`)), ld(look.skin), ld(look.hair), ld(look.brow), ld('eyes')]);
     if (this.rider) { this.scene.remove(this.rider.group, this.board); this.rider.dispose(); this.board.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
     this.rider = new Rider(body, { skin, hair, brow, eyes }, look, boardId); this.rider.stance = (look.goofy ? 1 : -1) * (flip ? -1 : 1);
     this.board = makeBoard(boardId, PAINT[paint] || PAINT[0], flip); this.board.traverse((o) => o.material && !o.material.userData.t && (tagged(o.material).userData.t = 1)); this.scene.add(this.rider.group, this.board); this.boardId = boardId;
