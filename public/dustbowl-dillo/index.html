@@ -45,7 +45,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #menu{align-content:space-between;gap:18px;background:linear-gradient(180deg,rgba(13,127,128,.55),transparent 38%,transparent 50%,rgba(58,18,32,.75))}
 h1{margin:0;font:400 clamp(46px,11vw,124px)/.88 var(--show);color:var(--cream);text-shadow:0 .055em 0 var(--ink);max-width:8ch}
 #menu>div>p{color:#fff;font-size:18px;max-width:34ch;margin:14px 0 0;text-shadow:0 1px 4px #0b4b4c}
-form{display:grid;gap:14px;color:#fff;max-width:1100px;width:100%}
+#setup{display:grid;gap:14px;color:#fff;max-width:1100px;width:100%}
 fieldset{border:0;margin:0;padding:0}
 legend{padding:0 0 6px;font-weight:800;text-shadow:0 1px 4px var(--ink)}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
@@ -64,7 +64,7 @@ legend{padding:0 0 6px;font-weight:800;text-shadow:0 1px 4px var(--ink)}
 #wipe{position:fixed;inset:0;background:var(--clay);clip-path:circle(0 at 50% 60%);transition:clip-path .38s ease-in;pointer-events:none;display:grid;place-items:center;text-align:center;color:var(--cream);font:400 clamp(30px,7vw,64px)/1.1 var(--show);padding:20px}
 #wipe.on{clip-path:circle(120% at 50% 60%)}
 @media(max-width:520px){.row{grid-template-columns:40px repeat(9,minmax(0,1fr)) minmax(0,1.5fr) 36px}.row>*{padding:3px 0}.row>:last-child{font-size:15px}.row b{font-size:13px}.opts button{padding:5px 10px;font-size:15px}#bar p{font-size:14px}}
-@media(max-width:760px){#shells{flex-wrap:nowrap;overflow-x:auto;padding:4px;margin:-4px}#shells button{flex:none}form{gap:10px}#menu>div>p{font-size:16px;margin-top:8px}}
+@media(max-width:760px){#shells{flex-wrap:nowrap;overflow-x:auto;padding:4px;margin:-4px}#shells button{flex:none}#setup{gap:10px}#menu>div>p{font-size:16px;margin-top:8px}}
 @media(max-width:520px){#lanes small{display:none}}
 @media(max-height:560px){h1{font-size:46px;max-width:none}#menu>div>p{margin-top:4px;font-size:16px}#act{min-height:48px}}
 @media(prefers-reduced-motion:reduce){#toast,#wipe{transition:none}}
@@ -82,12 +82,12 @@ legend{padding:0 0 6px;font-weight:800;text-shadow:0 1px 4px var(--ink)}
 
 <main id="menu" class="page">
   <div><h1>Dustbowl Dillo</h1><p id="tag">He's an armadillo. He's also the bowling ball. Roll him down the canyon and flatten some cacti.</p></div>
-  <form id="setup">
+  <div id="setup">
     <fieldset><legend>Lane</legend><div class="opts" id="lanes"></div></fieldset>
     <fieldset><legend>Players, taking turns</legend><div class="opts" id="counts"></div></fieldset>
     <fieldset><legend id="shellt">Shell</legend><div class="opts" id="shells"></div></fieldset>
-    <div class="go"><button class="big" id="go" type="submit">Let's roll</button><button class="plain" id="how" type="button">How to play</button></div>
-  </form>
+    <div class="go"><button class="big" id="go" type="button">Let's roll</button><button class="plain" id="how" type="button">How to play</button></div>
+  </div>
 </main>
 
 <section id="help" class="page over" hidden><div>
@@ -198,7 +198,7 @@ scene.add(hemi,sun,sun.target);
 function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;base=w<h?74:56;cam.updateProjectionMatrix()}
 let base=56;addEventListener('resize',size);size();
 
-const M=(c,o={})=>new T.MeshLambertMaterial({color:c,...o});
+const M=(c,{flatShading,...o}={})=>new T.MeshLambertMaterial({color:c,...o});
 const mesh=(g,m,x=0,y=0,z=0,p)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;if(p)p.add(o);return o};
 const ball=(r,a=16,b=12)=>new T.SphereGeometry(r,a,b),cyl=(a,b,h,n=12)=>new T.CylinderGeometry(a,b,h,n);
 function tex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=8;if(rx){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry)}return t}
@@ -269,7 +269,7 @@ function mesa(R,w,h){const pts=[],n=7;for(let i=0;i<=n;i++){const t=i/n;pts.push
   for(let i=0;i<p.count;i++){const a=Math.round(Math.atan2(p.getZ(i),p.getX(i))*100),q=j[a]=j[a]||.8+R()*.45;p.setX(i,p.getX(i)*q);p.setZ(i,p.getZ(i)*q)}
   for(let i=0;i<p.count;i+=3){const y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3/h;k.set(L.rock[y>.97?2:Math.floor(y*7)%3]);for(let q=0;q<3;q++)c.push(k.r,k.g,k.b)}
   g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return new T.Mesh(g,rockM)}
-const rockM=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
+const rockM=new T.MeshLambertMaterial({vertexColors:true});
 function saguaro(k){const g=new T.Group(),m=L.night?M('#2f6d8a'):M('#4c9157');mesh(cyl(.5,.6,6*k,9),m,0,3*k,0,g);mesh(ball(.5,9,6),m,0,6*k,0,g);for(const q of[-1,1]){const y=(2.5+q*.6)*k;const a=mesh(cyl(.32,.32,1.6,8),m,q*1,y,0,g);a.rotation.z=PI/2;mesh(cyl(.32,.32,2*k,8),m,q*1.7,y+k,0,g);mesh(ball(.32,8,6),m,q*1.7,y+2*k,0,g);mesh(ball(.32,8,6),m,q*1.7,y,0,g)}return g}
 function snackMesh(t){const g=new T.Group();
   if(t==='chili'){const c=mesh(new T.ConeGeometry(.36,1.4,10),M('#e8272b'),0,-.1,0,g);c.rotation.x=PI;mesh(cyl(.07,.1,.4,6),ribM,0,.75,0,g)}
@@ -444,6 +444,7 @@ function start(){
 }
 function finish(){
   G.state='over';const r=G.players.map(p=>({...p,score:tally(p.rolls).score})).sort((a,b)=>b.score-a.score),top=r[0].score,old=save.best[G.mode]||0;if(top>old)save.best[G.mode]=top;keep();
+  try{window.postHighScore?.(top)}catch(e){} // leaderboard on sites that offer one
   const tie=r.length>1&&r[1].score===top;
   $('endt').textContent=r.length>1?(tie?'A tie at '+top:r[0].name+' wins with '+top):top+' points';$('endl').hidden=r.length<2;$('endl').replaceChildren(...r.map(p=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=p.name+': '+p.score;l.append(b,`, ${p.nug} nuggets`);return l}));
   $('endn').textContent=(top>old?'New best on this lane! ':`Best here is ${old}. `)+`You have ${save.nug} nuggets in the pouch.`;$('end').hidden=false;snd.tune([0,4,7,12,7,12,16,19]);
@@ -455,7 +456,7 @@ let toastT;
 function say(a,b,t){const e=$('toast'),s=document.createElement('small');s.textContent=b||'';e.replaceChildren(a||'',s);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),t*1000)}
 function ui(){
   $('sheet').innerHTML=G.players.map((p,i)=>{const t=tally(p.rolls),me=i===G.cur;if(!me&&innerHeight<560)return'';return`<div class="row ${me?'':'idle'}"><div>${p.name}</div>${t.fr.map((f,k)=>`<div class="${me&&k===t.cur&&!t.over?'now':''}"><b>${marks(f,k)}</b><span>${f.total??''}</span></div>`).join('')}<div>${t.score}</div></div>`}).join('');
-  $('where').textContent=`${L.name}, frame ${(G.frame||0)+1}. ${save.nug} nuggets`;
+  $('where').textContent=`Score: ${tally(G.players[G.cur]?.rolls||[]).score}. ${L.name}, frame ${(G.frame||0)+1}. ${save.nug} nuggets`;
   const aim=G.state==='aim'||G.state==='charge',roll=G.state==='roll',touch=matchMedia('(pointer:coarse)').matches;
   $('meter').style.visibility=aim?'':'hidden';$('act').style.visibility=aim||roll?'':'hidden';$('act').disabled=roll&&!B.hop;$('act').textContent=aim?'Hold to wind up':B.hop?'Hop':'Hop used';
   $('hint').textContent=G.players[0]&&G.players[0].rolls.length<3?(aim?(touch?'Drag to line up, then hold the button and let go in the green':'Move to line up. Hold click or Space, let go in the green'):roll?(touch?'Touch left or right to steer':'Mouse or arrow keys steer'):''):'';
@@ -472,7 +473,7 @@ const idx=(e,id)=>{const b=e.target.closest('button');return b?[...$(id).childre
 $('lanes').onclick=e=>{const i=idx(e,'lanes');if(i<0)return;opt.mode=[TOUR,...LANES][i].id;drawMenu();$('lanes').children[i].focus();const l=i?LANES[i-1]:LANES[0];if(l!==L){build(l);stock();camSnap=true}};
 $('counts').onclick=e=>{const i=idx(e,'counts');if(i<0)return;opt.n=i+1;drawMenu();$('counts').children[i].focus()};
 $('shells').onclick=e=>{const i=idx(e,'shells');if(i<0)return;save.skin=i;setSkin(i);keep();drawMenu();$('shells').children[i].focus()};
-$('setup').onsubmit=e=>{e.preventDefault();start()};
+$('go').onclick=start;
 $('how').onclick=()=>{$('help').hidden=false;$('helpx').focus()};$('helpx').onclick=()=>{$('help').hidden=true;$('how').focus()};
 function pause(v){if(G.state==='menu'||G.state==='over')return;G.paused=v;$('rest').hidden=!v;for(const k in keys)keys[k]=0;if(G.state==='charge'){G.state='aim';power=0}if(v)$('resume').focus();else document.activeElement.blur()}
 $('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false);$('quit').onclick=$('home').onclick=menu;$('again').onclick=start;
@@ -546,7 +547,6 @@ const boot=d=>{if(d&&d.players&&d.players.length){Object.assign(G,{players:d.pla
 const hot=window.claude&&window.claude.hot;
 if(hot){hot.snapshot&&hot.snapshot(()=>G.players.length&&G.state!=='over'?{players:G.players,cur:G.cur,mode:G.mode,opt}:{});hot.ready?hot.ready(boot):boot(hot.data)}
 if(document.fonts)document.fonts.load('40px "Bowlby One"').then(()=>{if(G.state==='menu'){build(L)}}).catch(()=>{});
-window.dillo={G,B,pins,LANES,tally,marks,step,build,stock,rack,resetBall,launch,start,setSteer:v=>steer=v,setPower:v=>power=v,setAim:v=>aimX=v};
 requestAnimationFrame(tick);
 }
 }
