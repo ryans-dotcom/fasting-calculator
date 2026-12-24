@@ -76,7 +76,7 @@ api.post('/play', async (c) => {
 api.post('/games/:id/vote', async (c) => {
   const { db } = c.var.p
   const value = Math.sign(Number((await c.req.json<{ value?: number }>()).value) || 0)
-  if (!(await allow(db, `vote:${c.var.visitor}`, 40, 3600))) throw new Problem(429, 'That is a lot of votes. Take a break and try again in an hour.')
+  if (!(await allow(db, `vote:${c.var.visitor}`, 200, 3600))) throw new Problem(429, 'That is a lot of votes. Take a break and try again in an hour.')
   let voter = c.var.user ? `u:${c.var.user.id}` : getCookie(c, 'did')
   if (!voter || !/^(u:|d:)?[a-z0-9:-]{10,60}$/.test(voter)) voter = ''
   if (!c.var.user) {
@@ -85,16 +85,20 @@ api.post('/games/:id/vote', async (c) => {
   }
   const id = c.req.param('id')
   if (!(await db.prepare(`SELECT 1 AS x FROM games WHERE id = ? AND status = 'published'`).bind(id).first())) throw new Problem(404, 'Game not found.')
+  // A shared address, such as a school, still gets a classroom of votes per game. A script does not get thousands.
+  if (!(await allow(db, `vote:${c.var.visitor}:${id}`, 30, 86400))) throw new Problem(429, 'This game already has many votes from your network today.')
   await db.batch([
+    // Swaps this voter's old vote for the new one, so the work is the same for ten votes or a million.
+    db
+      .prepare(
+        `UPDATE games SET
+           likes = MAX(0, likes + (?2 = 1) - EXISTS (SELECT 1 FROM votes WHERE game_id = ?1 AND voter = ?3 AND value = 1)),
+           dislikes = MAX(0, dislikes + (?2 = -1) - EXISTS (SELECT 1 FROM votes WHERE game_id = ?1 AND voter = ?3 AND value = -1)) WHERE id = ?1`,
+      )
+      .bind(id, value, voter),
     value
       ? db.prepare('INSERT INTO votes (game_id, voter, value) VALUES (?, ?, ?) ON CONFLICT (game_id, voter) DO UPDATE SET value = excluded.value').bind(id, voter, value)
       : db.prepare('DELETE FROM votes WHERE game_id = ? AND voter = ?').bind(id, voter),
-    db
-      .prepare(
-        `UPDATE games SET likes = (SELECT COUNT(*) FROM votes WHERE game_id = ?1 AND value = 1),
-           dislikes = (SELECT COUNT(*) FROM votes WHERE game_id = ?1 AND value = -1) WHERE id = ?1`,
-      )
-      .bind(id),
     // Pulls games with few votes toward the middle, so one like does not beat a hundred.
     db.prepare('UPDATE games SET rating = CASE WHEN likes + dislikes = 0 THEN 0 ELSE (likes + 3.0) / (likes + dislikes + 6.0) END WHERE id = ?').bind(id),
   ])

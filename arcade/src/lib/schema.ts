@@ -118,6 +118,16 @@ const MIGRATIONS: string[][] = [
     `CREATE INDEX scores_rank ON scores(game_id, week, score)`,
     `CREATE INDEX scores_user ON scores(user_id)`,
   ],
+  // Changes a creator makes after approval wait for, or are shown to, the owner.
+  [
+    `ALTER TABLE games ADD COLUMN next_thumb TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE games ADD COLUMN edited INTEGER NOT NULL DEFAULT 0`,
+    // One index per direction, each in exactly the order a board shows, so a top ten costs ten reads however many play.
+    `DROP INDEX scores_rank`,
+    `CREATE INDEX scores_high ON scores(game_id, week, score DESC, at)`,
+    `CREATE INDEX scores_low ON scores(game_id, week, score, at)`,
+    `CREATE INDEX games_featured ON games(hot DESC) WHERE status = 'published' AND featured = 1`,
+  ],
 ]
 
 const ready = new WeakMap<DB, Promise<void>>()

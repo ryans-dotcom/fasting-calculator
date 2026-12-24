@@ -41,11 +41,11 @@ export interface PageCache {
 }
 
 export interface Config {
-  /** Public address, e.g. https://insertprompt.games. Empty means "use the request's own host". */
+  /** Public address, e.g. https://example.com. Empty means "use the request's own host". */
   siteUrl: string
   /**
    * Host that serves the games themselves, with a star where the game id goes, e.g.
-   * "*.insertprompt.games". Empty means games run sandboxed on the main host.
+   * "*.example-games.com". Empty means games run sandboxed on the main host.
    */
   gamesHost: string
   /** Password that unlocks /setup, where the owner creates the first admin account. */

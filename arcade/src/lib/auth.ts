@@ -82,7 +82,7 @@ export async function allow(db: DB, key: string, max: number, seconds: number): 
     )
     .bind(key, t + seconds, t)
     .first<{ n: number }>()
-  if (Math.random() < 0.002) await db.prepare('DELETE FROM limits WHERE reset_at < ?').bind(t).run()
+  if (Math.random() < 0.0002) await db.prepare('DELETE FROM limits WHERE reset_at < ?').bind(t).run()
   return (row?.n ?? 1) <= max
 }
 

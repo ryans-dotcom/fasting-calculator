@@ -16,6 +16,7 @@
  * It must stay plain, old-style JavaScript with no dependencies.
  */
 export const SHIM = `(function(){
+if(window.parent===window){try{window.stop()}catch(e){}document.documentElement.textContent="Open this game from its own page.";return}
 var W=window,boot={};try{boot=JSON.parse(W.name||"{}")}catch(e){}
 if(!boot||boot.ip!==1)boot={};W.name="";
 var post=function(m){try{W.parent.postMessage(m,"*")}catch(e){}};

@@ -36,6 +36,10 @@ export interface Game extends GameCard {
   live_version: string | null
   next_version: string | null
   featured: number
+  /** A new cover from a creator whose changes are reviewed. The old one stays until it is approved. */
+  next_thumb: string
+  /** 1 when such a creator changed the text or age rating of a live game. */
+  edited: number
   rating: number
   created_at: number
   updated_at: number

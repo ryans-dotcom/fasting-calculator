@@ -18,6 +18,15 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
+// A second press while a form is on its way would send it twice.
+document.addEventListener('submit', (e) => {
+  const form = e.target
+  if (e.defaultPrevented || form.method !== 'post') return
+  if (form.dataset.sent) return e.preventDefault()
+  form.dataset.sent = '1'
+  setTimeout(() => delete form.dataset.sent, 6000)
+})
+
 // "Jump back in" on the home page comes from this browser, not from an account.
 const recentBox = $('[data-recent]')
 const recent = store.get('recent', [])

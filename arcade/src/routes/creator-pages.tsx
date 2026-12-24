@@ -270,6 +270,7 @@ creatorPages.get('/dashboard', async (c) => {
                 <h2>{g.status === 'published' ? <a href={`/game/${g.slug}`}>{g.title}</a> : g.title}</h2>
                 <p><span class={`status status--${g.status}`}>{STATUS[g.status]}</span>{g.status === 'published' && <> {plural(g.plays, 'play')}, {compact(g.recent)} this week. {g.likes} liked, {g.dislikes} did not.</>}</p>
                 {g.next_status === 'submitted' && g.status === 'published' && <p class="note">Your update is waiting for review. The current version is still live.</p>}
+                {g.next_thumb && g.status === 'published' && <p class="note">Your new cover picture is waiting for review. The old one still shows.</p>}
                 {g.note && <p class="note">{g.status === 'removed' ? 'Why it was removed: ' : 'From the reviewer: '}{g.note}</p>}
               </div>
               {g.status !== 'removed' && (

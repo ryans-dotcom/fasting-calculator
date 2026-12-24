@@ -66,3 +66,10 @@ export async function makeGame(who: Visitor, title: string, files: Record<string
   if (!ready.ok) throw new Error(await ready.text())
   return { ...made, url: ((await ready.json()) as { url: string }).url }
 }
+
+/** The owner opens the review list and presses a button on one game, as the page would send it. */
+export async function decide(owner: Visitor, gameId: string, verdict: 'approve' | 'reject' | 'down', extra: Record<string, string> = {}) {
+  const page = await (await owner.get('/admin/review')).text()
+  const seen = page.split(`action="/admin/review/${gameId}"`)[1]?.match(/name="seen" value="([^"]*)"/)?.[1] ?? ''
+  return owner.form(`/admin/review/${gameId}`, { verdict, seen, ...extra })
+}

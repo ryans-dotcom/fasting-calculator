@@ -9,7 +9,7 @@ export type AppEnv = {
     p: Platform
     s: Settings
     user: User | null
-    /** Public origin of this site, e.g. https://insertprompt.games */
+    /** Public origin of this site, e.g. https://example.com */
     origin: string
     /** Short salted hash of the visitor's address. The address itself is never stored. */
     visitor: string

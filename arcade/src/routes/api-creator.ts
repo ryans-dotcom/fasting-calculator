@@ -14,6 +14,8 @@ import { countSource } from './api-player.ts'
 /** Limits. Cloudflare's own ceiling is 100 MB per request, so 95 MB per file leaves headroom. */
 export const LIMITS = {
   fileBytes: 95_000_000,
+  /** Pages are held in memory while they are sent, so they are kept smaller. */
+  pageBytes: 30_000_000,
   gameBytes: 400_000_000,
   files: 2000,
   thumbBytes: 3_000_000,
@@ -85,6 +87,9 @@ async function freeSlug(c: Ctx, title: string) {
 const versionInsert = (c: Ctx, versionId: string, gameId: string) =>
   c.var.p.db.prepare('INSERT INTO versions (id, game_id, created_at) VALUES (?, ?, ?)').bind(versionId, gameId, now())
 
+/** Creators whose work goes live without the owner looking first. */
+const isTrusted = (c: Ctx, user: User) => user.role === 'admin' || user.trusted === 1 || c.var.s.publishing === 'open'
+
 async function uploadAllowance(c: Ctx, user: User) {
   if (!c.var.s.uploads_open && user.role !== 'admin') throw new Problem(403, 'Uploads are paused right now. Please check back soon.')
   if (user.role !== 'admin' && !(await allow(c.var.p.db, `upload:${user.id}`, LIMITS.uploadsPerDay, 86400)))
@@ -120,14 +125,16 @@ api.post('/games', async (c) => {
 api.put('/games/:id', async (c) => {
   const game = await ownGame(c, c.req.param('id'))
   const d = readDetails(await c.req.json())
+  // Shown to the owner in the review list, so a game cannot turn into something else after approval.
+  const changed = game.status === 'published' && !isTrusted(c, requireUser(c)) && (['title', 'description', 'controls', 'prompt', 'tags', 'age', 'content'] as const).some((k) => game[k] !== d[k])
   // The address follows the title until the game is first published. After that it never changes, so links keep working.
   const slug = game.published_at || game.title === d.title ? game.slug : await freeSlug(c, d.title)
   await c.var.p.db
     .prepare(
       `UPDATE games SET slug = ?, title = ?, description = ?, controls = ?, prompt = ?, category = ?, tags = ?, tool = ?, orientation = ?, mobile = ?, pad = ?,
-         age = ?, content = ?, score_mode = ?, score_unit = ?, score_key = ?, updated_at = ? WHERE id = ?`,
+         age = ?, content = ?, score_mode = ?, score_unit = ?, score_key = ?, updated_at = ?, edited = ? WHERE id = ?`,
     )
-    .bind(slug, d.title, d.description, d.controls, d.prompt, d.category, d.tags, d.tool, d.orientation, d.mobile, d.pad, d.age, d.content, d.score_mode, d.score_unit, d.score_key, now(), game.id)
+    .bind(slug, d.title, d.description, d.controls, d.prompt, d.category, d.tags, d.tool, d.orientation, d.mobile, d.pad, d.age, d.content, d.score_mode, d.score_unit, d.score_key, now(), changed ? 1 : game.edited, game.id)
     .run()
   // Old results mean nothing once the winning direction changes.
   if (game.score_mode && game.score_mode !== d.score_mode) await c.var.p.db.prepare('DELETE FROM scores WHERE game_id = ?').bind(game.id).run()
@@ -174,6 +181,7 @@ api.put('/versions/:id/files/*', async (c) => {
   const size = Number(c.req.header('content-length'))
   if (!Number.isInteger(size) || size < 0) throw new Problem(400, 'The upload did not say how large the file is.')
   if (size > LIMITS.fileBytes) throw new Problem(413, `"${path}" is over the 95 MB limit for a single file.`)
+  if (isHtml(path) && size > LIMITS.pageBytes) throw new Problem(413, `"${path}" is over the 30 MB limit for a page. Ask your AI to move the pictures and sounds into separate files.`)
   if (version.file_count >= LIMITS.files) throw new Problem(413, `A game can have up to ${LIMITS.files} files.`)
   if (version.bytes + size > LIMITS.gameBytes) throw new Problem(413, 'A game can be up to 400 MB in total.')
   const { db, files } = c.var.p
@@ -223,7 +231,7 @@ api.post('/games/:id/submit', async (c) => {
   // Even trusted creators go through review when the word check finds something.
   const hits = [...new Set([...concerns([game.title, game.description, game.controls, game.prompt, game.tags].join('\n')), ...concerns(await gameCode(c, version))])].slice(0, 12)
   if (hits.length) await db.prepare('UPDATE versions SET hits = ? WHERE id = ?').bind(hits.join('\n'), version.id).run()
-  const instant = user.role === 'admin' || (!hits.length && (c.var.s.publishing === 'open' || user.trusted === 1))
+  const instant = user.role === 'admin' || (!hits.length && isTrusted(c, user))
   if (instant) await goLive(c, game)
   else {
     // An update to a live game waits in the same queue while the current version stays playable.
@@ -276,9 +284,12 @@ api.put('/games/:id/cover', async (c) => {
   const { db, files } = c.var.p
   const key = `t/${game.id}/${randomId(8)}.${ext}`
   await files.put(key, data, data.byteLength)
-  await db.prepare('UPDATE games SET thumb = ?, updated_at = ? WHERE id = ?').bind(`/media/${key}`, now(), game.id).run()
-  if (game.thumb.startsWith('/media/')) c.var.p.waitUntil(files.deletePrefix(game.thumb.slice(7)))
-  return c.json({ thumb: `/media/${key}` })
+  // On a live game, a new creator's picture waits for the owner. No computer check can see what is in it.
+  const waits = game.status === 'published' && !isTrusted(c, requireUser(c))
+  const slot = waits ? 'next_thumb' : 'thumb'
+  await db.prepare(`UPDATE games SET ${slot} = ?, updated_at = ? WHERE id = ?`).bind(`/media/${key}`, now(), game.id).run()
+  if (game[slot].startsWith('/media/')) c.var.p.waitUntil(files.deletePrefix(game[slot].slice(7)))
+  return c.json({ thumb: `/media/${key}`, waits })
 })
 
 /** Deletes everything about a game: files, cover, votes and listing. */

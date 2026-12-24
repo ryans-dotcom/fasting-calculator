@@ -315,8 +315,8 @@ $('[data-snap]').addEventListener('click', () => snap())
 
 async function useCover(source, text) {
   try {
-    const url = await sendCover(game.id, source)
-    $('[data-cover-img]').src = url
+    const { thumb } = await sendCover(game.id, source)
+    $('[data-cover-img]').src = thumb
     hasCover = true
     coverSay(text)
   } catch (e) {

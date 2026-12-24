@@ -22,11 +22,14 @@ export interface PageProps {
 
 const absolute = (origin: string, url: string) => (url.startsWith('http') ? url : origin + url)
 
-/** The nameplate: a lit coin-slot button with the site's name on it. */
+const Slot = () => <span class="wordmark__slot"><i></i></span>
+
+/** The nameplate. “AI” sits on a lit arcade button with a coin slot for its I; any other name gets the slot in front of it. */
 const Wordmark = ({ name }: { name: string }) => (
   <a class="wordmark" href="/" aria-label={`${name} home`}>
-    <span class="wordmark__slot" aria-hidden="true"><i></i></span>
-    <span class="wordmark__name">{name}</span>
+    {/^AI\s/.test(name)
+      ? <span class="wordmark__ai" aria-hidden="true"><b>A<i></i></b>{name.slice(3)}</span>
+      : <><Slot /><span aria-hidden="true">{name}</span></>}
   </a>
 )
 

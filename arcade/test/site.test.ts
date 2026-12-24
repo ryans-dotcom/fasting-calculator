@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { bytes, makeGame, openSite, PAGE, SETUP_KEY, type Site, Visitor } from './helpers.ts'
+import { bytes, decide, makeGame, openSite, PAGE, SETUP_KEY, type Site, Visitor } from './helpers.ts'
 
 const run = Math.random().toString(36).slice(2, 7) // so the suite can also be repeated against a running site
 let site: Site, owner: Visitor, maker: Visitor, stranger: Visitor
@@ -22,7 +22,7 @@ test('the owner account needs the setup key, and there can only be one setup', a
 })
 
 test('every public page renders', async () => {
-  for (const path of ['/', '/new', '/trending', '/most-played', '/top-rated', '/c/puzzle', '/tag/3d', '/search?q=moth', '/favorites', '/create', '/guide', '/about', '/contact', '/advertise', '/parents', '/guidelines', '/terms', '/privacy', '/cookies', '/play-safe', '/takedown', '/leaderboards', '/copyright', '/login', '/signup', '/forgot', '/upload', '/game/night-overpass', '/by/Insert-Prompt-Studio', '/sitemap.xml', '/robots.txt', '/site.webmanifest', '/healthz']) {
+  for (const path of ['/', '/new', '/trending', '/most-played', '/top-rated', '/c/puzzle', '/tag/3d', '/search?q=moth', '/favorites', '/create', '/guide', '/about', '/contact', '/advertise', '/parents', '/guidelines', '/terms', '/privacy', '/cookies', '/play-safe', '/takedown', '/leaderboards', '/copyright', '/login', '/signup', '/forgot', '/upload', '/game/night-overpass', '/by/AI-Games-Studio', '/sitemap.xml', '/robots.txt', '/site.webmanifest', '/healthz']) {
     const res = await stranger.get(path)
     assert.equal(res.status, 200, path)
     assert.doesNotMatch(await res.text(), /undefined|\[object Object\]|NaN/, path)
@@ -37,7 +37,7 @@ test('a new creator’s game stays private until the owner approves it', async (
   assert.equal(sent.status, 'pending')
   assert.equal((await stranger.get(`/game/${game.slug}`)).status, 404)
   assert.match(await (await owner.get('/admin/review')).text(), new RegExp(`First Game ${run}`))
-  assert.equal((await owner.form(`/admin/review/${game.id}`, { verdict: 'approve' })).status, 302)
+  assert.equal((await decide(owner, game.id, 'approve')).status, 302)
   assert.equal((await stranger.get(`/game/${game.slug}`)).status, 200)
   assert.match(await (await stranger.get(`/search?q=first+${run}`)).text(), new RegExp(`First Game ${run}`))
   // Once live, its files are frozen.

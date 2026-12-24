@@ -25,7 +25,12 @@ export const app = new Hono<AppEnv>()
 const secrets = new WeakMap<object, Promise<string>>()
 const siteSecret = (p: Platform) => {
   let s = secrets.get(p.db)
-  if (!s) secrets.set(p.db, (s = p.db.prepare(`SELECT v FROM meta WHERE k = 'secret'`).first<{ v: string }>().then((r) => r!.v)))
+  if (!s) {
+    s = p.db.prepare(`SELECT v FROM meta WHERE k = 'secret'`).first<{ v: string }>().then((r) => r!.v)
+    // A failed read is not remembered, or one hiccup would break every later request.
+    s.catch(() => secrets.delete(p.db))
+    secrets.set(p.db, s)
+  }
   return s
 }
 
@@ -112,11 +117,24 @@ app.get('/healthz', (c) => c.text('ok'))
 app.get('/media/*', async (c) => {
   const key = new URL(c.req.url).pathname.slice('/media/'.length)
   if (!/^t\/g[a-z0-9]{14}\/g[a-z0-9]+\.(png|jpg|webp)$/.test(key)) return c.notFound()
-  if (await isWithdrawn(c.var.p.db, key.split('/')[1])) return c.notFound()
-  const file = await c.var.p.files.get(key)
+  const { p, user, origin } = c.var
+  const id = key.split('/')[1]
+  if (await isWithdrawn(p.db, id)) return c.notFound()
+  const edgeKey = `${origin}/~edge/${key}`
+  const hit = p.kind === 'cloudflare' ? await p.cache.match(edgeKey) : null
+  const headers = { 'Content-Type': key.endsWith('png') ? 'image/png' : key.endsWith('jpg') ? 'image/jpeg' : 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable' }
+  if (hit) return new Response(hit.body, { headers })
+  // Until a cover is on a live game, only its creator and the owner can open it.
+  const game = await p.db.prepare('SELECT status, owner_id, thumb FROM games WHERE id = ?').bind(id).first<{ status: string; owner_id: string; thumb: string }>()
+  const open = game?.status === 'published' && game.thumb === `/media/${key}`
+  const file = game && (open || user?.id === game.owner_id || user?.role === 'admin') ? await p.files.get(key) : null
+  // Pages and link previews made before a cover changed still ask for the old one. They get the new one.
+  if (!file && !open && game?.status === 'published' && game.thumb) return c.redirect(game.thumb)
   if (!file) return c.notFound()
-  const type = key.endsWith('png') ? 'image/png' : key.endsWith('jpg') ? 'image/jpeg' : 'image/webp'
-  return new Response(file.body as BodyInit, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable', ETag: file.etag } })
+  if (!open) headers['Cache-Control'] = 'private, no-store'
+  const res = new Response(file.body as BodyInit, { headers })
+  if (open && p.kind === 'cloudflare') p.waitUntil(p.cache.put(edgeKey, res.clone(), 86400))
+  return res
 })
 
 const wantsJson = (c: Ctx) => new URL(c.req.url).pathname.startsWith('/api/')

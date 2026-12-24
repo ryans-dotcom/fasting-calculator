@@ -28,5 +28,5 @@ export async function sendCover(gameId, source) {
   const res = await fetch(`/api/games/${gameId}/cover`, { method: 'PUT', body: await toCover(source) })
   const out = await res.json()
   if (!res.ok) throw new Error(out.error)
-  return out.thumb
+  return out
 }

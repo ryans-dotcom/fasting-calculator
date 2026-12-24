@@ -33,7 +33,7 @@ writeFileSync(join(out, 'files.js'), `globalThis.IP_FILES = ${JSON.stringify({ A
 await build({
   entryPoints: ['sandbox/host.js'], outfile: join(out, 'sandbox.js'), bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'none',
   jsx: 'automatic', jsxImportSource: 'hono/jsx', inject: ['sandbox/response.js'], conditions: ['browser'],
-  define: { 'import.meta.url': '"https://insertprompt.test/"', localStorage: '__kept', 'globalThis.localStorage': '__kept', sessionStorage: '__brief', 'globalThis.sessionStorage': '__brief' },
+  define: { 'import.meta.url': '"https://aigames.test/"', localStorage: '__kept', 'globalThis.localStorage': '__kept', sessionStorage: '__brief', 'globalThis.sessionStorage': '__brief' },
   // Some viewers refuse storage outright, and only asking for it would then stop everything.
   banner: { js: 'var __kept, __brief; try { __kept = window.localStorage; __brief = window.sessionStorage } catch {}' },
 })

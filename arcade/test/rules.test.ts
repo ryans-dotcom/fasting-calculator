@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test'
 import { housekeeping } from '../src/lib/housekeeping.ts'
 import { badName, concerns, refusal } from '../src/lib/screen.ts'
 import { showScore } from '../src/lib/scores.ts'
-import { makeGame, openSite, PAGE, SETUP_KEY, type Site, Visitor } from './helpers.ts'
+import { decide, makeGame, openSite, PAGE, SETUP_KEY, type Site, Visitor } from './helpers.ts'
 
 const run = Math.random().toString(36).slice(2, 7)
 const local = !process.env.BASE_URL
@@ -30,7 +30,7 @@ async function live(title: string, extra: Record<string, string> = {}, files?: R
   const game = await makeGame(maker, title, files)
   assert.equal((await maker.go('PUT', `/api/games/${game.id}`, details(title, extra))).status, 200)
   await maker.go('POST', `/api/games/${game.id}/submit`)
-  await owner.form(`/admin/review/${game.id}`, { verdict: 'approve' })
+  await decide(owner, game.id, 'approve')
   return game
 }
 const reportId = async (title: string) => (await text(owner.get('/admin/reports'))).split('<section class="panel report').find((s) => s.includes(title))?.match(/\/admin\/reports\/([a-z0-9-]+)/)?.[1]
@@ -193,6 +193,6 @@ test('every policy page is there, and the removal link is on every page', async 
   assert.match(await text(guest.get('/guidelines')), /Nudity, pornography and sexual content are banned completely/)
   assert.match(await text(guest.get('/takedown')), /within 48 hours/)
   assert.match(await text(guest.get('/privacy')), /Global Privacy Control/)
-  await owner.form('/admin/settings', { site_name: 'Insert Prompt', tagline: 'Free games people made with AI. Press play.', operator_name: 'Pat Example', law_place: 'the State of Ohio, United States', publishing: 'review', uploads_open: '1', signups_open: '1' })
+  await owner.form('/admin/settings', { site_name: 'AI Games', tagline: 'Free games people made with AI. Press play.', operator_name: 'Pat Example', law_place: 'the State of Ohio, United States', publishing: 'review', uploads_open: '1', signups_open: '1' })
   assert.match(await text(guest.get('/terms')), /law of the State of Ohio, United States/)
 })

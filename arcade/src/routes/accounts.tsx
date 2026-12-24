@@ -57,7 +57,8 @@ accounts.post('/login', async (c) => {
   const email = cleanText(f.email, 200).toLowerCase()
   const next = safeNext(f.next)
   const { db, hashRounds } = c.var.p
-  if (!(await allow(db, `login:${c.var.visitor}`, 20, 900)) || !(await allow(db, `login:${await sha256(email)}`, 10, 900)))
+  // A whole classroom can share one address, so the address limit is roomy. The limit per email is what stops guessing.
+  if (!(await allow(db, `login:${c.var.visitor}`, 60, 900)) || !(await allow(db, `login:${await sha256(email)}`, 10, 900)))
     return c.html(<LoginPage c={c} email={email} next={next} error="Too many tries. Wait 15 minutes and try again." />, 429)
   const row = await db.prepare('SELECT id, pass, banned FROM users WHERE email = ?').bind(email).first<{ id: string; pass: string | null; banned: number }>()
   const ok = await checkPassword(String(f.password ?? ''), row?.pass ?? null, hashRounds)
@@ -101,14 +102,31 @@ accounts.post('/signup', async (c) => {
   const problem = usernameProblem(username) ?? passwordProblem(password, email)
   if (problem) return fail(problem)
   // Generous on purpose: a whole school or phone network can share one address.
-  if (!(await allow(db, `signup:${c.var.visitor}`, 20, 3600))) return fail('Too many new accounts from here. Try again in an hour.', 429)
-  const taken = await db.prepare('SELECT email = ?1 AS sameEmail FROM users WHERE email = ?1 OR username = ?2').bind(email, username).first<{ sameEmail: number }>()
-  if (taken) return fail(taken.sameEmail ? 'There is already an account with that email. Try logging in.' : 'That player name is taken. Try another.', 409)
+  if (!(await allow(db, `signup:${c.var.visitor}`, 60, 3600))) return fail('Too many new accounts from here. Try again in an hour.', 429)
+  const taken = async () => {
+    const same = await db.prepare('SELECT id, pass, banned FROM users WHERE email = ?').bind(email).first<{ id: string; pass: string | null; banned: number }>()
+    if (!same) return (await db.prepare('SELECT 1 AS x FROM users WHERE username = ?').bind(username).first()) ? fail('That player name is taken. Try another.', 409) : null
+    // Pressing the button twice, or signing up again with the right password, simply logs you in.
+    if (!same.banned && (await allow(db, `login:${await sha256(email)}`, 10, 900)) && (await checkPassword(password, same.pass, hashRounds))) {
+      await logIn(c, same.id)
+      return c.redirect(next || '/leaderboards')
+    }
+    return fail('There is already an account with that email. Try logging in.', 409)
+  }
+  const early = await taken()
+  if (early) return early
   const id = randomId()
-  await db
-    .prepare('INSERT INTO users (id, email, username, pass, src, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(id, email, username, await hashPassword(password, hashRounds), cleanSource(getCookie(c, 'src')), now())
-    .run()
+  try {
+    await db
+      .prepare('INSERT INTO users (id, email, username, pass, src, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(id, email, username, await hashPassword(password, hashRounds), cleanSource(getCookie(c, 'src')), now())
+      .run()
+  } catch (e) {
+    // Two sign-ups for the same name or email in the same instant: the first one won.
+    const late = await taken()
+    if (late) return late
+    throw e
+  }
   await logIn(c, id)
   await countSource(c, 'signups')
   // site.js reads this once to report the sign-up to an ad pixel, if one is configured.

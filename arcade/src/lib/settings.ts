@@ -2,7 +2,7 @@ import type { DB } from '../platform/types.ts'
 
 /** Everything the owner can change from the admin panel, with its starting value. */
 export const DEFAULT_SETTINGS = {
-  site_name: 'Insert Prompt',
+  site_name: 'AI Games',
   tagline: 'Free games people made with AI. Press play.',
   contact_email: '',
   operator_name: '',

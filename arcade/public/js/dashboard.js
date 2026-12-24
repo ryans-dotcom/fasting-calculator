@@ -32,8 +32,9 @@ $('[data-edit-cover]')?.addEventListener('change', async (e) => {
   const msg = $('[data-cover-msg]')
   try {
     msg.textContent = 'Saving…'
-    $('[data-cover-img]').src = await sendCover(e.target.dataset.editCover, e.target.files[0])
-    msg.textContent = 'Saved.'
+    const { thumb, waits } = await sendCover(e.target.dataset.editCover, e.target.files[0])
+    $('[data-cover-img]').src = thumb
+    msg.textContent = waits ? 'Saved. We look at new covers first, so the old one shows until then.' : 'Saved.'
   } catch (err) {
     msg.textContent = err.message || 'That picture could not be read. Try a PNG or JPG.'
   }

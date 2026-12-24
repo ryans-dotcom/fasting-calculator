@@ -2,7 +2,7 @@ import type { CategoryId } from './lib/categories.ts'
 import type { Age } from './lib/content.ts'
 
 export const STUDIO_ID = 'studio'
-export const STUDIO_NAME = 'Insert-Prompt-Studio'
+export const STUDIO_NAME = 'AI-Games-Studio'
 
 export interface StarterGame {
   slug: string

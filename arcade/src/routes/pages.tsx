@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import type { AppEnv, Ctx } from '../context.ts'
+import type { DB } from '../platform/types.ts'
 import { CATEGORIES, categoryById } from '../lib/categories.ts'
 import { ageOf, CONTENT, contentList } from '../lib/content.ts'
 import { CARD, type GameCard, PAGE_SIZE, type Sort, gameById, gameBySlug, likePercent, listGames, relatedGames, searchGames } from '../lib/games.ts'
@@ -14,6 +15,18 @@ import { Board, ScoreTable } from './score-pages.tsx'
 
 export const pages = new Hono<AppEnv>()
 
+interface Facts { at: number; total: number; busy: string[] }
+const facts = new WeakMap<DB, Facts>()
+/** How many games there are, and the categories with enough of them to fill a shelf. A big library is counted every few minutes, not on every visit. */
+async function libraryFacts(db: DB): Promise<Facts> {
+  const last = facts.get(db)
+  if (last && last.total > 500 && Date.now() - last.at < 300_000) return last
+  const { results } = await db.prepare(`SELECT category, COUNT(*) AS n FROM games WHERE status = 'published' GROUP BY category ORDER BY SUM(hot) DESC`).all<{ category: string; n: number }>()
+  const now = { at: Date.now(), total: results.reduce((n, r) => n + r.n, 0), busy: results.filter((r) => r.n >= 5).slice(0, 5).map((r) => r.category) }
+  facts.set(db, now)
+  return now
+}
+
 pages.get('/', async (c) => {
   const { db } = c.var.p
   const [featured, hot, fresh, plays] = await Promise.all([
@@ -25,10 +38,8 @@ pages.get('/', async (c) => {
   const lead = [...featured, ...hot.filter((g) => !featured.some((f) => f.id === g.id))].slice(0, 15)
   const shown = new Set(lead.map((g) => g.id))
   const unseen = (list: GameCard[]) => (list.every((g) => shown.has(g.id)) ? [] : list)
-  const total = (await db.prepare(`SELECT COUNT(*) AS n FROM games WHERE status = 'published'`).first<{ n: number }>())!.n
-  // Category shelves appear once a category has enough games to fill one.
-  const counts = (await db.prepare(`SELECT category, COUNT(*) AS n FROM games WHERE status = 'published' GROUP BY category HAVING n >= 5 ORDER BY SUM(hot) DESC LIMIT 5`).all<{ category: string }>()).results
-  const shelves = await Promise.all(counts.map(async (r) => ({ cat: categoryById(r.category), games: await listGames(db, { sort: 'hot', category: r.category, limit: 6 }) })))
+  const { total, busy } = await libraryFacts(db)
+  const shelves = await Promise.all(busy.map(async (id) => ({ cat: categoryById(id), games: await listGames(db, { sort: 'hot', category: id, limit: 6 }) })))
   return c.html(
     <Page c={c} title={c.var.s.site_name} commercial schema={{ '@context': 'https://schema.org', '@type': 'WebSite', name: c.var.s.site_name, url: c.var.origin, potentialAction: { '@type': 'SearchAction', target: `${c.var.origin}/search?q={q}`, 'query-input': 'required name=q' } }}>
       <div class="lead">
@@ -133,7 +144,8 @@ pages.get('/search', async (c) => {
 })
 
 pages.get('/random', async (c) => {
-  const row = await c.var.p.db.prepare(`SELECT slug FROM games WHERE status = 'published' ORDER BY RANDOM() LIMIT 1`).first<{ slug: string }>()
+  const row = await c.var.p.db.prepare(`SELECT slug FROM games WHERE status = 'published' ORDER BY hot DESC LIMIT 1
+    OFFSET ABS(RANDOM()) % MAX(1, (SELECT COUNT(*) FROM (SELECT 1 FROM games WHERE status = 'published' LIMIT 500)))`).first<{ slug: string }>()
   return c.redirect(row ? `/game/${row.slug}` : '/')
 })
 

@@ -33,15 +33,20 @@ const YEAR = 365 * 86400
 
 const memo = new WeakMap<DB, { at: number; ids: Set<string> }>()
 
-/** Files of withdrawn games are refused even where a copy is still cached. */
+/**
+ * Files of withdrawn games are refused even where a copy is still cached. Copies last a day, so
+ * recent removals are enough here. Anything not in a cache is checked against the full list below.
+ */
 export async function isWithdrawn(db: DB, id: string): Promise<boolean> {
   let m = memo.get(db)
   if (!m || Date.now() - m.at > 30_000) {
-    const { results } = await db.prepare('SELECT id FROM withdrawn ORDER BY at DESC LIMIT 5000').all<{ id: string }>()
+    const { results } = await db.prepare('SELECT id FROM withdrawn WHERE at > ? ORDER BY at DESC LIMIT 5000').bind(now() - 3 * 86400).all<{ id: string }>()
     memo.set(db, (m = { at: Date.now(), ids: new Set(results.map((r) => r.id)) }))
   }
   return m.ids.has(id)
 }
+
+export const everWithdrawn = async (db: DB, id: string) => !!(await db.prepare('SELECT 1 AS x FROM withdrawn WHERE id = ?').bind(id).first())
 
 export async function withdraw(p: Platform, game: Pick<Game, 'id' | 'live_version' | 'next_version'>, note: string) {
   const t = now()
@@ -80,8 +85,9 @@ export async function blockCopies(c: Ctx, game: Game, reason: string) {
     const rows = await db.prepare(`SELECT hash FROM files WHERE version_id = ? AND hash != '' LIMIT 500`).bind(v).all<{ hash: string }>()
     for (const r of rows.results) hashes.add(r.hash)
   }
-  if (game.thumb.startsWith('/media/')) {
-    const cover = await files.get(game.thumb.slice(7))
+  for (const thumb of [game.thumb, game.next_thumb]) {
+    if (!thumb.startsWith('/media/')) continue
+    const cover = await files.get(thumb.slice(7))
     if (cover) hashes.add(await sha256Bytes(await new Response(cover.body as BodyInit).arrayBuffer()))
   }
   if (hashes.size) await db.batch([...hashes].map((h) => db.prepare('INSERT OR IGNORE INTO blocked_files (hash, reason, at) VALUES (?, ?, ?)').bind(h, reason, now())))

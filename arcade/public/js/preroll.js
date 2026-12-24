@@ -122,11 +122,12 @@ async function vast(options, stage) {
         resizer.observe(stage)
       }, false)
       const request = new ima.AdsRequest()
+      // Networks leave blanks in the address for the time and the page. Unfilled blanks earn nothing.
       request.adTagUrl = options.vast
-      // Visitors who opted out get ads that are not based on their browsing.
-      if ((navigator.globalPrivacyControl || navigator.doNotTrack === '1') && /doubleclick\.net/.test(options.vast)) request.adTagUrl += `${options.vast.includes('?') ? '&' : '?'}npa=1&rdp=1`
         .replace(/\[(timestamp|cachebuster|cb|random)\]|\{\{?(timestamp|cachebuster|cb|random)\}?\}/gi, String(Date.now()))
         .replace(/\[(url|page_url|referrer)\]|\{\{?(url|page_url|referrer)\}?\}/gi, encodeURIComponent(location.href))
+      // Visitors who opted out get ads that are not based on their browsing.
+      if ((navigator.globalPrivacyControl || navigator.doNotTrack === '1') && /doubleclick\.net/.test(options.vast)) request.adTagUrl += `${options.vast.includes('?') ? '&' : '?'}npa=1&rdp=1`
       request.linearAdSlotWidth = stage.clientWidth
       request.linearAdSlotHeight = stage.clientHeight
       request.setAdWillAutoPlay(true)

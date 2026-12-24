@@ -2,7 +2,7 @@
 import { app } from '../src/app.tsx'
 import { asset, assetsUnder, openPlatform } from './platform.js'
 
-export const ORIGIN = 'https://insertprompt.test'
+export const ORIGIN = 'https://aigames.test'
 
 /** Browsers refuse to set these two headers on a request, but the site needs to read them. */
 class SiteRequest extends Request {

@@ -23,7 +23,12 @@ admin.use('*', async (c, next) => {
   await next()
 })
 
-const QUEUE = `FROM games g JOIN users u ON u.id = g.owner_id JOIN versions v ON v.id = g.next_version WHERE v.status = 'submitted' AND g.status IN ('pending', 'published', 'rejected')`
+/** New games and updates, plus covers and text that changed on a live game since the owner approved it. */
+const QUEUE = `FROM games g JOIN users u ON u.id = g.owner_id LEFT JOIN versions v ON v.id = g.next_version AND v.status = 'submitted'
+  WHERE (v.id IS NOT NULL AND g.status IN ('pending', 'published', 'rejected')) OR (g.status = 'published' AND (g.next_thumb != '' OR g.edited = 1))`
+
+/** What exactly is being approved. If the creator changes anything after the owner opened the list, this no longer matches. */
+const seenAs = (g: { updated_at: number; next_thumb: string }, version: string | null) => [version ?? '', g.next_thumb, g.updated_at].join('|')
 
 const TABS = [
   ['/admin', 'Overview'], ['/admin/review', 'Review'], ['/admin/games', 'Games'], ['/admin/reports', 'Reports'],
@@ -149,30 +154,39 @@ admin.get('/review', async (c) => {
   const { db } = c.var.p
   const items = (
     await db
-      .prepare(`SELECT g.*, u.username AS owner, u.created_at AS joined, v.entry, v.bytes, v.file_count, v.hits, (SELECT COUNT(*) FROM games y WHERE y.owner_id = u.id AND y.status = 'removed') AS strikes, (SELECT COUNT(*) FROM games x WHERE x.owner_id = u.id AND x.status = 'published') AS live ${QUEUE} ORDER BY g.updated_at LIMIT 30`)
-      .all<Game & { joined: number; entry: string; bytes: number; file_count: number; live: number; hits: string; strikes: number }>()
+      .prepare(`SELECT g.*, u.username AS owner, u.created_at AS joined, v.id AS waiting, v.entry, v.bytes, v.file_count, v.hits, (SELECT COUNT(*) FROM games y WHERE y.owner_id = u.id AND y.status = 'removed') AS strikes, (SELECT COUNT(*) FROM games x WHERE x.owner_id = u.id AND x.status = 'published') AS live ${QUEUE} ORDER BY g.updated_at LIMIT 30`)
+      .all<Game & { joined: number; waiting: string | null; entry: string; bytes: number; file_count: number; live: number; hits: string | null; strikes: number }>()
   ).results
   return c.html(
     <Shell c={c} title="Review" lead={items.length ? <>Play each game for a minute before it goes live. Look for nudity, hate, copied characters and a truthful age rating. <a href="/guidelines" target="_blank">Content rules</a></> : undefined} scripts={['/js/admin.js']}>
+      {c.req.query('changed') && <p class="notice notice--bad" role="alert">That game changed while you were looking at it, so nothing was approved. Please check it again.</p>}
       {items.length === 0 && <p class="empty">Nothing is waiting. New uploads from people you have not approved before will appear here.</p>}
       {items.map((g) => (
         <section class="panel review">
-          <div class="review__play" data-review={gameFileUrl(c.var.p, g.id, g.next_version!, g.entry)} data-sandbox={sandboxFor(c.var.p)} data-allow={FRAME_ALLOW}>
-            <img src={coverOf(g)} alt="" /><button type="button" class="playbtn">Test play</button>
-          </div>
+          {g.waiting ? (
+            <div class="review__play" data-review={gameFileUrl(c.var.p, g.id, g.waiting, g.entry)} data-sandbox={sandboxFor(c.var.p)} data-allow={FRAME_ALLOW}>
+              <img src={g.next_thumb || coverOf(g)} alt="" /><button type="button" class="playbtn">Test play</button>
+            </div>
+          ) : (
+            <div class="review__play"><img src={g.next_thumb || coverOf(g)} alt={g.next_thumb ? 'The new cover' : 'The cover'} /></div>
+          )}
           <div>
-            <h2>{g.title}{g.status === 'published' && ' (update)'}</h2>
-            <p>By <a href={`/by/${g.owner}`}>{g.owner}</a>, {plural(g.live, 'game')} live. {categoryById(g.category)?.name}. {plural(g.file_count, 'file')}, {g.bytes < 1e6 ? `${Math.ceil(g.bytes / 1e3)} KB` : `${(g.bytes / 1e6).toFixed(1)} MB`}.</p>
+            <h2>{g.title}{g.status === 'published' && (g.waiting ? ' (update)' : g.next_thumb ? ' (new cover)' : ' (new text)')}</h2>
+            <p>By <a href={`/by/${g.owner}`}>{g.owner}</a>, {plural(g.live, 'game')} live. {categoryById(g.category)?.name}.{g.waiting && <> {plural(g.file_count, 'file')}, {g.bytes < 1e6 ? `${Math.ceil(g.bytes / 1e3)} KB` : `${(g.bytes / 1e6).toFixed(1)} MB`}.</>}</p>
+            {g.next_thumb && <p class="notice">The picture shown here is new. Players still see the old one until you approve it.</p>}
+            {g.edited === 1 && <p class="notice">The creator changed the text or age rating after you approved this game. It is already showing. <a href={`/game/${g.slug}`} target="_blank">See the page</a></p>}
             <p><strong>{ageOf(g.age).label}.</strong> {contentList(g.content).map((k) => CONTENT[k].label).join(', ') || 'Nothing sensitive declared'}. {g.score_mode ? `Leaderboard: ${g.score_mode === 'low' ? 'lowest' : 'highest'} wins.` : 'No leaderboard.'}</p>
             {g.strikes > 0 && <p class="notice notice--bad">{g.owner} has had {plural(g.strikes, 'game')} taken down before.</p>}
             {g.hits && <div class="notice notice--bad"><strong>The word check found something to look at:</strong><ul>{g.hits.split('\n').map((h) => <li>{h}</li>)}</ul></div>}
             {g.description && <p class="pre">{g.description}</p>}
             {g.prompt && <details><summary>The prompt they published</summary><p class="pre">{g.prompt}</p></details>}
             <form method="post" action={`/admin/review/${g.id}`}>
+              <input type="hidden" name="seen" value={seenAs(g, g.waiting)} />
               <label class="choice"><input type="checkbox" name="trust" value="1" />Trust {g.owner}: publish their future games without review</label>
               <label class="field"><span>Note to the creator (needed when sending back)</span><textarea name="note" rows={2} maxlength={400}></textarea></label>
               <button class="btn btn--ticket" name="verdict" value="approve">Approve</button>
               <button class="btn" name="verdict" value="reject">Send back</button>
+              {g.status === 'published' && <button class="btn btn--danger" name="verdict" value="down">Take the game down</button>}
             </form>
           </div>
         </section>
@@ -185,16 +199,30 @@ admin.post('/review/:id', async (c) => {
   const f = await c.req.parseBody()
   const game = await gameById(c.var.p.db, c.req.param('id'))
   if (!game) return c.redirect('/admin/review')
-  const { db } = c.var.p
+  const { db, files } = c.var.p
+  const waiting = game.next_version && (await db.prepare(`SELECT id FROM versions WHERE id = ? AND status = 'submitted'`).bind(game.next_version).first<{ id: string }>())
+  // Only what the owner saw can be approved, never something uploaded a moment later.
+  if (f.seen !== seenAs(game, waiting ? waiting.id : null)) return c.redirect('/admin/review?changed=1')
+  const drop = (thumb: string) => { if (thumb.startsWith('/media/')) c.var.p.waitUntil(files.deletePrefix(thumb.slice(7))) }
   if (f.verdict === 'approve') {
-    await goLive(c, game)
+    if (waiting) await goLive(c, game)
+    if (game.next_thumb) {
+      await db.prepare(`UPDATE games SET thumb = next_thumb, next_thumb = '' WHERE id = ?`).bind(game.id).run()
+      drop(game.thumb)
+    }
+    await db.prepare(`UPDATE games SET edited = 0, note = '' WHERE id = ?`).bind(game.id).run()
     if (f.trust) await db.prepare('UPDATE users SET trusted = 1 WHERE id = ?').bind(game.owner_id).run()
+  } else if (f.verdict === 'down') {
+    await withdraw(c.var.p, game, cleanText(f.note, 400) || 'It broke the content rules.')
+    await closeReports(c, `game_id = ?`, game.id, 'removed')
   } else {
     const note = cleanText(f.note, 400) || 'This version does not follow the content rules or did not load. Please fix it and upload again.'
-    if (game.next_version) await dropVersion(c, game.next_version)
+    if (waiting) await dropVersion(c, waiting.id)
+    drop(game.next_thumb)
     await db
-      .prepare(`UPDATE games SET status = CASE WHEN live_version IS NULL THEN 'rejected' ELSE status END, next_version = NULL, note = ?, updated_at = ? WHERE id = ?`)
-      .bind(note, now(), game.id)
+      .prepare(`UPDATE games SET status = CASE WHEN live_version IS NULL THEN 'rejected' ELSE status END, next_version = CASE WHEN next_version = ? THEN NULL ELSE next_version END,
+                  next_thumb = '', edited = 0, note = ?, updated_at = ? WHERE id = ?`)
+      .bind(waiting ? waiting.id : '', note, now(), game.id)
       .run()
   }
   return c.redirect('/admin/review')

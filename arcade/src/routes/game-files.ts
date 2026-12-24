@@ -3,7 +3,7 @@ import type { Platform } from '../platform/types.ts'
 import type { Settings } from '../lib/settings.ts'
 import { contentTypeFor, isHtml } from '../lib/mime.ts'
 import { SHIM } from '../lib/shim.ts'
-import { isWithdrawn } from '../lib/takedown.ts'
+import { everWithdrawn, isWithdrawn } from '../lib/takedown.ts'
 import { jsonForScript, safePath } from '../lib/util.ts'
 
 /**
@@ -81,6 +81,8 @@ function parseRange(header: string | undefined, size: number) {
 export async function serveGameFile(c: Ctx, versionId: string, rawPath: string, pinned = true): Promise<Response> {
   const { p } = c.var
   if (!/^(g[a-z0-9]{14}|starter-[a-z0-9-]+)$/.test(versionId)) return missing()
+  // Uploaded pages only ever run inside a game page. Opened by themselves they could pose as this site.
+  if (c.req.header('sec-fetch-dest') === 'document') return c.redirect(`${c.var.origin}/`)
   if (await isWithdrawn(p.db, versionId)) return missing()
   if (rawPath === '~warm') return warmPage(c, versionId)
 
@@ -127,6 +129,7 @@ export async function serveGameFile(c: Ctx, versionId: string, rawPath: string, 
       return new Response(hit.body, { headers })
     }
   }
+  if (await everWithdrawn(p.db, versionId)) return missing()
 
   const rangeHeader = html ? undefined : c.req.header('range')
   if (rangeHeader || c.req.header('if-none-match')) {

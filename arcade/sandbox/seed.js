@@ -41,7 +41,11 @@ export async function seed(site, samples, step = () => {}) {
     await api(who, 'POST', `/games/${id}/submit`, {})
     return { id, slug }
   }
-  const approve = (id) => visit('owner', `/admin/review/${id}`, form({ verdict: 'approve' }))
+  const approve = async (id) => {
+    const page = await (await visit('owner', '/admin/review')).text()
+    const seen = page.split(`action="/admin/review/${id}"`)[1].match(/name="seen" value="([^"]*)"/)[1]
+    return visit('owner', `/admin/review/${id}`, form({ verdict: 'approve', seen }))
+  }
   const pop = await upload('creator', 'pop-rush', {
     title: 'Pop Rush', category: 'arcade', tool: 'Claude', tags: 'bubbles, reflex, quick', controls: 'Tap or click a bubble to pop it.', age: 'everyone', score_mode: 'high', score_unit: 'points', score_key: 'popRushHighScore',
     description: 'Thirty seconds, a sky full of bubbles, and small ones pay better.', prompt: 'Make a bubble popping game where small bubbles are worth more and it speeds up.',

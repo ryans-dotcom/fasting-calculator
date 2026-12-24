@@ -11,8 +11,8 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const inCI = !!process.env.CI
 const token = process.env.CLOUDFLARE_API_TOKEN
-const NAME = 'insert-prompt'
-const BUCKET = 'insert-prompt-games'
+const NAME = 'ai-games'
+const BUCKET = 'ai-games-files'
 const CONFIG = 'wrangler.deploy.json'
 const say = (text) => console.log(`\n${text}`)
 const stop = (text) => {
@@ -93,10 +93,14 @@ const config = {
   ] }),
 }
 writeFileSync(CONFIG, JSON.stringify(config, null, 2))
-if (key) writeFileSync('.secrets.deploy.json', JSON.stringify({ SETUP_KEY: key }), { mode: 0o600 })
+// Only what you gave is sent. Secrets that are already on Cloudflare and not listed here stay as they are.
+const secrets = Object.fromEntries([['SETUP_KEY', key], ['RESEND_API_KEY', process.env.RESEND_API_KEY], ['MAIL_FROM', process.env.MAIL_FROM]].map(([k, v]) => [k, v?.trim()]).filter(([, v]) => v))
+if (!!secrets.RESEND_API_KEY !== !!secrets.MAIL_FROM) say('Note: password emails need both RESEND_API_KEY and MAIL_FROM. Only one is set, so they stay off.')
+const hasSecrets = Object.keys(secrets).length > 0
+if (hasSecrets) writeFileSync('.secrets.deploy.json', JSON.stringify(secrets), { mode: 0o600 })
 let live
 try {
-  live = wrangler(['deploy', '-c', CONFIG, ...(key ? ['--secrets-file', '.secrets.deploy.json'] : [])], { show: true })
+  live = wrangler(['deploy', '-c', CONFIG, ...(hasSecrets ? ['--secrets-file', '.secrets.deploy.json'] : [])], { show: true })
 } finally {
   rmSync('.secrets.deploy.json', { force: true })
 }

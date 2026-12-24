@@ -14,6 +14,6 @@ const [out, base, email, password] = process.argv.slice(2), game = path.resolve(
   await p.frames().find((f) => /\/g\//.test(f.url())).click('.scr button'); await p.waitForTimeout(500)
   await p.evaluate(() => document.querySelector('[data-testbed]').scrollIntoView({ block: 'center' })); await shot('test')
   await p.fill('[data-details] [name=title]', 'My Mirror Game'); await p.selectOption('[name=category]', 'puzzle'); await p.click('[data-snap]'); await p.waitForTimeout(1500)
-  await p.check('[data-details] input[type=checkbox]'); await p.click('[data-publish]'); await p.waitForURL(/\/game\//); await tidy(); await p.waitForTimeout(700); await shot('live')
+  await p.check('[data-details] [name=agree]'); await p.click('[data-publish]'); await p.waitForURL(/\/game\//); await tidy(); await p.waitForTimeout(700); await shot('live')
   await b.close()
 })()

@@ -1,4 +1,4 @@
-# Insert Prompt
+# AI Games
 
 A games site where people publish the games they made with AI, and everyone else plays them free in the browser, on iPhone, Android, tablets and computers.
 

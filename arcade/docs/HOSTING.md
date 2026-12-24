@@ -130,7 +130,7 @@ To update: `git pull`, then the last command again.
 **Cloudflare** keeps your database history for 30 days on the paid plan ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)). For your own copy of accounts, settings and scores, run this now and then:
 
 ```
-npx wrangler d1 export insert-prompt --remote --output backup.sql
+npx wrangler d1 export ai-games --remote --output backup.sql
 ```
 
 **Your own computer or server:** everything is in one folder. This saves it to `backup.tgz`:
@@ -145,7 +145,7 @@ A backup holds people's email addresses. Keep it private, and never add it to th
 
 ## Password emails (optional)
 
-People who forget a password need an email. Make a free account at [resend.com](https://resend.com), confirm your domain there and create a key. On Cloudflare, open **Workers & Pages**, **insert-prompt**, **Settings**, **Variables and Secrets**, and add two secrets: `RESEND_API_KEY` and `MAIL_FROM` (such as `Insert Prompt <hello@example.com>`). For B and C, put them in `.env`. Without this, press **Password link** next to the person under **Admin**, **People**, and send them the link yourself.
+People who forget a password need an email. Make a free account at [resend.com](https://resend.com), confirm your domain there and create a key. On Cloudflare, open **Workers & Pages**, **ai-games**, **Settings**, **Variables and Secrets**, and add two secrets: `RESEND_API_KEY` and `MAIL_FROM` (such as `AI Games <hello@example.com>`). For B and C, put them in `.env`. Without this, press **Password link** next to the person under **Admin**, **People**, and send them the link yourself.
 
 ## If something goes wrong
 

@@ -3,16 +3,17 @@
 // The folder holds <game>.mp4 (from film.cjs) and up0-empty … up3-live.png (the upload flow).
 // Needs Playwright and ffmpeg, which Claude Code's cloud machine has.
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), fs = require('fs'), path = require('path')
-const film = path.resolve(process.argv[2]), NAME = process.argv[3] ?? 'Insert Prompt', root = path.resolve(__dirname, '../..'), out = path.join(root, 'marketing')
+const film = path.resolve(process.argv[2]), NAME = process.argv[3] ?? 'AI Games', root = path.resolve(__dirname, '../..'), out = path.join(root, 'marketing')
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ads-')), uri = (f) => `data:${/svg$/.test(f) ? 'image/svg+xml' : /woff2$/.test(f) ? 'font/woff2' : /webp$/.test(f) ? 'image/webp' : 'image/png'};base64,${fs.readFileSync(f).toString('base64')}`
 const pub = (f) => uri(path.join(root, 'public', f)), shot = (n) => uri(path.join(film, `${n}.png`)), cover = (g) => pub(`starter/${g}/cover.webp`)
 const css = `@font-face{font-family:D;src:url(${pub('fonts/dela-gothic-one.woff2')})}@font-face{font-family:O;src:url(${pub('fonts/onest.woff2')});font-weight:100 900}
 *{box-sizing:border-box;margin:0}body{width:1080px;height:1350px;position:relative;overflow:hidden;color:#fff;font-family:O}.ink{background:#1d1640}
 h1{font:400 68px/1.12 D;text-wrap:balance}.top{position:absolute;inset:0 0 auto;height:270px;padding:0 56px;display:flex;align-items:center;background:#1d1640;border-bottom:10px solid #ff5b3a}
 .foot{position:absolute;inset:auto 0 0;height:180px;padding:0 56px;display:flex;align-items:center;justify-content:space-between;background:#1d1640}
-.mark{display:flex;align-items:center;gap:20px;font:400 38px/1 D}.mark img{width:68px;border-radius:14px}.foot p{font:600 31px/1.35 O;color:#d9d3f5;text-align:right}
+.mark{display:flex;align-items:center;gap:20px;font:400 38px/1 D}.mark img{width:68px;border-radius:14px}.ai{gap:.36em;font-size:44px}.ai b{display:inline-flex;align-items:center;gap:.1em;height:1.52em;padding:0 .3em .16em .26em;border-radius:.36em;background:#ffc53d;box-shadow:inset 0 -.16em 0 #ff5b3a;color:#1d1640;font-weight:400}.ai i{width:.235em;height:.74em;border-radius:.12em;background:#1d1640}.foot p{font:600 31px/1.35 O;color:#d9d3f5;text-align:right}
 .carpet{position:absolute;inset:0;background:url(${pub('img/carpet.svg')}) 0 0/420px;opacity:.9}`
-const mark = `<div class="mark"><img src="${pub('img/icon-192.png')}">${NAME}</div>`, foot = (t) => `<div class="foot">${mark}<p>${t}</p></div>`
+// Matches the site's own nameplate: "AI" on a lit button with a coin slot for its I, or the icon in front of any other name.
+const mark = /^AI\s/.test(NAME) ? `<div class="mark ai"><b>A<i></i></b>${NAME.slice(3)}</div>` : `<div class="mark"><img src="${pub('img/icon-192.png')}">${NAME}</div>`, foot = (t) => `<div class="foot">${mark}<p>${t}</p></div>`
 const caption = (t) => `<div class="top"><h1>${t}</h1></div>${foot('Free in your browser.<br>Phone or computer.')}`
 const end = (g, title) => `<div class="ink" style="position:absolute;inset:0"><div class="carpet"></div></div><div style="position:absolute;inset:150px 60px;background:#1d1640;border-radius:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px;text-align:center;padding:50px"><img src="${cover(g)}" style="width:820px;border-radius:26px"><h1 style="font-size:84px">${title}</h1><p style="font:600 42px/1.4 O;color:#d9d3f5">Play it free. No download, no sign-up.</p>${mark}</div>`
 const PLAYERS = [
