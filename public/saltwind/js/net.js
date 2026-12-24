@@ -75,4 +75,6 @@ export class Net {
   /** A peer's clock, seen from here, with a little delay so there is always a next state to glide towards. */
   time(q) { return now() - q.off - 0.17; }
 }
+/** net-solo.js, which takes this file's place on sealed-in sites, says true. */
+export const SOLO = false;
 export { now };

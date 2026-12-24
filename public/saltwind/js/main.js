@@ -68,7 +68,7 @@ class Game {
   pause() { if (this.state !== 'play') return; this.state = 'pause'; this.ui.show('pause'); this.layout(); this.cue('back'); this.audio.duck = 0.45; this.audio.volumes(); }
   resume() { this.photo = null; for (const p of this.players) p.rig.cam.clearViewOffset(); this.state = 'play'; this.input.flush(); this.ui.show(null); this.layout(); this.audio.duck = 1; this.audio.volumes(); }
   finished(m) {
-    const r = m.over; if (m.kind === 'lesson') { if (m.demo) { this.say('And that is all there is to it.', 4); setTimeout(() => { if (this.mode === m) this.ui.show('lessons', { id: m.def.id }), (this.state = 'menu'), this.menuFromFlight(m.def); }, 3200); return; } const S = this.save, id = m.def.id, old = S.best[id]; r.old = old?.score ?? null; r.record = !old || r.score > old.score; if (r.record) { S.best[id] = { score: r.score, time: Math.round(r.time * 10) / 10 }; if (r.score >= 70) saveGhost(id, r.log); } this.keep(); }
+    const r = m.over; if (m.kind === 'lesson') { if (m.demo) { this.say('And that is all there is to it.', 4); setTimeout(() => { if (this.mode === m) this.ui.show('lessons', { id: m.def.id }), (this.state = 'menu'), this.menuFromFlight(m.def); }, 3200); return; } const S = this.save, id = m.def.id, old = S.best[id]; r.old = old?.score ?? null; r.record = !old || r.score > old.score; if (r.record) { S.best[id] = { score: r.score, time: Math.round(r.time * 10) / 10 }; if (r.score >= 70) saveGhost(id, r.log); } this.keep(); /* some games sites keep a leaderboard, and offer this to report to it */ try { window.postHighScore?.(this.total()); } catch { /* their loss */ } }
     else if (r.won) { this.save.wins[m.spec.k] = (this.save.wins[m.spec.k] || 0) + 1; this.keep(); }
     this.cue(m.kind === 'party' ? (r.won ? 'fanfare' : 'big') : 'ready'); setTimeout(() => { if (this.mode !== m) return; this.state = 'result'; $('#say').classList.remove('on'); this.layout(); this.ui.show('result', { m }); if (m.kind === 'lesson') { setTimeout(() => this.cue('stamp'), 620); if (r.score >= 85) setTimeout(() => this.cue('fanfare'), 1000); } }, m.kind === 'party' ? 1200 : 2100);
   }
@@ -83,6 +83,8 @@ class Game {
   /** What the action button does when the lesson has no use for it. */
   action(P) { const f = P.flight; if (f.crashed || f.ground) return; if (f.kind === 'puddle') { b.set(0, -3, 0).add(f.vel); a.copy(f.pos).y -= 2.2; this.shots.fire('balloon', a, b, P.name); this.cue('drop'); if (this.net.on) this.net.event('ball', [a.x, a.y, a.z, b.x, b.y, b.z].map((q) => Math.round(q * 10) / 10)); } else if (f.kind === 'bellows' || f.kind === 'marrow') { a.copy(f.pos).y -= 1.4; this.shots.fire('parcel', a, f.vel, P.name); this.cue('drop'); } }
 
+  /** Every lesson's best marks, added up. */
+  total() { return Object.values(this.save.best).reduce((a, b) => a + (b?.score || 0), 0); }
   friends() { const out = []; for (const q of this.net.peers.values()) if (q.live) out.push({ p: q.shade.pos, name: q.name, col: q.col, emote: q.emoteT > now() ? q.emote : null }); return out; }
 
   /** One slice of flying. Used by the frame loop and by the tests. */

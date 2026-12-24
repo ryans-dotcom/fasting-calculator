@@ -23,7 +23,7 @@ export async function bakeWorld(onProgress) {
   await Promise.all(Array.from({ length: lanes }, () => new Promise((resolve) => {
     let w, cur, alive = false;
     const giveUp = () => { w?.terminate(); if (cur) jobs.push(cur); cur = null; resolve(); };
-    try { w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); } catch { return resolve(); }
+    try { w = self.SALTWIND_WORKER ? new Worker(URL.createObjectURL(new Blob([self.SALTWIND_WORKER], { type: 'text/javascript' }))) : new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); } catch { return resolve(); }
     const next = () => { cur = jobs.pop(); if (!cur) { w.terminate(); return resolve(); } w.postMessage({ HN, CELL, HALF, z0: cur[0], z1: cur[1] }); };
     w.onmessage = (e) => { alive = true; put(e.data); cur = null; step(); next(); };
     w.onerror = giveUp;

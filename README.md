@@ -56,6 +56,7 @@ An original 3D island flying game lives in `public/saltwind/`. It is separate fr
 - **Flying with friends:** choose *Fly with friends*, *Open a room*, then send the link or the four-letter code. Players connect straight to each other. The free public PeerJS service introduces them, so some strict work or school networks may block it
 - **Controls:** keyboard, gamepad or touch. The pause screen lists them
 - **Code:** `js/lessons.js` holds the lessons, `js/layout.js` the map, `js/physics.js` the flight model and `js/net.js` the online part. `vendor/` holds three.js and PeerJS, both MIT licensed
+- **Uploading to a games site:** `npm install`, then `node scripts/build-saltwind-upload.mjs`. This packs the game into one page and a ZIP in `saltwind-upload/`, without the online rooms, for sites that seal each game in. Finished lessons report the club score through `window.postHighScore` where the site offers it
 
 ---
 
