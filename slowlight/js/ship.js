@@ -49,11 +49,14 @@ export function randomDesign(r = Math.random) {
 export const fixDesign = d => { const o = { ...BASIC, ...d, extras: Array.isArray(d?.extras) ? d.extras.filter(e => EXTRAS.some(x => x[0] === e)) : [], s: { ...BASIC.s, ...(d?.s || {}) } }; for (const k of ['cockpit', 'hull', 'wing', 'engine', 'tail']) if (!PARTS[k].some(p => p[0] === o[k])) o[k] = BASIC[k]; if (!PARTS.wing.some(p => p[0] === o.wing2)) o.wing2 = 'none'; if (!FINISH[o.finish]) o.finish = 'satin'; for (const [k, , a, b] of SLIDERS) o.s[k] = Math.min(b, Math.max(a, +o.s[k] || 0)); return o }
 
 // ---- loading -------------------------------------------------------------------
+// Some hosts will not serve .glb files to everyone, so the same bytes may sit beside it as text (see pack-text.mjs).
 export async function loadModels(url, onProgress) {
-  const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status)
+  let text = false, res = await fetch(url).catch(() => null)
+  if (!res?.ok) { text = true; res = await fetch(url + '.json'); if (!res.ok) throw new Error(url + ' ' + res.status) }
   const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), chunks = []; let got = 0
-  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProgress?.(got, total) }
-  const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length }
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProgress?.(text ? got * .75 : got, text ? 0 : total) }
+  let buf = new Uint8Array(got), o = 0; for (const c of chunks) { buf.set(c, o); o += c.length }
+  if (text) { const s = atob(JSON.parse(new TextDecoder().decode(buf)).glb); buf = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) buf[i] = s.charCodeAt(i) }
   const g = await new GLTFLoader().parseAsync(buf.buffer, ''); g.scene.updateMatrixWorld(true)
   const out = {}, v = new THREE.Vector3(), nm = new THREE.Matrix3()
   g.scene.traverse(m => {

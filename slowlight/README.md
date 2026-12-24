@@ -33,6 +33,8 @@ Only needed if you change something in `blender/`. It uses Blender as a Python m
     cd slowlight/blender
     PYTHON=python3 ./build.sh
 
+If a host will not serve `.glb` files, run `node blender/pack-text.mjs` and upload the `.glb.json` files it writes to `assets/`. The game falls back to them by itself.
+
 ## Credits
 
 - [three.js](https://threejs.org) (MIT), copied into `vendor/`
