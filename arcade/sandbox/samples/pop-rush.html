@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pop Rush</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0f2a3d;color:#fff;font:600 18px/1.3 system-ui,sans-serif;user-select:none}canvas{display:block}#hud{position:fixed;inset:14px 18px auto;display:flex;justify-content:space-between;font-size:24px;pointer-events:none}#card{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:rgb(8 24 36/.72);padding:20px}#card h1{font-size:clamp(38px,9vmin,72px);margin:0;line-height:1}#card p{margin:0}button{font:700 22px system-ui;border:0;border-radius:14px;padding:14px 30px;background:#ff7a59;color:#28120b;cursor:pointer}</style></head>
+<body><canvas id="c"></canvas><div id="hud"><span id="s"></span><span id="t"></span></div>
+<div id="card"><h1>Pop Rush</h1><p id="m">Pop as many bubbles as you can in 30 seconds.<br>Small ones are worth more.</p><button id="go">Start</button></div>
+<script>
+const c = document.getElementById('c'), x = c.getContext('2d'), $ = (i) => document.getElementById(i)
+let W, H, bubbles = [], bits = [], score = 0, left = 0, on = false, last = 0
+const KEY = 'popRushHighScore', best = () => Number(localStorage.getItem(KEY)) || 0
+const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; c.style.width = W + 'px'; c.style.height = H + 'px'; x.setTransform(d, 0, 0, d, 0, 0) }
+addEventListener('resize', fit); fit()
+const add = () => { const r = 16 + Math.random() * Math.min(W, H) * 0.075; bubbles.push({ x: r + Math.random() * (W - r * 2), y: H + r, r, v: 60 + Math.random() * 90 + (30 - left) * 3, h: Math.random() * 360, w: Math.random() * 6 }) }
+function pop(e) { if (!on) return; for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; if (Math.hypot(e.clientX - b.x, e.clientY - b.y) < b.r + 8) { bubbles.splice(i, 1); const p = Math.max(5, Math.round((90 - b.r) / 5) * 5); score += p; for (let k = 0; k < 10; k++) bits.push({ x: b.x, y: b.y, a: k * 0.63, h: b.h, t: 0.5 }); bits.push({ x: b.x, y: b.y, text: '+' + p, t: 0.8, h: b.h }); return } } }
+addEventListener('pointerdown', pop)
+$('go').onclick = () => { $('card').style.display = 'none'; bubbles = []; bits = []; score = 0; left = 30; on = true }
+function end() { on = false; const b = Math.max(best(), score); localStorage.setItem(KEY, b); $('m').innerHTML = `You scored <b>${score}</b><br>Your best: ${b}`; $('go').textContent = 'Again'; $('card').style.display = '' }
+function draw(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#17607c'); g.addColorStop(1, '#0c1f33'); x.fillStyle = g; x.fillRect(0, 0, W, H)
+  if (on) { left -= dt; if (Math.random() < dt * (3 + (30 - left) / 6)) add(); if (left <= 0) end() } else if (Math.random() < dt * 1.5) add()
+  bubbles = bubbles.filter((b) => { b.y -= b.v * dt; const bx = (b.x += Math.sin(t / 500 + b.w) * 0.6); x.beginPath(); x.arc(bx, b.y, b.r, 0, 7); x.fillStyle = `hsl(${b.h} 85% 68% / .45)`; x.fill(); x.lineWidth = 2.5; x.strokeStyle = `hsl(${b.h} 95% 84% / .95)`; x.stroke(); x.beginPath(); x.arc(bx - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.2, 0, 7); x.fillStyle = 'rgb(255 255 255 / .85)'; x.fill(); return b.y > -b.r })
+  bits = bits.filter((b) => { b.t -= dt; x.globalAlpha = Math.max(0, b.t * 1.6); x.fillStyle = `hsl(${b.h} 95% 80%)`; if (b.text) { x.font = '700 22px system-ui'; x.fillText(b.text, b.x - 14, (b.y -= 50 * dt)) } else { b.x += Math.cos(b.a) * 190 * dt; b.y += Math.sin(b.a) * 190 * dt; x.fillRect(b.x, b.y, 5, 5) } x.globalAlpha = 1; return b.t > 0 })
+  $('s').textContent = on ? score : ''; $('t').textContent = on ? Math.ceil(left) + ' s' : ''; requestAnimationFrame(draw) }
+requestAnimationFrame(draw)
+</script></body></html>

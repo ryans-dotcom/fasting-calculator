@@ -61,6 +61,10 @@ Google decides whether an ad is available each time, so some players will go str
 - If you advertise the site, send people to the page your advert promised. [Never buy "traffic packages"](https://support.google.com/adsense/answer/48182), paid clicks or autosurf visits.
 - The site is for a general audience. If you start promoting it to children under 13, set **Audience for page ads** to **Treat everyone as a child**.
 
+### Which games earn less
+
+Google [forbids ads](https://support.google.com/adsense/answer/10502938) beside sexual content, which the site bans anyway. Cartoon and video game violence is fine. Games about drugs are allowed here, but Google [limits ads](https://support.google.com/adsense/answer/10437795) beside them, so those pages earn less or nothing. If Google ever complains about one page, hide that game first and ask questions second: a warning counts against your whole account.
+
 ## If Google says no
 
 Read the reason first. "Low value content" means more good games, then apply again. Meanwhile:

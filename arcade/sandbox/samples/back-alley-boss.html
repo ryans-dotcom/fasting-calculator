@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Back Alley Boss</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#120d1c;color:#f4ecff;font:500 17px/1.4 system-ui,sans-serif;user-select:none}main{height:100%;max-width:900px;margin:auto;padding:18px;display:grid;grid-template-rows:auto 1fr auto;gap:14px}header{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:end;justify-content:space-between}header b{font-size:clamp(28px,6vmin,46px);line-height:1;color:#7dffb0}.heat{flex:1 1 200px;max-width:320px}.heat i{display:block;height:12px;border-radius:9px;background:linear-gradient(90deg,#ffd23f,#ff3b3b);width:0}.heat div{background:#ffffff1f;border-radius:9px;overflow:hidden}#deal{border:0;border-radius:22px;color:#120d1c;font:800 clamp(22px,5vmin,40px) system-ui;background:radial-gradient(circle at 50% 30%,#8affc1,#22b573);cursor:pointer;min-height:130px}#deal:active{transform:scale(.985)}.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.shop button{border:0;border-radius:13px;background:#2b2140;color:#fff;font:600 15px/1.35 system-ui;padding:12px;text-align:left;cursor:pointer}.shop button:disabled{opacity:.42}.shop small{display:block;color:#c5b5e6;font-weight:500}#log{color:#c5b5e6;margin:0}#end{position:fixed;inset:0;background:rgb(10 6 18/.9);display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px}#end h1{margin:0;font-size:clamp(34px,8vmin,64px)}#end p{margin:0;max-width:32em}#end button{border:0;border-radius:13px;padding:13px 26px;font:700 20px system-ui;background:#7dffb0;cursor:pointer}</style></head>
+<body><main><header><div>Cash<br><b id="cash">$0</b></div><div class="heat">Police heat<div><i id="heat"></i></div></div></header>
+<button id="deal">Sell a bag of Glow Dust</button>
+<div><p id="log">Quiet night in Port Vermin.</p><br><div class="shop" id="shop"></div></div></main>
+<div id="end"><h1>Back Alley Boss</h1><p id="msg">Port Vermin does not exist, and neither does Glow Dust. Build a crooked little empire before the police shut you down.</p><button id="go">Open for business</button></div>
+<script>
+const $ = (i) => document.getElementById(i)
+let G = null
+const SHOP = [['Lookout', 40, 'Cools the heat', () => G.cool += 1.4], ['Runner', 60, 'Sells while you wait', () => G.auto += 6], ['Bruiser', 150, 'Shakes down rivals', () => { G.auto += 18; G.push += 0.8 }], ['Bribe', 90, 'Heat drops at once', () => G.heat = Math.max(0, G.heat - 45)]]
+const buttons = SHOP.map(([n, c, t], i) => { const b = document.createElement('button'); b.onclick = () => buy(i); $('shop').append(b); return b })
+const say = (t) => ($('log').textContent = t)
+function buy(i) { const price = cost(i); if (!G || G.cash < price) return; G.cash -= price; G.n[i]++; SHOP[i][3](); say(['Eyes on the corner.', 'Business walks itself.', 'Knuckles crack somewhere.', 'The sergeant smiles.'][i]) }
+const cost = (i) => Math.round(SHOP[i][1] * 1.45 ** (G ? G.n[i] : 0))
+$('deal').onclick = () => { if (!G) return; const v = 5 + Math.floor(Math.random() * 6); G.cash += v; G.total += v; G.heat += 2.1 }
+$('go').onclick = () => { G = { cash: 0, total: 0, heat: 0, auto: 0, cool: 1.8, push: 0, n: [0, 0, 0, 0] }; $('end').style.display = 'none' }
+setInterval(() => { if (!G) return
+  const inc = G.auto / 10; G.cash += inc; G.total += inc; G.push += 0.004; G.heat = Math.max(0, G.heat + (G.push + G.auto * 0.05 - G.cool) / 10)
+  if (G.heat >= 100) { const t = Math.floor(G.total); window.postHighScore?.(t); $('msg').textContent = `Sirens. You made $${t.toLocaleString()} before the cuffs went on.`; $('go').textContent = 'Try again'; $('end').style.display = ''; G = null; return }
+  $('cash').textContent = '$' + Math.floor(G.cash).toLocaleString(); $('heat').style.width = G.heat + '%'
+  buttons.forEach((b, i) => { const p = cost(i); b.disabled = G.cash < p; const h = `${SHOP[i][0]} ${G.n[i] || ''}<small>$${p} · ${SHOP[i][2]}</small>`; if (b.dataset.h !== h) b.innerHTML = b.dataset.h = h })
+}, 100)
+</script></body></html>

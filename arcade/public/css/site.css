@@ -562,3 +562,4 @@ td .btn { min-height: 34px; padding: 4px 11px; font-size: .88rem; }
 }
 .myscores + *, .empty + .panel { margin-top: 24px; }
 .main > .row:has(.myscores) { margin-bottom: 24px; }
+.report .inline { margin-top: 14px; }

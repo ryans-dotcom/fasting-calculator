@@ -13,6 +13,7 @@
     "start": "node --disable-warning=ExperimentalWarning dist/server.mjs",
     "dev:cloudflare": "wrangler dev",
     "deploy": "node scripts/deploy.mjs",
+    "sandbox": "node sandbox/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --import tsx --test \"test/*.test.ts\""
   },
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Meteor Dodge</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#060918;color:#fff;font:600 18px system-ui,sans-serif}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas><script>
+const c = document.getElementById('c'), x = c.getContext('2d'), keys = {}
+let W, H, ship, rocks, time, state = 'menu', last = 0, best = Number(localStorage.getItem('bestTime')) || 0
+const stars = Array.from({ length: 90 }, () => [Math.random(), Math.random(), Math.random() * 2 + 0.4])
+const fit = () => { W = c.width = innerWidth; H = c.height = innerHeight }
+addEventListener('resize', fit); fit()
+addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code === 'Space' && state !== 'play') start() })
+addEventListener('keyup', (e) => (keys[e.code] = false))
+function start() { ship = { x: W / 2, v: 0 }; rocks = []; time = 0; state = 'play' }
+function draw(t) {
+  const dt = Math.min(0.04, (t - last) / 1000); last = t
+  x.fillStyle = '#060918'; x.fillRect(0, 0, W, H); x.fillStyle = '#9fb4ff'
+  for (const s of stars) { s[1] = (s[1] + dt * 0.04 * s[2]) % 1; x.fillRect(s[0] * W, s[1] * H, s[2], s[2]) }
+  if (state === 'play') {
+    time += dt
+    ship.v += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 2600 * dt; ship.v *= 0.92
+    ship.x = Math.max(18, Math.min(W - 18, ship.x + ship.v * dt))
+    if (Math.random() < dt * (2.2 + time / 5)) rocks.push({ x: Math.random() * W, y: -40, r: 12 + Math.random() * 26, v: 170 + time * 9 + Math.random() * 120, a: 0 })
+    for (const r of rocks) { r.y += r.v * dt; r.a += dt; x.save(); x.translate(r.x, r.y); x.rotate(r.a); x.fillStyle = '#b5784f'; x.beginPath(); for (let i = 0; i < 7; i++) x.lineTo(Math.cos(i * 0.9) * r.r * (i % 2 ? 1 : 0.82), Math.sin(i * 0.9) * r.r); x.fill(); x.restore()
+      if (Math.hypot(r.x - ship.x, r.y - (H - 60)) < r.r + 10) { state = 'over'; best = Math.max(best, Math.floor(time)); localStorage.setItem('bestTime', best) } }
+    rocks = rocks.filter((r) => r.y < H + 60)
+    x.fillStyle = '#7df9ff'; x.beginPath(); x.moveTo(ship.x, H - 80); x.lineTo(ship.x + 15, H - 44); x.lineTo(ship.x - 15, H - 44); x.fill()
+    x.fillStyle = '#ffb340'; x.fillRect(ship.x - 4, H - 42, 8, 8 + Math.random() * 12)
+  }
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '700 22px system-ui'
+  if (state === 'play') x.fillText(Math.floor(time) + ' s', W / 2, 36)
+  else { x.font = '800 44px system-ui'; x.fillText(state === 'menu' ? 'Meteor Dodge' : Math.floor(time) + ' seconds', W / 2, H / 2 - 20); x.font = '600 19px system-ui'; x.fillText('Left and right arrows to steer. Space to start.', W / 2, H / 2 + 20); if (best) x.fillText('Best: ' + best + ' seconds', W / 2, H / 2 + 50) }
+  requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)
+</script></body></html>
