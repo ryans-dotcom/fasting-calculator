@@ -47,6 +47,8 @@ export class Heat {
   get over() { return this.waves.length >= this.n; }
   get counting() { return this.waves.map((w, i) => [w.score, i]).sort((a, b) => b[0] - a[0]).slice(0, 2).map((q) => q[1]); }
   get total() { return Math.round(100 * this.counting.reduce((a, i) => a + this.waves[i].score, 0)) / 100; }
+  /** The heat total as a whole number for a host site's leaderboard: 19.70 is 1970. */
+  get points() { return Math.round(this.total * 100); }
   /** Progress of one goal, optionally including the wave in progress. */
   value(goal, live) {
     const all = live ? [...this.waves, live] : this.waves, best = (f) => all.reduce((a, w) => Math.max(a, f(w)), 0);

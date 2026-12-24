@@ -39,6 +39,15 @@ Then go to <http://localhost:8123>. It needs a browser with WebGL 2 and a real g
 
 To add a break, add an entry to `js/levels.js` and a 1280 by 720 picture to `assets/stills/`.
 
+## Put it on a games site
+
+```
+npm install --no-save esbuild@0.28.2
+node pack.mjs
+```
+
+This writes `dist/swell-surfing.zip`: one `index.html` with every file inside it, plus the licence texts. It makes no network requests, so it runs in the sealed frames those sites use. When a heat ends, the game calls `window.postHighScore(points)` if the site provides it, with the heat total times 100 (19.70 is sent as 1970).
+
 Progress is kept in the browser's local storage under `swell.save.v1`.
 
 ## Credits

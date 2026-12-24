@@ -1,5 +1,6 @@
 // Every menu, card and gauge. Reads game state, never changes it: clicks go back through `act`.
 import { LEVELS } from './levels.js';
+import { asset } from './util.js';
 import { RIDERS } from './surfer.js';
 import { PAINT } from './board.js';
 import { BOARDS } from './physics.js';
@@ -19,18 +20,20 @@ export class UI {
     this.root.addEventListener('input', (e) => { const i = e.target.closest('[data-set]'); if (i) act('set', { key: i.dataset.set, value: i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value }); });
     this.root.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse' && e.target.closest('button') && !e.relatedTarget?.closest?.('button')) act('hover'); });
     this.root.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d && !/SELECT|INPUT/.test(e.target.tagName)) { e.preventDefault(); this.move(d); } });
+    // Nothing focused, as after a click on the sea or when a host page still has the focus: the menu keys start from the main button.
+    addEventListener('keydown', (e) => { if (document.activeElement !== document.body || e.repeat || !/^(Enter|Arrow)/.test(e.key)) return; const f = $('[data-first]', this.root); if (!f) return; e.preventDefault(); if (e.key === 'Enter') f.click(); else f.focus({ preventScroll: true }); });
   }
   key(k, flip) { const D = this.dev; return ({ up: D === 'touch' ? `<b>slide ${flip ? 'right' : 'left'}</b>` : D === 'pad' ? `<b>left stick ${flip ? 'right' : 'left'}</b>` : `<kbd>${flip ? 'D' : 'A'}</kbd>`, down: D === 'touch' ? `<b>slide ${flip ? 'left' : 'right'}</b>` : D === 'pad' ? `<b>left stick ${flip ? 'left' : 'right'}</b>` : `<kbd>${flip ? 'A' : 'D'}</kbd>`, pump: D === 'touch' ? '<b>slide up</b>' : D === 'pad' ? '<kbd>RT</kbd>' : '<kbd>W</kbd>', stall: D === 'touch' ? '<b>slide down</b>' : D === 'pad' ? '<kbd>LT</kbd>' : '<kbd>S</kbd>', trick: D === 'touch' ? '<b>Trick</b>' : D === 'pad' ? '<kbd>A</kbd>' : '<kbd>Space</kbd>', flow: D === 'touch' ? '<b>Flow</b>' : D === 'pad' ? '<kbd>X</kbd>' : '<kbd>Shift</kbd>' })[k]; }
 
   /** keyboard and gamepad focus */
   move(d) { const b = $$('button:not([disabled]),select,input', this.root).filter((x) => x.offsetParent); if (!b.length) return; const i = b.indexOf(document.activeElement); b[(i < 0 ? 0 : i + d + b.length) % b.length].focus(); this.act('hover'); }
-  press() { const a = document.activeElement; if (a && this.root.contains(a)) a.click(); else this.move(0); }
+  press() { const a = document.activeElement, b = a && this.root.contains(a) ? a : $('[data-first]', this.root); if (b) b.click(); else this.move(0); }
 
   show(name, d) {
     this.name = name; this.data = d; const h = name && this[`s_${name}`] ? this[`s_${name}`](d || {}) : ''; const y = $('.card,.panel', this.root)?.scrollTop, same = this.last === name; this.root.innerHTML = h; this.last = name;
     if (same) { const s = $('.scr', this.root); if (s) s.style.animation = 'none'; const c = $('.card,.panel', this.root); if (c && y) c.scrollTop = y; }
     this.shade.className = { title: 'title', gear: 'side', wave: 'side', heat: 'side', pause: 'dim', settings: 'dim', credits: 'dim', how: 'dim' }[name] || '';
-    const f = $('[data-first]', this.root); if (f && this.dev !== 'touch') f.focus({ preventScroll: true });
+    const f = $('[data-first]', this.root); if (f && this.dev !== 'touch' && document.hasFocus()) f.focus({ preventScroll: true });
   }
   refocus(sel) { $(sel, this.root)?.focus({ preventScroll: true }); }
 
@@ -38,7 +41,7 @@ export class UI {
 
   s_breaks({ sel }) {
     const S = this.save, L = LEVELS[sel], open = S.unlocked(L), done = S.d.stars[L.id] || [], T = S.total;
-    return `<section class="scr breaks"><div class="still" style="background-image:url(assets/stills/${L.id}.webp)"></div><header><button class="link" data-act="title" type="button">Back</button><b>${T} of ${LEVELS.length * 3} stars</b></header><div class="body">
+    return `<section class="scr breaks"><div class="still" style="background-image:url(${asset(`assets/stills/${L.id}.webp`)})"></div><header><button class="link" data-act="title" type="button">Back</button><b>${T} of ${LEVELS.length * 3} stars</b></header><div class="body">
       <ul>${LEVELS.map((l, i) => `<li><button type="button" data-act="pick" data-arg="${i}" aria-pressed="${i === sel}"><b>${l.name}</b><span>${S.unlocked(l) ? stars(S.stars(l.id)) : `Opens at ${l.unlock} stars`}</span></button></li>`).join('')}</ul>
       <article class="card paper"><h2>${L.region}</h2><p class="soft">${L.mood}</p><div class="facts"><div><b>${L.size}</b><span>wave height</span></div><div><b>${L.flip ? 'Right' : 'Left'}</b><span>breaks to the</span></div><div><b>${S.d.best[L.id] ? f2(S.d.best[L.id]) : 'None'}</b><span>best heat</span></div></div><p>${L.blurb}</p>
       <ul class="goals">${L.goals.map((g, i) => `<li class="${done[i] ? 'on' : ''}">${star(done[i])}<span>${g.label}</span></li>`).join('')}</ul>
@@ -54,7 +57,7 @@ export class UI {
       <button class="btn" data-act="${back || 'title'}" data-first type="button">Done</button></div></section>`;
   }
 
-  s_load({ def, p = 0, text = '' }) { return `<section class="scr load" style="background-image:url(assets/stills/${def.id}.webp)"><div><h2>${def.name}</h2><p id="load-text">${text}</p><div class="bar"><u id="load-bar" style="width:${p * 100}%"></u></div><p class="tip">${TIPS[Math.random() * TIPS.length | 0]}</p></div></section>`; }
+  s_load({ def, p = 0, text = '' }) { return `<section class="scr load" style="background-image:url(${asset(`assets/stills/${def.id}.webp`)})"><div><h2>${def.name}</h2><p id="load-text">${text}</p><div class="bar"><u id="load-bar" style="width:${p * 100}%"></u></div><p class="tip">${TIPS[Math.random() * TIPS.length | 0]}</p></div></section>`; }
   progress(p, t) { const b = $('#load-bar') || $('#boot-bar'), x = $('#load-text') || $('#boot-text'); if (b) b.style.width = `${p * 100}%`; if (x) x.textContent = t; }
 
   s_name({ def }) { return `<section class="scr name"><div><h2>${def.name}</h2><p>${def.region}, ${def.size}. ${def.mood}.</p></div><button class="btn alt skip" data-act="skip" type="button">Skip</button></section>`; }
@@ -73,6 +76,7 @@ export class UI {
     const i = LEVELS.indexOf(heat.def), nx = LEVELS[i + 1], can = nx && this.save.unlocked(nx);
     return `<section class="scr res"><article class="card paper"><div class="score"><b>${f2(heat.total)}</b><span>${out.best ? 'Your best heat here' : 'Heat total'}<br><span class="soft">${heat.def.name}</span></span></div>${this.boxes(heat)}${this.goalList(heat, had)}
       ${out.fresh.length ? `<p class="new">${out.fresh.length} new star${out.fresh.length > 1 ? 's' : ''}.${out.unlocked.map((l) => ` ${l.name} is now open.`).join('')}</p>` : ''}
+      ${window.postHighScore ? `<p class="soft">Leaderboard score: ${heat.points}</p>` : ''}
       <div class="row">${can ? `<button class="btn" data-act="go" data-arg="${i + 1}" data-first type="button">${nx.name}</button><button class="btn alt" data-act="again" type="button">Surf again</button>` : '<button class="btn" data-act="again" data-first type="button">Surf again</button>'}<button class="btn alt" data-act="breaks" type="button">All breaks</button></div></article></section>`;
   }
 

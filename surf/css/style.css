@@ -170,6 +170,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--coral);justify-se
   .title .now{display:none}#feed{top:24%}#live>b{font-size:42px}
 }
 @media(max-height:520px){
+  .res .row{gap:6px}.res .btn{padding:0 9px;font-size:15px}
   .title h1{font-size:clamp(72px,26vh,130px)}.breaks .body{padding-top:0;gap:20px}.breaks header{padding-top:calc(6px + var(--sat))}.breaks li button{padding:0;align-items:center}.breaks li button b{font-size:21px}.card h2{font-size:23px}.facts{margin:8px 0}.goals{margin:8px 0;gap:4px}
   .score b{font-size:56px}.moves{margin:8px 0}.boxes{margin:8px 0}#ring{width:150px;height:150px}.gear{align-items:stretch}.gear .panel{max-height:100%;width:min(420px,60%)}
   .res .card{max-height:100%;width:min(440px,60%)}#hint{font-size:16px;padding:8px 14px}

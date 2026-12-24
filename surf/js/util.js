@@ -22,3 +22,5 @@ export const v3 = {
   mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
   lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
 };
+/** Where a file is: beside the page, or inside it when pack.mjs has made one file of the game. */
+export const asset = (path) => globalThis.SWELL_FILES?.[path] ?? path;

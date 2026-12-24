@@ -1,6 +1,7 @@
 // Renderer core: quality tiers, HDR targets, fullscreen passes, shared uniforms.
 import * as THREE from '../vendor/three.module.min.js';
 import { FULLSCREEN_VS } from './glsl.js';
+import { asset } from './util.js';
 
 export const TIERS = {
   low: { name: 'Low', dpr: 1, scale: .75, msaa: 0, fft: 128, cols: 340, rows: 190, env: 1024, shadow: 1024, particles: 2600, terrain: 180, godrays: false, bloom: 4 },
@@ -81,7 +82,7 @@ export class Gfx {
   }
 
   loadTexture(url, o = {}) {
-    return new Promise((ok, no) => new THREE.TextureLoader().load(url, (t) => {
+    return new Promise((ok, no) => new THREE.TextureLoader().load(asset(url), (t) => {
       t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
       t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       t.anisotropy = o.aniso ?? 4; if (o.nomips) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }

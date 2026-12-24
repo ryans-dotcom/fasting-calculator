@@ -1,14 +1,14 @@
 // The rider: a skinned human posed procedurally every frame. Feet are pinned to the board, legs and
 // arms are solved with IK, the spine leads the turn, and everything runs through springs.
 import { THREE } from './gfx.js';
-import { clamp, lerp, smooth, damp } from './util.js';
+import { asset, clamp, lerp, smooth, damp } from './util.js';
 import { SHAPES, deckY } from './board.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Y = V(0, 1, 0);
 
 export async function loadBody(url) {
-  const raw = atob((await (await fetch(url)).json()).rows.join('')), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const src = asset(url), raw = atob(src.startsWith('data:') ? src.slice(src.indexOf(',') + 1) : (await (await fetch(src)).json()).rows.join('')), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   const buf = bytes.buffer, dv = new DataView(buf), hl = dv.getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)).trim()), base = 4 + hl, parts = {};
   for (const p of head.parts) {

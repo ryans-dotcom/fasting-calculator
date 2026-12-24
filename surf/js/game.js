@@ -117,6 +117,7 @@ export class Game {
   endHeat() {
     const out = this.save.record(this.heat); this.state = 'card'; this.show('heat', { heat: this.heat, out, had: this.save.d.stars[this.def.id] }); if (out.fresh.length) this.audio.play('star'); else this.audio.play('score');
     if (this.def.wave.height > 3 || out.best) this.audio.play('horn', .7);
+    try { window.postHighScore?.(this.heat.points); } catch (e) { console.warn('The leaderboard did not take the score.', e); }
   }
 
   pause() { if (!this.playing) return; this.was = this.state; this.state = 'paused'; this.input.release(); this.ui.touch(false); this.show('pause'); this.audio.suspend(true); }
