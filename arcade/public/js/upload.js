@@ -343,7 +343,7 @@ addEventListener('message', async (e) => {
   }
   if (t === 'ip:snap') {
     if (typeof e.data.image !== 'string' || !e.data.image.startsWith('data:image/')) {
-      if (!quiet) coverSay('This game cannot be photographed from here. Take a screenshot and use “Choose an image”.')
+      coverSay(`This game cannot be photographed from here. Take a screenshot and use “Choose an image”.${hasCover ? '' : ' Without one, we draw a simple cover with its name.'}`)
       return
     }
     useCover(await (await fetch(e.data.image)).blob(), quiet ? 'We grabbed this one for now. Take a better one any time.' : 'Cover saved.')

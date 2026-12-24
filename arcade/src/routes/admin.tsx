@@ -174,7 +174,7 @@ admin.get('/review', async (c) => {
             <h2>{g.title}{g.status === 'published' && (g.waiting ? ' (update)' : g.next_thumb ? ' (new cover)' : ' (new text)')}</h2>
             <p>By <a href={`/by/${g.owner}`}>{g.owner}</a>, {plural(g.live, 'game')} live. {categoryById(g.category)?.name}.{g.waiting && <> {plural(g.file_count, 'file')}, {g.bytes < 1e6 ? `${Math.ceil(g.bytes / 1e3)} KB` : `${(g.bytes / 1e6).toFixed(1)} MB`}.</>}</p>
             {g.next_thumb && <p class="notice">The picture shown here is new. Players still see the old one until you approve it.</p>}
-            {g.edited === 1 && <p class="notice">The creator changed the text or age rating after you approved this game. It is already showing. <a href={`/game/${g.slug}`} target="_blank">See the page</a></p>}
+            {g.edited === 1 && <p class="notice">The creator changed the text or age rating after you approved this game. It is already showing. <a href={`/game/${g.slug}`} target="_blank">See the page</a> or <a href={`/dashboard/game/${g.id}`} target="_blank">change it yourself</a>.</p>}
             <p><strong>{ageOf(g.age).label}.</strong> {contentList(g.content).map((k) => CONTENT[k].label).join(', ') || 'Nothing sensitive declared'}. {g.score_mode ? `Leaderboard: ${g.score_mode === 'low' ? 'lowest' : 'highest'} wins.` : 'No leaderboard.'}</p>
             {g.strikes > 0 && <p class="notice notice--bad">{g.owner} has had {plural(g.strikes, 'game')} taken down before.</p>}
             {g.hits && <div class="notice notice--bad"><strong>The word check found something to look at:</strong><ul>{g.hits.split('\n').map((h) => <li>{h}</li>)}</ul></div>}
@@ -185,7 +185,7 @@ admin.get('/review', async (c) => {
               <label class="choice"><input type="checkbox" name="trust" value="1" />Trust {g.owner}: publish their future games without review</label>
               <label class="field"><span>Note to the creator (needed when sending back)</span><textarea name="note" rows={2} maxlength={400}></textarea></label>
               <button class="btn btn--ticket" name="verdict" value="approve">Approve</button>
-              <button class="btn" name="verdict" value="reject">Send back</button>
+              {(g.waiting || g.next_thumb) && <button class="btn" name="verdict" value="reject">Send back</button>}
               {g.status === 'published' && <button class="btn btn--danger" name="verdict" value="down">Take the game down</button>}
             </form>
           </div>

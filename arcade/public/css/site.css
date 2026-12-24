@@ -391,7 +391,7 @@ td .btn { min-height: 34px; padding: 4px 11px; font-size: .88rem; }
 .inline input { max-width: 300px; }
 .review { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; }
 .review__play { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: var(--ink); display: grid; place-items: center; }
-.review__play img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+.review__play img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .review__play .playbtn { position: relative; }
 .review .pre { margin: 10px 0; }
 .bars__plot { display: flex; align-items: end; gap: 2px; height: 170px; border-bottom: 1px solid #97a1c2; padding-top: 24px; }

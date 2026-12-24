@@ -42,7 +42,7 @@ export async function seed(site, samples, step = () => {}) {
     return { id, slug }
   }
   const approve = async (id) => {
-    const page = await (await visit('owner', '/admin/review')).text()
+    const page = text((await visit('owner', '/admin/review')).body)
     const seen = page.split(`action="/admin/review/${id}"`)[1].match(/name="seen" value="([^"]*)"/)[1]
     return visit('owner', `/admin/review/${id}`, form({ verdict: 'approve', seen }))
   }

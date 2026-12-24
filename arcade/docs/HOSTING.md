@@ -143,9 +143,16 @@ docker compose --profile server up -d      # or --profile tunnel
 
 A backup holds people's email addresses. Keep it private, and never add it to the repository.
 
-## Password emails (optional)
+## Password emails
 
-People who forget a password need an email. Make a free account at [resend.com](https://resend.com), confirm your domain there and create a key. On Cloudflare, open **Workers & Pages**, **ai-games**, **Settings**, **Variables and Secrets**, and add two secrets: `RESEND_API_KEY` and `MAIL_FROM` (such as `AI Games <hello@example.com>`). For B and C, put them in `.env`. Without this, press **Password link** next to the person under **Admin**, **People**, and send them the link yourself.
+People who forget a password need an email. Set this up before you invite a crowd.
+
+1. Make a free account at [resend.com](https://resend.com). It sends up to 100 emails a day, 3,000 a month ([prices](https://resend.com/pricing)).
+2. Open **Domains**, add your domain, and press **Sign in to Cloudflare**. It fills in the records for you. Wait until the domain says verified.
+3. Open **API Keys** and create a key.
+4. Add two more GitHub secrets, next to the other three: `RESEND_API_KEY` with the key, and `MAIL_FROM` with a sender such as `AI Games <hello@example.com>`. Then press **Run workflow** again.
+
+For B and C, put both in `.env` instead. Without this, press **Password link** next to the person under **Admin**, **People**, and send them the link yourself.
 
 ## If something goes wrong
 

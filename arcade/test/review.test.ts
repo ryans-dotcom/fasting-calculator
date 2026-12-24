@@ -126,3 +126,33 @@ test('pressing “create account” twice makes one account and logs in', async 
   const same = await Promise.all(['x', 'y'].map((k) => new Visitor(site).form('/signup', { ...fields, username: `Race${run}`, email: `${k}${run}@example.com` })))
   assert.deepEqual(same.map((r) => r.status).sort(), [302, 409])
 })
+
+test('a forgotten password is reset by an email link that works once', { skip: !local }, async () => {
+  const mailSite = await openSite({ resendKey: 'key', mailFrom: 'AI Games <hello@example.com>' })
+  const real = globalThis.fetch
+  const sent: { to: string | string[]; text: string }[] = []
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    assert.equal(String(url), 'https://api.resend.com/emails')
+    sent.push(JSON.parse(String(init.body)))
+    return new Response('{}')
+  }) as typeof fetch
+  try {
+    const pat = await new Visitor(mailSite).signUp(`Pat${run}`)
+    const guest = new Visitor(mailSite)
+    const email = `pat${run}@example.com`
+    await guest.form('/forgot', { email: 'nobody@example.com' })
+    await guest.form('/forgot', { email })
+    await mailSite.settle!()
+    assert.equal(sent.length, 1, 'only a real account gets an email')
+    assert.ok([sent[0].to].flat().includes(email))
+    const token = sent[0].text.match(/reset\?token=([a-z0-9]+)/i)![1]
+    assert.equal((await guest.form('/reset', { token, password: 'a brand new password' })).status, 302)
+    assert.notEqual((await new Visitor(mailSite).form('/reset', { token, password: 'someone else tries' })).status, 302, 'the link works once')
+    assert.equal((await new Visitor(mailSite).form('/login', { email, password: 'long enough password' })).status, 401)
+    assert.equal((await new Visitor(mailSite).form('/login', { email, password: 'a brand new password' })).status, 302)
+    assert.equal((await pat.get('/dashboard')).status, 302, 'other devices are logged out')
+  } finally {
+    globalThis.fetch = real
+    await mailSite.close()
+  }
+})
