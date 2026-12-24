@@ -34,6 +34,12 @@ messages; then the devices talk directly (WebRTC, using Google's and Cloudflare'
 servers). Where a network blocks that, messages keep going through the score server, about 3 database
 commands a second for each player. Race results are not posted to the leaderboards.
 
+## aigamesclub.com edition
+
+`node game/site/club.js` builds `dist-club/`: one HTML file to paste, and a `zip/` folder to zip with
+`index.html` at the top. That site allows no outside servers or links, so online races, shared maps and
+Post on X are left out, and scores go to its leaderboard through `window.postHighScore`.
+
 ## Player maps
 
 `maps.js` is the list and the builder; the map format and its limits are in `sim.js` (`packMap`, `readMap`,
