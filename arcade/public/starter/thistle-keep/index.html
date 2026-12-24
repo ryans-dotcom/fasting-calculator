@@ -156,7 +156,7 @@ function step1(dt) {
   if (!G.calling && G.wave && !G.over) { G.rest -= dt; if (G.rest <= 0) sendWave() }
   if (G.life <= 0 && !G.over) lose()
 }
-function finish(o) { G.over = true; picked = null; pop(); for (const id of ['top', 'bar']) document.getElementById(id).hidden = true; const best = Math.max(kit.load('keep-best', 0), G.wave); kit.store('keep-best', best); kit.screen({ ...o, lines: [...o.lines, `Best: wave ${best}`] }) }
+function finish(o) { G.over = true; picked = null; pop(); for (const id of ['top', 'bar']) document.getElementById(id).hidden = true; const best = Math.max(kit.load('keep-best', 0), G.wave); kit.store('keep-best', best); window.postHighScore?.(G.wave); kit.screen({ ...o, lines: [...o.lines, `Best: wave ${best}`] }) }
 const lose = () => finish({ big: `Wave ${G.wave}`, lines: ['The bugs ate the last rose.'], button: 'Replant', go: begin })
 const win = () => finish({ title: 'Garden saved', lines: [`All ${WIN} waves beaten with ${G.life} roses left. How long can you hold on now?`], button: 'Keep going', go: () => { G.over = false; for (const id of ['top', 'bar']) document.getElementById(id).hidden = false } })
 function step(dt) {

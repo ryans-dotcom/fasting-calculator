@@ -4,13 +4,15 @@ import { type AppEnv, type Ctx, Problem } from '../context.ts'
 import { createReset } from '../lib/auth.ts'
 import { type Game, gameById, indexForSearch } from '../lib/games.ts'
 import { categoryById } from '../lib/categories.ts'
+import { ageOf, CONTENT, contentList } from '../lib/content.ts'
+import { sendMail } from '../lib/mail.ts'
 import { DEFAULT_SETTINGS, normalizeAdsenseClient, saveSettings, type Settings } from '../lib/settings.ts'
+import { blockCopies, HIDDEN_NOTE, hold, LEGAL_HOURS, putBack, type Reason, reference, REPORT_REASONS, withdraw } from '../lib/takedown.ts'
 import { cleanText, compact, now, plural, today } from '../lib/util.ts'
 import { Page } from '../views/layout.tsx'
 import { coverOf } from '../views/parts.tsx'
 import { deleteUser } from './accounts.tsx'
 import { deleteGame, dropVersion, goLive } from './api-creator.ts'
-import { REPORT_REASONS } from './api-player.ts'
 import { FRAME_ALLOW, gameFileUrl, isIsolated, sandboxFor } from './game-files.ts'
 
 export const admin = new Hono<AppEnv>()
@@ -76,6 +78,8 @@ function launchList(c: Ctx, real: { games: number }) {
   return [
     [ownDomain, 'Connect your own domain', <>Ad networks only approve sites on their own domain. You are on <code>{host}</code>. See “Domain” in the hosting guide.</>],
     [!!s.contact_email && !!s.operator_name, 'Add your contact email and name', <>They appear on the contact, privacy and copyright pages. <a href="/admin/settings">Settings</a></>],
+    [!!s.law_place, 'Say which law applies', <>One line for the terms, such as “the State of Ohio, United States”. <a href="/admin/settings">Settings</a></>],
+    [!!s.dmca_agent, 'Register a copyright agent ($6)', <>US law only protects you from other people’s copying if you register at <a href="https://www.copyright.gov/dmca-directory/" rel="noopener">copyright.gov</a>. Then paste the same details under <a href="/admin/settings">Settings</a>.</>],
     [isIsolated(p), 'Give games their own address', 'Each game gets a private subdomain, so Unity games load faster and more engines work. See “Games address” in the hosting guide.'],
     [real.games >= 20, `Publish 20 or more games (${real.games} so far)`, 'Google turns down sites that look thin. Twenty good games is a sensible point to apply.'],
     [!!s.adsense_client, 'Add your AdSense publisher ID', <>Apply at adsense.google.com, then paste the ID under <a href="/admin/ads">Ads</a>.</>],
@@ -145,11 +149,11 @@ admin.get('/review', async (c) => {
   const { db } = c.var.p
   const items = (
     await db
-      .prepare(`SELECT g.*, u.username AS owner, u.created_at AS joined, v.entry, v.bytes, v.file_count, (SELECT COUNT(*) FROM games x WHERE x.owner_id = u.id AND x.status = 'published') AS live ${QUEUE} ORDER BY g.updated_at LIMIT 30`)
-      .all<Game & { joined: number; entry: string; bytes: number; file_count: number; live: number }>()
+      .prepare(`SELECT g.*, u.username AS owner, u.created_at AS joined, v.entry, v.bytes, v.file_count, v.hits, (SELECT COUNT(*) FROM games y WHERE y.owner_id = u.id AND y.status = 'removed') AS strikes, (SELECT COUNT(*) FROM games x WHERE x.owner_id = u.id AND x.status = 'published') AS live ${QUEUE} ORDER BY g.updated_at LIMIT 30`)
+      .all<Game & { joined: number; entry: string; bytes: number; file_count: number; live: number; hits: string; strikes: number }>()
   ).results
   return c.html(
-    <Shell c={c} title="Review" lead={items.length ? 'Play each game for a minute before it goes live.' : undefined} scripts={['/js/admin.js']}>
+    <Shell c={c} title="Review" lead={items.length ? <>Play each game for a minute before it goes live. Look for nudity, hate, copied characters and a truthful age rating. <a href="/guidelines" target="_blank">Content rules</a></> : undefined} scripts={['/js/admin.js']}>
       {items.length === 0 && <p class="empty">Nothing is waiting. New uploads from people you have not approved before will appear here.</p>}
       {items.map((g) => (
         <section class="panel review">
@@ -159,7 +163,11 @@ admin.get('/review', async (c) => {
           <div>
             <h2>{g.title}{g.status === 'published' && ' (update)'}</h2>
             <p>By <a href={`/by/${g.owner}`}>{g.owner}</a>, {plural(g.live, 'game')} live. {categoryById(g.category)?.name}. {plural(g.file_count, 'file')}, {g.bytes < 1e6 ? `${Math.ceil(g.bytes / 1e3)} KB` : `${(g.bytes / 1e6).toFixed(1)} MB`}.</p>
+            <p><strong>{ageOf(g.age).label}.</strong> {contentList(g.content).map((k) => CONTENT[k].label).join(', ') || 'Nothing sensitive declared'}. {g.score_mode ? `Leaderboard: ${g.score_mode === 'low' ? 'lowest' : 'highest'} wins.` : 'No leaderboard.'}</p>
+            {g.strikes > 0 && <p class="notice notice--bad">{g.owner} has had {plural(g.strikes, 'game')} taken down before.</p>}
+            {g.hits && <div class="notice notice--bad"><strong>The word check found something to look at:</strong><ul>{g.hits.split('\n').map((h) => <li>{h}</li>)}</ul></div>}
             {g.description && <p class="pre">{g.description}</p>}
+            {g.prompt && <details><summary>The prompt they published</summary><p class="pre">{g.prompt}</p></details>}
             <form method="post" action={`/admin/review/${g.id}`}>
               <label class="choice"><input type="checkbox" name="trust" value="1" />Trust {g.owner}: publish their future games without review</label>
               <label class="field"><span>Note to the creator (needed when sending back)</span><textarea name="note" rows={2} maxlength={400}></textarea></label>
@@ -241,40 +249,116 @@ admin.post('/games/:id', async (c) => {
   const set = (sql: string, ...args: unknown[]) => db.prepare(`UPDATE games SET ${sql}, updated_at = ? WHERE id = ?`).bind(...args, now(), game.id).run()
   if (f.do === 'feature') await set('featured = 1')
   if (f.do === 'unfeature') await set('featured = 0')
-  if (f.do === 'remove') await set(`status = 'removed', featured = 0, note = ?`, cleanText(f.note, 400) || 'It broke the content rules.')
-  if (f.do === 'restore' && game.live_version) await set(`status = 'published', note = ''`)
+  if (f.do === 'remove') await withdraw(c.var.p, game, cleanText(f.note, 400) || 'It broke the content rules.')
+  if (f.do === 'restore' && game.live_version) await putBack(c.var.p, game)
   if (f.do === 'delete' && game.status !== 'published' && !game.id.startsWith('starter-')) await deleteGame(c, game)
   else await indexForSearch(db, game.id)
-  if (f.do === 'remove') await db.prepare(`UPDATE reports SET status = 'closed' WHERE game_id = ?`).bind(game.id).run()
+  if (f.do === 'remove') await closeReports(c, `game_id = ?`, game.id, 'removed')
   return c.redirect(typeof f.back === 'string' && f.back.startsWith('/admin') ? f.back : '/admin/games')
 })
+
+interface Report {
+  id: string; game_id: string; reason: Reason; detail: string; contact: string; name: string; url: string; urgent: number; created_at: number
+  title: string | null; slug: string; game_status: string; note: string; owner: string; strikes: number
+}
+
+/** Closes reports and writes to the people who left an address, when email is set up. */
+async function closeReports(c: Ctx, where: string, value: string, outcome: 'removed' | 'kept' | 'handled') {
+  const { p, s } = c.var
+  const rows = (await p.db.prepare(`SELECT id, contact, reason FROM reports WHERE status = 'open' AND ${where}`).bind(value).all<{ id: string; contact: string; reason: Reason }>()).results
+  await p.db.prepare(`UPDATE reports SET status = 'closed', outcome = ?, closed_at = ? WHERE status = 'open' AND ${where}`).bind(outcome, now(), value).run()
+  for (const r of rows.filter((x) => x.contact).slice(0, 20)) p.waitUntil(sendMail(p, r.contact, `Your report ${reference(r.id)} to ${s.site_name}`, answer(c, r.id, outcome)))
+}
+
+const answer = (c: Ctx, id: string, outcome: string) =>
+  `Hello,\n\nThank you for your report ${reference(id)}. ${
+    outcome === 'removed' ? 'We have removed the content you told us about, and blocked exact copies of it.'
+    : outcome === 'kept' ? 'We looked at it carefully and did not find that it breaks the law or our rules, so it stays online. If we missed something, please reply and tell us what to look at.'
+    : 'We have dealt with it.'
+  }\n\n${c.var.s.operator_name || c.var.s.site_name}`
 
 admin.get('/reports', async (c) => {
   const rows = (
     await c.var.p.db
-      .prepare(`SELECT r.*, g.title, g.slug, g.status AS game_status FROM reports r JOIN games g ON g.id = r.game_id WHERE r.status = 'open' ORDER BY r.created_at DESC LIMIT 100`)
-      .all<{ id: string; game_id: string; reason: keyof typeof REPORT_REASONS; detail: string; contact: string; created_at: number; title: string; slug: string }>()
+      .prepare(
+        `SELECT r.*, g.title, g.slug, g.status AS game_status, g.note, u.username AS owner,
+           (SELECT COUNT(*) FROM games x WHERE x.owner_id = g.owner_id AND x.status = 'removed' AND x.id != g.id) AS strikes
+         FROM reports r LEFT JOIN games g ON g.id = r.game_id LEFT JOIN users u ON u.id = g.owner_id
+         WHERE r.status = 'open' ORDER BY r.urgent DESC, r.created_at LIMIT 100`,
+      )
+      .all<Report>()
   ).results
+  const mailReady = !!(c.var.p.config.resendKey && c.var.p.config.mailFrom)
   return c.html(
-    <Shell c={c} title="Reports">
+    <Shell c={c} title="Reports" lead="Serious reports come first. Check this page once a day: US law gives you 48 hours to remove intimate images after a valid request.">
       {rows.length === 0 && <p class="empty">No open reports.</p>}
-      {rows.map((r) => (
-        <section class="panel">
-          <h2><a href={`/game/${r.slug}`}>{r.title}</a></h2>
-          <p><strong>{REPORT_REASONS[r.reason] ?? r.reason}</strong>, {new Date(r.created_at * 1000).toUTCString().slice(5, 22)}</p>
-          {r.detail && <p class="pre">{r.detail}</p>}
-          <div class="inline">
-            <form method="post" action={`/admin/games/${r.game_id}`}><input type="hidden" name="back" value="/admin/reports" /><button class="btn btn--danger" name="do" value="remove">Take the game down</button></form>
-            <form method="post" action={`/admin/reports/${r.id}`}><button class="btn">Dismiss report</button></form>
-          </div>
-        </section>
-      ))}
+      {rows.map((r) => {
+        const left = Math.ceil(LEGAL_HOURS - (now() - r.created_at) / 3600)
+        const hidden = r.game_status === 'removed'
+        return (
+          <section class={r.urgent ? 'panel report report--urgent' : 'panel report'}>
+            <h2>{r.title ? hidden ? r.title : <a href={`/game/${r.slug}`}>{r.title}</a> : 'No matching game'}</h2>
+            <p>
+              <strong>{REPORT_REASONS[r.reason] ?? r.reason}</strong>. {reference(r.id)}, {new Date(r.created_at * 1000).toUTCString().slice(5, 22)}.
+              {r.urgent === 1 && <b class="report__clock"> {left > 0 ? `Decide within ${plural(left, 'hour')}` : 'Past the 48 hours. Decide now.'}</b>}
+            </p>
+            {hidden && <p class="notice">{r.note === HIDDEN_NOTE ? 'The site hid this game by itself until you decide.' : 'This game is already down.'}</p>}
+            {r.reason === 'child' && (
+              <div class="notice notice--bad">
+                <strong>If this shows sexual content with a child, do these three things:</strong>
+                <ol>
+                  <li>Do not download, copy, share or keep opening it. Press “Take it down”. The files are locked away for a year, as the law asks.</li>
+                  <li>Report it at <a href="https://report.cybertip.org" rel="noopener" target="_blank">report.cybertip.org</a> as soon as you can. For site owners this is a legal duty.</li>
+                  <li>Then close the creator’s account under <a href={`/admin/people?q=${r.owner ?? ''}`}>People</a>. Do not erase it.</li>
+                </ol>
+              </div>
+            )}
+            {r.detail && <p class="pre">{r.detail}</p>}
+            {r.url && <p class="pre note">{r.url}</p>}
+            {(r.name || r.contact) && <p>From {[r.name, r.contact].filter(Boolean).join(', ')}{r.contact && !mailReady && <>. <a href={`mailto:${r.contact}?subject=${encodeURIComponent(`Your report ${reference(r.id)}`)}&body=${encodeURIComponent(answer(c, r.id, hidden ? 'removed' : 'kept'))}`}>Write to them</a> with your decision</>}</p>}
+            {r.strikes > 0 && <p class="notice notice--bad">{r.owner} has had {plural(r.strikes, 'other game')} taken down.</p>}
+            <form method="post" action={`/admin/reports/${r.id}`} class="inline">
+              {r.title && !hidden && <button class="btn btn--danger" name="do" value="down">Take it down</button>}
+              {r.title && !hidden && <button class="btn" name="do" value="keep">Leave it online</button>}
+              {r.title && hidden && <button class="btn btn--danger" name="do" value="down">Keep it down</button>}
+              {r.title && hidden && <button class="btn" name="do" value="back">Put it back online</button>}
+              {!r.title && <button class="btn" name="do" value="handled">Mark as handled</button>}
+            </form>
+          </section>
+        )
+      })}
     </Shell>,
   )
 })
 
+const REMOVAL_NOTE: Partial<Record<Reason, string>> = {
+  sexual: 'Nudity and sexual content are not allowed here.',
+  child: 'It broke the child safety rules.',
+  intimate: 'It showed a real person’s intimate images without consent.',
+  hate: 'It broke the rules on hate, bullying and threats.',
+  violent: 'It broke the rules on real or extreme violence.',
+  illegal: 'It broke the law or put players at risk.',
+  copyright: 'The owner of the work it uses asked us to remove it. See the copyright page for how to answer.',
+}
+
 admin.post('/reports/:id', async (c) => {
-  await c.var.p.db.prepare(`UPDATE reports SET status = 'closed' WHERE id = ?`).bind(c.req.param('id')).run()
+  const f = await c.req.parseBody()
+  const { p } = c.var
+  const report = await p.db.prepare('SELECT id, game_id, reason FROM reports WHERE id = ?').bind(c.req.param('id')).first<{ id: string; game_id: string; reason: Reason }>()
+  if (!report) return c.redirect('/admin/reports')
+  const game = report.game_id ? await gameById(p.db, report.game_id) : null
+  if (game && f.do === 'down') {
+    await withdraw(p, game, REMOVAL_NOTE[report.reason] ?? 'It broke the content rules.')
+    if (report.reason === 'child') await hold(p.db, game.id)
+    if (['sexual', 'child', 'intimate', 'hate', 'copyright', 'illegal'].includes(report.reason)) await blockCopies(c, game, report.reason)
+    await closeReports(c, 'game_id = ?', game.id, 'removed')
+  } else if (game && f.do === 'back' && game.live_version) {
+    await putBack(p, game)
+    await closeReports(c, 'game_id = ?', game.id, 'kept')
+  } else if (f.do === 'keep') {
+    if (game) await p.db.prepare('UPDATE games SET vetted = 1 WHERE id = ?').bind(game.id).run()
+    await closeReports(c, 'id = ?', report.id, 'kept')
+  } else if (f.do === 'handled') await closeReports(c, 'id = ?', report.id, 'handled')
   return c.redirect('/admin/reports')
 })
 
@@ -330,13 +414,12 @@ admin.post('/people/:id', async (c) => {
   if (f.do === 'reset') return c.redirect(`/admin/people?reset=${await createReset(db, id)}`)
   if (f.do === 'trust' || f.do === 'untrust') await db.prepare('UPDATE users SET trusted = ? WHERE id = ?').bind(f.do === 'trust' ? 1 : 0, id).run()
   if (f.do === 'ban') {
-    const games = (await db.prepare(`SELECT id FROM games WHERE owner_id = ? AND status IN ('published', 'pending')`).bind(id).all<{ id: string }>()).results
+    const games = (await db.prepare(`SELECT id, live_version, next_version FROM games WHERE owner_id = ? AND status IN ('published', 'pending')`).bind(id).all<Game>()).results
     await db.batch([
       db.prepare(`UPDATE users SET banned = 1, trusted = 0 WHERE id = ? AND role != 'admin'`).bind(id),
       db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
-      db.prepare(`UPDATE games SET status = 'removed', featured = 0, note = 'Account closed.' WHERE owner_id = ? AND status IN ('published', 'pending')`).bind(id),
-      ...games.map((g) => db.prepare('DELETE FROM games_search WHERE id = ?').bind(g.id)),
     ])
+    for (const g of games) await withdraw(c.var.p, g, 'Account closed.')
   }
   if (f.do === 'unban') await db.prepare('UPDATE users SET banned = 0 WHERE id = ?').bind(id).run()
   if (f.do === 'erase') {
@@ -368,7 +451,9 @@ const GENERAL: FieldDef[] = [
   { k: 'tagline', label: 'Tagline', hint: 'The headline on the home page and in search results.' },
   { k: 'operator_name', label: 'Your name or company', hint: 'Shown in the terms and privacy policy as the person who runs the site.' },
   { k: 'contact_email', label: 'Public contact email', hint: 'Copyright and support messages come here. Use an address you check.' },
-  { k: 'publishing', label: 'Who can publish', type: 'select', options: [['review', 'I approve new creators first (recommended)'], ['open', 'Everyone publishes instantly']], hint: 'Google holds you responsible for what people upload, so reviewing new creators protects your ad account.' },
+  { k: 'law_place', label: 'Whose law applies', placeholder: 'the State of Ohio, United States', hint: 'Normally the state and country you live in. It completes the sentence “These terms follow the law of …”.' },
+  { k: 'dmca_agent', label: 'Copyright agent', type: 'area', placeholder: 'Name\nAddress\nPhone\nEmail', hint: <>Register at <a href="https://www.copyright.gov/dmca-directory/" rel="noopener">copyright.gov</a> ($6 for three years), then paste the same details here. They are shown on the copyright page, so use a business address if you have one.</> },
+  { k: 'publishing', label: 'Who can publish', type: 'select', options: [['review', 'I approve new creators first (recommended)'], ['open', 'Everyone publishes instantly']], hint: 'Keep this on “I approve new creators first”. No computer check can spot nudity in a picture, and both the law and Google hold you responsible.' },
   { k: 'uploads_open', label: 'Accept uploads', type: 'check' },
   { k: 'signups_open', label: 'Accept new accounts', type: 'check' },
   { k: 'extra_game_hosts', label: 'Extra servers games may contact', hint: 'Separated by spaces, for example api.example.com. Leave empty unless you trust the game that asked.' },

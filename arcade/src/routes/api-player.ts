@@ -2,7 +2,10 @@ import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { type AppEnv, type Ctx, Problem } from '../context.ts'
 import { allow } from '../lib/auth.ts'
-import { playWeight } from '../lib/games.ts'
+import { gameById, playWeight } from '../lib/games.ts'
+import { sendMail } from '../lib/mail.ts'
+import { boards, saveScore, showScore } from '../lib/scores.ts'
+import { hideIfManyAgree, LEGAL_HOURS, type Reason, reference, REPORT_REASONS, URGENT } from '../lib/takedown.ts'
 import { cleanText, now, randomId, today } from '../lib/util.ts'
 
 export const api = new Hono<AppEnv>()
@@ -110,23 +113,68 @@ api.post('/games/:id/favorite', async (c) => {
   return c.json({ on: !!on })
 })
 
-export const REPORT_REASONS = {
-  broken: 'It does not load or work',
-  sexual: 'Sexual content',
-  violent: 'Hateful or extreme violence',
-  copyright: 'It copies someone else’s work',
-  scam: 'Scam, malware or asks for personal details',
-  other: 'Something else',
-} as const
-
 api.post('/games/:id/report', async (c) => {
   const body = await c.req.json<{ reason?: string; detail?: string; contact?: string }>()
   if (!(body.reason && body.reason in REPORT_REASONS)) throw new Problem(400, 'Choose a reason.')
-  const { db } = c.var.p
-  if (!(await allow(db, `report:${c.var.visitor}`, 8, 3600))) throw new Problem(429, 'You have sent several reports. We are on it.')
-  await db
-    .prepare('INSERT INTO reports (id, game_id, reason, detail, contact, created_at) SELECT ?, id, ?, ?, ?, ? FROM games WHERE id = ?')
-    .bind(randomId(), body.reason, cleanText(body.detail, 1000, true), cleanText(body.contact, 120), now(), c.req.param('id'))
+  const { p, visitor } = c.var
+  if (!(await allow(p.db, `report:${visitor}`, 8, 3600))) throw new Problem(429, 'You have sent several reports. We are on it.')
+  const game = await gameById(p.db, c.req.param('id'))
+  if (!game) throw new Problem(404, 'Game not found.')
+  const id = randomId()
+  const urgent = URGENT.has(body.reason)
+  await p.db
+    .prepare('INSERT INTO reports (id, game_id, reason, detail, contact, visitor, urgent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, game.id, body.reason, cleanText(body.detail, 1000, true), cleanText(body.contact, 120), visitor, urgent ? 1 : 0, now())
     .run()
-  return c.json({ ok: true })
+  if (urgent) {
+    await hideIfManyAgree(p, game)
+    p.waitUntil(alertOwner(c, body.reason as Reason, game.title, id))
+  }
+  return c.json({ ok: true, reference: reference(id) })
+})
+
+/** Tells the owner about a serious report by email, when email is set up. */
+export async function alertOwner(c: Ctx, reason: Reason, what: string, id: string) {
+  const { s, p, origin } = c.var
+  if (!s.contact_email || !(await allow(p.db, 'alert:owner', 20, 3600))) return
+  await sendMail(p, s.contact_email, `Urgent report ${reference(id)}: ${REPORT_REASONS[reason]}`,
+    `Someone reported "${what}" for: ${REPORT_REASONS[reason]}.\n\nPlease look at it today. The deadline for intimate images is ${LEGAL_HOURS} hours.\n\n${origin}/admin/reports`)
+}
+
+/* ---------- leaderboards ---------- */
+
+async function scoredGame(c: Ctx) {
+  const game = await gameById(c.var.p.db, c.req.param('id') ?? '')
+  if (!game || game.status !== 'published' || !game.score_mode) throw new Problem(404, 'This game has no leaderboard.')
+  return game
+}
+
+/**
+ * Saves a result for the player who is logged in. The page sends this on the game's behalf: the game
+ * itself is sealed off and cannot reach the site. Scores come from the player's own device, so they
+ * can never be fully cheat-proof. The game's creator and the site owner can remove any entry.
+ */
+api.post('/games/:id/score', async (c) => {
+  const { user, p } = c.var
+  if (!user) throw new Problem(401, 'Log in to put your score on the leaderboard.')
+  const body = await c.req.json<{ score?: number; old?: boolean }>()
+  const score = Math.round(Number(body.score) * 1000) / 1000
+  if (!Number.isFinite(score) || Math.abs(score) > 1e12) throw new Problem(400, 'That is not a score.')
+  const game = await scoredGame(c)
+  if (!(await allow(p.db, `score:${user.id}:${game.id}`, 60, 600))) throw new Problem(429, 'That is a lot of scores at once. Try again in a few minutes.')
+  // Zero means the round never really started. It would win every "lowest is best" board.
+  const counts = game.score_mode === 'low' ? score > 0 : score !== 0
+  const best = counts ? await saveScore(p.db, game, user.id, score, !body.old) : false
+  return c.json({ best, score: showScore(score, game.score_unit), ...(await boards(p.db, game, user.id)) })
+})
+
+/** Players can take their own score down. Creators and the owner can remove anyone's from a game. */
+api.delete('/games/:id/score/:name', async (c) => {
+  const { user, p } = c.var
+  if (!user) throw new Problem(401, 'Log in first.')
+  const game = await scoredGame(c)
+  const player = await p.db.prepare('SELECT id FROM users WHERE username = ?').bind(c.req.param('name')).first<{ id: string }>()
+  if (!player || (player.id !== user.id && game.owner_id !== user.id && user.role !== 'admin')) throw new Problem(403, 'You cannot remove that score.')
+  await p.db.prepare('DELETE FROM scores WHERE game_id = ? AND user_id = ?').bind(game.id, player.id).run()
+  return c.json(await boards(p.db, game, user.id))
 })

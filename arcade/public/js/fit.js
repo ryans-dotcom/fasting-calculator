@@ -90,6 +90,21 @@ export function makePad(layout, send) {
   return pad
 }
 
+/** Spots a game that keeps score: { key: undefined } when it reports scores itself, { key } when it saves a best one. */
+export function guessScore(code) {
+  if (/postHighScore\s*(\?\.)?\s*\(/.test(code)) return { key: undefined }
+  if (!/localStorage/.test(code)) return null
+  const best = /hi(gh)?(est)?[-_ ]?score|best|record|(top|max)[-_ ]?score/i
+  const places = [
+    /localStorage\s*\.\s*[sg]etItem\(\s*['"`]([\w.: -]+)['"`]/g,
+    /localStorage\s*\[\s*['"`]([\w.: -]+)['"`]/g,
+    /localStorage\.(?!setItem|getItem|removeItem|clear|length|key\b)(\w+)/g,
+    /(?:const|let|var)\s+\w*(?:key|stor|best|score)\w*\s*=\s*['"`]([\w.: -]+)['"`]/gi,
+  ]
+  for (const re of places) for (const [, name] of code.matchAll(re)) if (best.test(name)) return { key: name }
+  return null
+}
+
 /** Reads a game's own code and guesses which on-screen buttons it needs. Null when it already takes touch. */
 export function guessPad(code) {
   if (/touchstart|touchend|ontouch|pointerdown|pointermove|onPointer|input\.on\(\s*["']pointer|touchStarted/.test(code)) return null

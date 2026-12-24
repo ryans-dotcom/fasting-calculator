@@ -108,7 +108,7 @@ function sink() {
 }
 function done() {
   const total = G.card.reduce((a, b) => a + b, 0), par = HOLES.reduce((a, h) => a + h.par, 0), best = Math.min(kit.load('putt-best', 999), total)
-  kit.store('putt-best', best)
+  kit.store('putt-best', best); window.postHighScore?.(total)
   document.getElementById('hud').hidden = true
   const d = total - par
   kit.screen({ big: total, lines: [d === 0 ? 'Right on par.' : d < 0 ? `${-d} under par. Lovely.` : `${d} over par.`, `Card: ${G.card.join('  ')}`, `Best round: ${best}`], button: 'Play again', go: begin })

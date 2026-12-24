@@ -261,6 +261,7 @@ function crash() {
   kit.noise({ d: 1.1, v: 0.9, f: 2400, to: 90 }); kit.tone({ f: 130, to: 36, d: 0.8, type: 'sawtooth', v: 0.5 })
   g.best = Math.max(g.best, Math.floor(g.score))
   kit.store('overpass-best', g.best)
+  window.postHighScore?.(Math.floor(g.score))
 }
 
 function step(dt) {

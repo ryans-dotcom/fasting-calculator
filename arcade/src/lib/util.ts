@@ -65,3 +65,4 @@ export const jsonForScript = (value: unknown) => JSON.stringify(value).replace(/
 const hex = (buffer: ArrayBuffer) => Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('')
 
 export const sha256 = async (text: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
+export const sha256Bytes = async (data: ArrayBuffer) => hex(await crypto.subtle.digest('SHA-256', data))

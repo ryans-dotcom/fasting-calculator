@@ -123,6 +123,8 @@ async function vast(options, stage) {
       }, false)
       const request = new ima.AdsRequest()
       request.adTagUrl = options.vast
+      // Visitors who opted out get ads that are not based on their browsing.
+      if ((navigator.globalPrivacyControl || navigator.doNotTrack === '1') && /doubleclick\.net/.test(options.vast)) request.adTagUrl += `${options.vast.includes('?') ? '&' : '?'}npa=1&rdp=1`
         .replace(/\[(timestamp|cachebuster|cb|random)\]|\{\{?(timestamp|cachebuster|cb|random)\}?\}/gi, String(Date.now()))
         .replace(/\[(url|page_url|referrer)\]|\{\{?(url|page_url|referrer)\}?\}/gi, encodeURIComponent(location.href))
       request.linearAdSlotWidth = stage.clientWidth

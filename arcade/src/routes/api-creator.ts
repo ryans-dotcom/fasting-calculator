@@ -4,7 +4,10 @@ import { allow, type User } from '../lib/auth.ts'
 import { categoryById, TOOLS } from '../lib/categories.ts'
 import { type Game, gameById, indexForSearch } from '../lib/games.ts'
 import { isAllowedGameFile, isHtml } from '../lib/mime.ts'
-import { cleanText, now, parseTags, randomId, safePath, slugify } from '../lib/util.ts'
+import { readContent } from '../lib/content.ts'
+import { concerns, refusal } from '../lib/screen.ts'
+import { refuseBlocked, worthChecking } from '../lib/takedown.ts'
+import { cleanText, now, parseTags, randomId, safePath, sha256Bytes, slugify } from '../lib/util.ts'
 import { gameFileUrl } from './game-files.ts'
 import { countSource } from './api-player.ts'
 
@@ -47,13 +50,23 @@ function readDetails(body: Record<string, unknown>) {
   const category = categoryById(String(body.category ?? ''))
   if (!category) throw new Problem(400, 'Pick a category.')
   const tool = String(body.tool ?? '')
-  return {
-    title,
-    category: category.id as string,
+  const text = {
     description: cleanText(body.description, 2000, true),
     controls: cleanText(body.controls, 800, true),
     prompt: cleanText(body.prompt, 6000, true),
     tags: parseTags(body.tags).join(','),
+    score_unit: cleanText(body.score_unit, 14),
+  }
+  const refused = refusal(title, ...Object.values(text))
+  if (refused) throw new Problem(400, `This site does not publish ${refused}. Please read the content rules.`)
+  const score_mode = ['high', 'low'].includes(String(body.score_mode)) ? String(body.score_mode) : ''
+  return {
+    title,
+    category: category.id as string,
+    ...text,
+    ...readContent(body),
+    score_mode,
+    score_key: score_mode ? cleanText(body.score_key, 120) : '',
     tool: (TOOLS as readonly string[]).includes(tool) ? tool : '',
     orientation: ['landscape', 'portrait'].includes(String(body.orientation)) ? String(body.orientation) : 'any',
     mobile: body.mobile === 'no' ? 0 : 1,
@@ -93,10 +106,12 @@ api.post('/games', async (c) => {
   await db.batch([
     db
       .prepare(
-        `INSERT INTO games (id, slug, owner_id, title, description, controls, prompt, category, tags, tool, orientation, mobile, pad, next_version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO games (id, slug, owner_id, title, description, controls, prompt, category, tags, tool, orientation, mobile, pad,
+           age, content, score_mode, score_unit, score_key, next_version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(id, slug, user.id, details.title, details.description, details.controls, details.prompt, details.category, details.tags, details.tool, details.orientation, details.mobile, details.pad, version, t, t),
+      .bind(id, slug, user.id, details.title, details.description, details.controls, details.prompt, details.category, details.tags, details.tool, details.orientation, details.mobile, details.pad,
+        details.age, details.content, details.score_mode, details.score_unit, details.score_key, version, t, t),
     versionInsert(c, version, id),
   ])
   return c.json({ id, slug, version }, 201)
@@ -109,10 +124,13 @@ api.put('/games/:id', async (c) => {
   const slug = game.published_at || game.title === d.title ? game.slug : await freeSlug(c, d.title)
   await c.var.p.db
     .prepare(
-      `UPDATE games SET slug = ?, title = ?, description = ?, controls = ?, prompt = ?, category = ?, tags = ?, tool = ?, orientation = ?, mobile = ?, pad = ?, updated_at = ? WHERE id = ?`,
+      `UPDATE games SET slug = ?, title = ?, description = ?, controls = ?, prompt = ?, category = ?, tags = ?, tool = ?, orientation = ?, mobile = ?, pad = ?,
+         age = ?, content = ?, score_mode = ?, score_unit = ?, score_key = ?, updated_at = ? WHERE id = ?`,
     )
-    .bind(slug, d.title, d.description, d.controls, d.prompt, d.category, d.tags, d.tool, d.orientation, d.mobile, d.pad, now(), game.id)
+    .bind(slug, d.title, d.description, d.controls, d.prompt, d.category, d.tags, d.tool, d.orientation, d.mobile, d.pad, d.age, d.content, d.score_mode, d.score_unit, d.score_key, now(), game.id)
     .run()
+  // Old results mean nothing once the winning direction changes.
+  if (game.score_mode && game.score_mode !== d.score_mode) await c.var.p.db.prepare('DELETE FROM scores WHERE game_id = ?').bind(game.id).run()
   await indexForSearch(c.var.p.db, game.id)
   return c.json({ ok: true, slug })
 })
@@ -159,9 +177,17 @@ api.put('/versions/:id/files/*', async (c) => {
   if (version.file_count >= LIMITS.files) throw new Problem(413, `A game can have up to ${LIMITS.files} files.`)
   if (version.bytes + size > LIMITS.gameBytes) throw new Problem(413, 'A game can be up to 400 MB in total.')
   const { db, files } = c.var.p
-  await files.put(`v/${version.id}/${path}`, size === 0 ? new ArrayBuffer(0) : c.req.raw.body!, size)
-  const fresh = await db.prepare('INSERT OR IGNORE INTO files (version_id, path, bytes) VALUES (?, ?, ?)').bind(version.id, path, size).run()
-  if (fresh.meta.changes) await db.prepare('UPDATE versions SET file_count = file_count + 1, bytes = bytes + ? WHERE id = ?').bind(size, version.id).run()
+  let data: ArrayBuffer | ReadableStream<Uint8Array> = size === 0 ? new ArrayBuffer(0) : c.req.raw.body!
+  let hash = ''
+  if (worthChecking(path, size)) {
+    data = await c.req.arrayBuffer()
+    hash = await sha256Bytes(data)
+    if (await refuseBlocked(db, hash)) throw new Problem(403, `"${path}" was removed from this site before and cannot be uploaded again.`)
+  }
+  await files.put(`v/${version.id}/${path}`, data, size)
+  const fresh = await db.prepare('INSERT OR IGNORE INTO files (version_id, path, bytes, hash) VALUES (?, ?, ?, ?)').bind(version.id, path, size, hash).run()
+  if (!fresh.meta.changes) await db.prepare('UPDATE files SET hash = ? WHERE version_id = ? AND path = ?').bind(hash, version.id, path).run()
+  else await db.prepare('UPDATE versions SET file_count = file_count + 1, bytes = bytes + ? WHERE id = ?').bind(size, version.id).run()
   return c.json({ ok: true })
 })
 
@@ -177,6 +203,15 @@ api.post('/versions/:id/ready', async (c) => {
   return c.json({ url: gameFileUrl(c.var.p, game.id, version.id, path) })
 })
 
+/** The start of the game's main page, which for AI-made games is usually the whole game. */
+async function gameCode(c: Ctx, version: Version & { entry?: string }) {
+  const path = version.entry ?? 'index.html'
+  const row = await c.var.p.db.prepare('SELECT bytes FROM files WHERE version_id = ? AND path = ?').bind(version.id, path).first<{ bytes: number }>()
+  if (!row?.bytes) return ''
+  const file = await c.var.p.files.get(`v/${version.id}/${path}`, { offset: 0, length: Math.min(row.bytes, 300_000) })
+  return file ? new Response(file.body as BodyInit).text() : ''
+}
+
 /** Step 3b: publish, or send to the owner for review. */
 api.post('/games/:id/submit', async (c) => {
   const user = requireUser(c)
@@ -185,7 +220,10 @@ api.post('/games/:id/submit', async (c) => {
   const db = c.var.p.db
   const version = game.next_version && (await db.prepare(`SELECT * FROM versions WHERE id = ? AND status IN ('ready', 'submitted')`).bind(game.next_version).first<Version>())
   if (!version) throw new Problem(400, 'Upload the game files first.')
-  const instant = c.var.s.publishing === 'open' || user.trusted === 1 || user.role === 'admin'
+  // Even trusted creators go through review when the word check finds something.
+  const hits = [...new Set([...concerns([game.title, game.description, game.controls, game.prompt, game.tags].join('\n')), ...concerns(await gameCode(c, version))])].slice(0, 12)
+  if (hits.length) await db.prepare('UPDATE versions SET hits = ? WHERE id = ?').bind(hits.join('\n'), version.id).run()
+  const instant = user.role === 'admin' || (!hits.length && (c.var.s.publishing === 'open' || user.trusted === 1))
   if (instant) await goLive(c, game)
   else {
     // An update to a live game waits in the same queue while the current version stays playable.
@@ -204,7 +242,7 @@ export async function goLive(c: Ctx, game: Game) {
   const t = now()
   await db
     .prepare(
-      `UPDATE games SET live_version = COALESCE(next_version, live_version), next_version = NULL, status = 'published', note = '',
+      `UPDATE games SET live_version = COALESCE(next_version, live_version), next_version = NULL, status = 'published', note = '', vetted = 0,
          published_at = COALESCE(published_at, ?), updated_at = ? WHERE id = ?`,
     )
     .bind(t, t, game.id)
@@ -234,6 +272,7 @@ api.put('/games/:id/cover', async (c) => {
   if (data.byteLength > LIMITS.thumbBytes) throw new Problem(413, 'Cover images can be up to 3 MB.')
   const ext = imageExtension(new Uint8Array(data))
   if (!ext) throw new Problem(400, 'Covers need to be a PNG, JPG or WebP image.')
+  if (await refuseBlocked(c.var.p.db, await sha256Bytes(data))) throw new Problem(403, 'This picture was removed from the site before and cannot be used again.')
   const { db, files } = c.var.p
   const key = `t/${game.id}/${randomId(8)}.${ext}`
   await files.put(key, data, data.byteLength)
@@ -245,11 +284,12 @@ api.put('/games/:id/cover', async (c) => {
 /** Deletes everything about a game: files, cover, votes and listing. */
 export async function deleteGame(c: Ctx, game: Game) {
   const { db, files } = c.var.p
+  if (game.hold_until > now()) throw new Problem(403, 'This game is part of a safety report, so its files have to be kept for now.')
   const versions = (await db.prepare('SELECT id FROM versions WHERE game_id = ?').bind(game.id).all<{ id: string }>()).results
   for (const v of versions) await dropVersion(c, v.id)
   await files.deletePrefix(`t/${game.id}/`)
   await db.batch([
-    ...['votes', 'favorites', 'plays_daily', 'reports'].map((t) => db.prepare(`DELETE FROM ${t} WHERE game_id = ?`).bind(game.id)),
+    ...['votes', 'favorites', 'plays_daily', 'reports', 'scores'].map((t) => db.prepare(`DELETE FROM ${t} WHERE game_id = ?`).bind(game.id)),
     db.prepare('DELETE FROM games_search WHERE id = ?').bind(game.id),
     db.prepare('DELETE FROM games WHERE id = ?').bind(game.id),
   ])

@@ -181,7 +181,7 @@ function step(dt) {
 
 function end() {
   G.on = false
-  const b = Math.max(best(), Math.floor(G.t)); kit.store('lantern-best', b)
+  const b = Math.max(best(), Math.floor(G.t)); kit.store('lantern-best', b); window.postHighScore?.(Math.floor(G.t))
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
   kit.tone({ f: 300, to: 60, d: 1.3, type: 'triangle', v: 0.4 })
   $('#hud').hidden = true

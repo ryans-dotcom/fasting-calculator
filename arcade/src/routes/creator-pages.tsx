@@ -1,13 +1,16 @@
 import { Hono } from 'hono'
 import type { AppEnv, Ctx } from '../context.ts'
 import { CATEGORIES, TOOLS } from '../lib/categories.ts'
+import { AGES, CONTENT, contentList } from '../lib/content.ts'
 import { type Game, gameById, listGames } from '../lib/games.ts'
+import { scoresOf } from '../lib/scores.ts'
 import { compact, jsonForScript, plural, today } from '../lib/util.ts'
 import { Icon } from '../views/icons.tsx'
 import { Page } from '../views/layout.tsx'
 import { coverOf, Empty, Tile } from '../views/parts.tsx'
 import { LIMITS } from './api-creator.ts'
 import { FRAME_ALLOW, isIsolated, LIBRARY_HOSTS, sandboxFor } from './game-files.ts'
+import { ScoreTable } from './score-pages.tsx'
 
 export const creatorPages = new Hono<AppEnv>()
 
@@ -58,6 +61,7 @@ creatorPages.get('/create', async (c) => {
           <li>Free hosting for games up to {LIMITS.gameBytes / 1e6} MB, with no bandwidth limit</li>
           <li>Full-resolution play with sound, full screen, touch and gamepads</li>
           <li>Progress saves that work without any extra code</li>
+          <li>A high score leaderboard, often without changing your game</li>
           <li>Play counts and ratings for every game</li>
           <li>Room to share the prompt you used, if you want to</li>
         </ul>
@@ -121,6 +125,31 @@ const DetailFields = ({ game }: { game: Game | null }) => (
       </label>
       <label class="field"><span>Action keys</span><input name="pad_keys" maxlength={40} placeholder="Space, X" value={(game?.pad.split(':')[1] ?? '').split(',').map((k) => k.replace(/^(Key|Digit)/, '').replace('Left', '')).join(', ')} /><small>Up to 4, separated by commas. Players on phones see these as buttons.</small></label>
     </div>
+    <fieldset class="fieldset">
+      <legend>Leaderboard</legend>
+      <div class="field-row">
+        <label class="field"><span>High scores</span>
+          <select name="score_mode" data-score-mode>
+            {[['', 'No leaderboard'], ['high', 'Highest score wins'], ['low', 'Lowest score or time wins']].map(([v, l]) => <option value={v} selected={(game?.score_mode ?? '') === v}>{l}</option>)}
+          </select>
+        </label>
+        <label class="field" data-score-fields hidden={!game?.score_mode}><span>Counted in</span><input name="score_unit" maxlength={14} list="units" placeholder="points" value={game?.score_unit ?? ''} />
+          <datalist id="units">{['points', 'seconds', 'm', 'coins', 'waves', 'levels', 'moves', 'strokes'].map((u) => <option value={u}></option>)}</datalist>
+          <small>Write “seconds” and times show as 1:23.</small></label>
+      </div>
+      <input type="hidden" name="score_key" value={game?.score_key ?? ''} />
+      <p class="note" data-score-note>{game?.score_key ? <>Reads the best score your game saves as “{game.score_key}”.</> : <>Finish one round in the test above and we look for your score by ourselves. If we miss it, ask your AI to “call <code>window.postHighScore(score)</code> when a round ends”.</>}</p>
+    </fieldset>
+    <fieldset class="fieldset">
+      <legend>Age rating</legend>
+      <label class="field"><span>Who is it for?</span>
+        <select name="age">{Object.entries(AGES).map(([v, a]) => <option value={v} selected={(game?.age ?? 'everyone') === v}>{a.label}</option>)}</select>
+      </label>
+      <p class="note">Tick everything players will see. Violence and drug themes are fine here. Nudity and sexual content are not, at any age.</p>
+      <div class="ticks-grid">
+        {Object.entries(CONTENT).map(([k, d]) => <label class="choice"><input type="checkbox" name={`has_${k}`} value="1" checked={!!game && (contentList(game.content) as string[]).includes(k)} />{d.label}</label>)}
+      </div>
+    </fieldset>
   </>
 )
 
@@ -189,7 +218,7 @@ creatorPages.get('/upload', async (c) => {
           <h2>3. Describe and publish</h2>
           <form data-details>
             <DetailFields game={game} />
-            <label class="choice"><input type="checkbox" required />I made this or have the right to publish it, and it follows the <a href="/guidelines" target="_blank">content rules</a>.</label>
+            <label class="choice"><input type="checkbox" name="agree" required />I made this or have the right to publish it. It has no nudity, no sexual content and nothing illegal, and it follows the <a href="/guidelines" target="_blank">content rules</a>.</label>
             <button class="btn btn--ticket btn--lg" data-publish>Publish</button>
             <p class="note" role="status" data-publish-msg></p>
           </form>
@@ -216,18 +245,22 @@ creatorPages.get('/dashboard', async (c) => {
       .bind(today(-6), user.id)
       .all<Game & { recent: number; next_status: string | null }>()
   ).results
+  const scores = await scoresOf(db, user.id, 6)
   const problem = { current: 'That current password is not right.', weak: 'Pick a longer new password: at least 10 characters.', slow: 'Too many tries. Wait an hour.' }[c.req.query('problem') ?? '']
   return c.html(
-    <Page c={c} title="Your games" hidden scripts={['/js/dashboard.js']}>
+    <Page c={c} title="Your account" hidden scripts={['/js/dashboard.js']}>
       <div class="head head--split">
-        <div><h1>Your games</h1><p>{games.length ? `${plural(games.reduce((n, g) => n + g.plays, 0), 'play')} in total, ${compact(games.reduce((n, g) => n + g.recent, 0))} in the last 7 days.` : `Welcome, ${user.username}.`}</p></div>
+        <div><h1>{games.length ? 'Your games' : 'Your account'}</h1><p>{games.length ? `${plural(games.reduce((n, g) => n + g.plays, 0), 'play')} in total, ${compact(games.reduce((n, g) => n + g.recent, 0))} in the last 7 days.` : `Welcome, ${user.username}.`}</p></div>
         <div class="head__actions">
           {user.role === 'admin' && <a class="btn" href="/admin">Admin panel</a>}
           <a class="btn btn--ticket" href="/upload">Upload a game</a>
         </div>
       </div>
+      {scores.length > 0 && (
+        <section class="row"><div class="row__head"><h2>Your high scores</h2><a href="/leaderboards">See all</a></div><ScoreTable scores={scores} /></section>
+      )}
       {games.length === 0 ? (
-        <Empty title="No games yet" text="Paste the code your AI wrote and see it running in under a minute." href="/upload" action="Upload your first game" />
+        <Empty title="Made a game with AI?" text="Paste the code your AI wrote and see it running in under a minute." href="/upload" action="Upload your first game" />
       ) : (
         <ul class="mine">
           {games.map((g) => (
@@ -271,7 +304,7 @@ creatorPages.get('/dashboard', async (c) => {
           <details>
             <summary>Delete account</summary>
             <form method="post" action="/account/delete">
-              <p>This deletes your account and every game you have published. It cannot be undone.</p>
+              <p>This deletes your account, your scores and every game you have published. It cannot be undone.</p>
               <label class="field"><span>Your password</span><input name="current" type="password" autocomplete="current-password" required /></label>
               <button class="btn btn--danger">Delete my account and games</button>
             </form>
@@ -317,7 +350,7 @@ const AI_PROMPT = `Package this game so I can upload it to a games website. Plea
 2. Make the game fill the whole browser window and resize with it. Use devicePixelRatio so it is sharp on high-resolution screens.
 3. Support keyboard and mouse, and also touch controls for phones.
 4. Start sound only after the first click, tap or key press.
-5. Save progress and high scores with localStorage.
+5. Save progress with localStorage. If the game has a score, call window.postHighScore?.(score) with the final number each time a round ends, so the website can show a leaderboard.
 6. If you use a library, load it from cdnjs.cloudflare.com, cdn.jsdelivr.net or unpkg.com with a fixed version number.
 7. Do not add ads, trackers, logins, links to other sites, or calls to outside servers.
 8. Use only original names, art and music.`
@@ -346,6 +379,13 @@ creatorPages.get('/guide', (c) =>
           <li>A keyboard game gets on-screen buttons on phones. The uploader picks them from your code, and you can change them.</li>
           <li>A game made for the mouse can be played with a finger.</li>
           <li>Use the “Phone” buttons above the test window to see what players on phones will see.</li>
+        </ul>
+        <h2 id="leaderboards">Leaderboards</h2>
+        <ul>
+          <li>Many games need no changes. If yours saves its best score in the browser under a name like <code>highScore</code> or <code>best</code>, the uploader finds it.</li>
+          <li>For the best result, call <code>window.postHighScore(score)</code> each time a round ends. Then this week’s board fills up too, not only the all-time one.</li>
+          <li>Choose whether the highest or the lowest number wins, and what is being counted.</li>
+          <li>You can remove a score that looks wrong from your game’s page.</li>
         </ul>
         <h2>Limits</h2>
         <ul>

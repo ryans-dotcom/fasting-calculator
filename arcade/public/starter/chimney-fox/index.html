@@ -52,7 +52,7 @@ function die(why) {
   if (!G.on) return
   G.on = false; G.dead = 0.001; G.vy = 420; shake = 0.5
   kit.noise({ d: 0.3, v: 0.4, f: 1100, to: 120 }); kit.tone({ f: 420, to: 70, d: 0.7, type: 'sawtooth', v: 0.2 })
-  const m = Math.floor(G.best / 40), best = Math.max(kit.load('fox-best', 0), m); kit.store('fox-best', best)
+  const m = Math.floor(G.best / 40), best = Math.max(kit.load('fox-best', 0), m); kit.store('fox-best', best); window.postHighScore?.(m)
   setTimeout(() => { document.getElementById('score').textContent = ''; kit.screen({ big: `${m} m`, lines: [why, `${G.berries} ${G.berries === 1 ? 'berry' : 'berries'}. Highest climb: ${best} m`], button: 'Climb again', go: reset }) }, 1000)
 }
 addEventListener('keydown', (e) => { if (!e.repeat && !kit.open() && ['Space', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.code)) { e.preventDefault(); jump() } })

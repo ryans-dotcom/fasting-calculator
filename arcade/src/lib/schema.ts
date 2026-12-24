@@ -89,6 +89,35 @@ const MIGRATIONS: string[][] = [
   ],
   // On-screen buttons for keyboard games, written like "arrows:Space,KeyX". Empty when not needed.
   [`ALTER TABLE games ADD COLUMN pad TEXT NOT NULL DEFAULT ''`],
+  // Age ratings, leaderboards, and takedowns that also stop exact copies.
+  [
+    `ALTER TABLE games ADD COLUMN age TEXT NOT NULL DEFAULT 'everyone'`,
+    `ALTER TABLE games ADD COLUMN content TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE games ADD COLUMN score_mode TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE games ADD COLUMN score_unit TEXT NOT NULL DEFAULT ''`,
+    // The name the game saves its best score under, when the site has to read it from there.
+    `ALTER TABLE games ADD COLUMN score_key TEXT NOT NULL DEFAULT ''`,
+    // 1 once the owner has looked at a reported game and found it fine, so it is not hidden automatically again.
+    `ALTER TABLE games ADD COLUMN vetted INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE games ADD COLUMN hold_until INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE versions ADD COLUMN hits TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE files ADD COLUMN hash TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE reports ADD COLUMN url TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE reports ADD COLUMN name TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE reports ADD COLUMN visitor TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE reports ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE reports ADD COLUMN outcome TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE reports ADD COLUMN closed_at INTEGER NOT NULL DEFAULT 0`,
+    `CREATE INDEX reports_game ON reports(game_id, status)`,
+    `CREATE TABLE withdrawn (id TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID`,
+    `CREATE TABLE blocked_files (hash TEXT PRIMARY KEY, reason TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID`,
+    `CREATE TABLE scores (
+      game_id TEXT NOT NULL, week INTEGER NOT NULL, user_id TEXT NOT NULL, score REAL NOT NULL, at INTEGER NOT NULL,
+      PRIMARY KEY (game_id, week, user_id)
+    ) WITHOUT ROWID`,
+    `CREATE INDEX scores_rank ON scores(game_id, week, score)`,
+    `CREATE INDEX scores_user ON scores(user_id)`,
+  ],
 ]
 
 const ready = new WeakMap<DB, Promise<void>>()
@@ -139,7 +168,7 @@ async function migrate(db: DB) {
   await seed(db)
 }
 
-const seedVersion = () => STARTER_GAMES.map((g) => g.slug).join(',')
+const seedVersion = () => STARTER_GAMES.map((g) => [g.slug, g.age, g.content, g.score].join(':')).join(',')
 
 /** Puts the starter games on the shelf so the site never opens empty. */
 async function seed(db: DB) {
@@ -163,6 +192,9 @@ async function seed(db: DB) {
         )
         .bind(id, g.slug, STUDIO_ID, g.title, g.description, g.controls, g.category, g.tags.join(','), g.orientation, g.mobile ? 1 : 0,
           `/starter/${g.slug}/cover.webp`, id, g.featured ? 1 : 0, (STARTER_GAMES.length - i) / 1000, when, when, when),
+      db
+        .prepare('UPDATE games SET age = ?, content = ?, score_mode = ?, score_unit = ? WHERE id = ?')
+        .bind(g.age ?? 'everyone', g.content ?? '', ...(g.score ?? ['', '']), id),
       db
         .prepare(`INSERT INTO games_search (id, title, tags, description) SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM games_search WHERE id = ?)`)
         .bind(id, g.title, g.tags.join(' '), g.description, id),

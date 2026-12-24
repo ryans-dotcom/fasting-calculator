@@ -1,13 +1,16 @@
 import { Hono } from 'hono'
 import type { AppEnv, Ctx } from '../context.ts'
 import { CATEGORIES, categoryById } from '../lib/categories.ts'
-import { type GameCard, PAGE_SIZE, type Sort, gameById, gameBySlug, likePercent, listGames, relatedGames, searchGames } from '../lib/games.ts'
+import { ageOf, CONTENT, contentList } from '../lib/content.ts'
+import { CARD, type GameCard, PAGE_SIZE, type Sort, gameById, gameBySlug, likePercent, listGames, relatedGames, searchGames } from '../lib/games.ts'
+import { boards, scoresOf } from '../lib/scores.ts'
+import { REPORT_REASONS } from '../lib/takedown.ts'
 import { cleanText, compact, jsonForScript, plural, slugify } from '../lib/util.ts'
 import { Icon } from '../views/icons.tsx'
 import { Page } from '../views/layout.tsx'
 import { coverOf, coverSvg, Empty, Row, Slot, Tile } from '../views/parts.tsx'
-import { REPORT_REASONS } from './api-player.ts'
 import { FRAME_ALLOW, gameFileUrl, isIsolated, sandboxFor } from './game-files.ts'
+import { Board, ScoreTable } from './score-pages.tsx'
 
 export const pages = new Hono<AppEnv>()
 
@@ -140,7 +143,7 @@ pages.get('/favorites', async (c) => {
     ? (
         await c.var.p.db
           .prepare(
-            `SELECT g.id, g.slug, g.title, g.category, g.thumb, g.tool, g.plays, g.likes, g.dislikes, g.mobile, g.published_at
+            `SELECT ${CARD}
              FROM favorites f JOIN games g ON g.id = f.game_id WHERE f.user_id = ? AND g.status = 'published' ORDER BY f.created_at DESC LIMIT 200`,
           )
           .bind(user.id)
@@ -168,9 +171,10 @@ pages.get('/game/:slug', async (c) => {
   if (!game || !canSee) return c.notFound()
   const versionId = game.live_version ?? game.next_version
   if (!versionId) return c.redirect(`/dashboard/game/${game.id}`)
-  const [entryRow, related, mine] = await Promise.all([
+  const [entryRow, related, scores, mine] = await Promise.all([
     versionId.startsWith('starter-') ? { entry: 'index.html' } : p.db.prepare('SELECT entry FROM versions WHERE id = ?').bind(versionId).first<{ entry: string }>(),
     relatedGames(p.db, game, 18),
+    game.score_mode ? boards(p.db, game, user?.id) : null,
     user
       ? p.db
           .prepare(`SELECT (SELECT value FROM votes WHERE game_id = ?1 AND voter = ?2) AS vote, (SELECT 1 FROM favorites WHERE game_id = ?1 AND user_id = ?3) AS fav`)
@@ -183,6 +187,9 @@ pages.get('/game/:slug', async (c) => {
   const votes = game.likes + game.dislikes
   const cover = coverOf(game)
   const promo = related[0]
+  const age = ageOf(game.age)
+  const contents = contentList(game.content).map((k) => CONTENT[k].label)
+  const canRemove = !!user && (user.role === 'admin' || user.id === game.owner_id)
   const data = {
     id: game.id,
     slug: game.slug,
@@ -198,6 +205,8 @@ pages.get('/game/:slug', async (c) => {
     pad: game.pad,
     vote: mine?.vote ?? null,
     loggedIn: !!user,
+    mature: game.age === 'mature',
+    score: game.score_mode ? { low: game.score_mode === 'low', unit: game.score_unit, key: game.score_key, canRemove, me: { week: scores!.week.me, all: scores!.all.me } } : null,
     preroll: {
       provider: s.preroll,
       client: s.adsense_client,
@@ -227,6 +236,7 @@ pages.get('/game/:slug', async (c) => {
         url: `${origin}/game/${game.slug}`,
         image: origin + cover,
         genre: category?.name,
+        contentRating: age.label,
         gamePlatform: 'Web browser',
         applicationCategory: 'Game',
         operatingSystem: 'Any',
@@ -243,6 +253,7 @@ pages.get('/game/:slug', async (c) => {
           <div class="cover" data-cover style={`--cover:url("${cover}")`}>
             <img src={cover} alt="" width="640" height="400" fetchpriority="high" />
             <button class="playbtn" type="button" data-play><Icon name="play" size={30} />Play</button>
+            {(game.age !== 'everyone' || contents.length > 0) && <p class="cover__age"><b>{age.label}</b>{contents.length > 0 && ` ${contents.join(', ')}`}</p>}
             <p class="cover__note">{s.preroll === 'off' ? 'Free to play' : 'Free to play. A short break pays for it.'}</p>
             {!game.mobile && <p class="cover__note cover__touch">Made for computers. It may not respond to touch.</p>}
           </div>
@@ -263,13 +274,16 @@ pages.get('/game/:slug', async (c) => {
       <div class="detail">
         <article class="detail__main">
           <p class="crumbs"><a href="/">Home</a> / <a href={`/c/${game.category}`}>{category?.name}</a> / {game.title}</p>
+          {scores && <Board boards={scores} slug={game.slug} unit={game.score_unit} low={game.score_mode === 'low'} loggedIn={!!user} canRemove={canRemove} />}
           {game.description && <div class="prose"><h2>About this game</h2>{game.description.split('\n\n').map((t) => <p>{t}</p>)}</div>}
           {game.controls && <div class="prose"><h2>How to play</h2><p class="pre">{game.controls}</p></div>}
           <dl class="facts">
             <div><dt>Made by</dt><dd><a href={`/by/${game.owner}`}>{game.owner}</a></dd></div>
             {game.tool && <div><dt>Built with</dt><dd>{game.tool}</dd></div>}
             {game.plays > 0 && <div><dt>Played</dt><dd>{plural(game.plays, 'time')}</dd></div>}
-            {liked !== null && <div><dt>Rating</dt><dd>{liked}% liked it ({plural(votes, 'vote')})</dd></div>}
+            <div><dt>Age rating</dt><dd>{age.label}</dd></div>
+            {contents.length > 0 && <div><dt>Contains</dt><dd>{contents.join(', ')}</dd></div>}
+            {liked !== null && <div><dt>Votes</dt><dd>{liked}% liked it ({plural(votes, 'vote')})</dd></div>}
             {game.published_at && <div><dt>Added</dt><dd>{new Date(game.published_at * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</dd></div>}
             <div><dt>Plays on</dt><dd>{game.mobile ? 'Computer, tablet, phone' : 'Computer'}</dd></div>
           </dl>
@@ -294,6 +308,7 @@ pages.get('/game/:slug', async (c) => {
             <label class="choice"><input type="radio" name="reason" value={value} required />{label}</label>
           ))}
           <label class="field"><span>Anything else we should know?</span><textarea name="detail" rows={3} maxlength={1000}></textarea></label>
+          <p class="note">For an intimate image of you or your child, use the <a href={`/takedown?kind=intimate&game=${game.slug}`}>removal form</a>. It has a 48-hour deadline.</p>
           <p class="dialog__msg" role="status"></p>
           <div class="dialog__buttons">
             <button class="btn" value="cancel" formnovalidate>Cancel</button>
@@ -313,17 +328,19 @@ pages.get('/by/:name', async (c) => {
     .bind(c.req.param('name'))
     .first<{ id: string; username: string; bio: string; link: string; role: string; created_at: number }>()
   if (!who) return c.notFound()
-  const games = await listGames(db, { sort: 'hot', owner: who.id, limit: 100 })
+  const [games, scores] = await Promise.all([listGames(db, { sort: 'hot', owner: who.id, limit: 100 }), scoresOf(db, who.id, 24)])
   const plays = games.reduce((n, g) => n + g.plays, 0)
   return c.html(
-    <Page c={c} title={`Games by ${who.username}`} description={who.bio || `Play every game by ${who.username}.`} hidden={games.length === 0} commercial>
+    <Page c={c} title={games.length ? `Games by ${who.username}` : who.username} description={who.bio || (games.length ? `Play every game by ${who.username}.` : `High scores by ${who.username}.`)} hidden={games.length === 0} commercial>
       <div class="head">
         <h1>{who.username}</h1>
-        <p>{plural(games.length, 'game')}{plays > 0 && <>, {plural(plays, 'play')}</>}. Here since {new Date(who.created_at * 1000).getUTCFullYear()}.</p>
+        <p>{plural(games.length, 'game')}{scores.length > 0 && <>, {plural(scores.length, 'high score')}</>}{plays > 0 && <>, {plural(plays, 'play')}</>}. Here since {new Date(who.created_at * 1000).getUTCFullYear()}.</p>
         {who.bio && <p class="head__bio">{who.bio}</p>}
         {who.link && <p><a href={who.link} rel="nofollow ugc noopener" target="_blank">{who.link.replace(/^https?:\/\//, '')}</a></p>}
       </div>
-      {games.length ? <div class="grid">{games.map((g) => <Tile game={g} />)}</div> : <Empty title="No games yet" text="This creator has not published anything yet." />}
+      {games.length > 0 && <div class="grid">{games.map((g) => <Tile game={g} />)}</div>}
+      {scores.length > 0 && <section class="row"><div class="row__head"><h2>High scores</h2></div><ScoreTable scores={scores} /></section>}
+      {!games.length && !scores.length && <Empty title="Nothing here yet" text="No games and no high scores so far." />}
     </Page>,
   )
 })

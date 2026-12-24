@@ -6,6 +6,9 @@ export const DEFAULT_SETTINGS = {
   tagline: 'Free games people made with AI. Press play.',
   contact_email: '',
   operator_name: '',
+  /** For example "the State of Ohio, United States". Named in the terms. */
+  law_place: '',
+  dmca_agent: '',
 
   // Who can publish: 'review' = an admin approves each new creator, 'open' = everyone publishes instantly.
   publishing: 'review' as 'review' | 'open',

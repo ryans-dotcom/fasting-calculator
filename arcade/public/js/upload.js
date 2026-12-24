@@ -1,7 +1,7 @@
 // The uploader. Everything heavy (unzipping, fixing paths, resizing covers) happens in the
 // creator's own browser, so the server stays small and cheap however many games arrive.
 import { unzip } from '../vendor/fflate.js'
-import { fitFrame, guessPad, keyLabel, makePad } from './fit.js'
+import { fitFrame, guessPad, guessScore, keyLabel, makePad } from './fit.js'
 import { sendCover } from './images.js'
 
 const $ = (sel, root = document) => root.querySelector(sel)
@@ -255,6 +255,8 @@ async function suggestPad(files) {
   if (isUpdate) return
   let code = ''
   for (const [path, blob] of files) if (/\.(html?|m?js)$/i.test(path) && blob.size < 400_000 && code.length < 2e6) code += `${await blob.text()}\n`
+  const score = guessScore(code)
+  if (score) foundScore(score.key)
   const layout = guessPad(code)
   if (!layout) return
   const [move, keys] = layout.split(':')
@@ -262,6 +264,24 @@ async function suggestPad(files) {
   field('pad_move').value = move
   field('pad_keys').value = keys.split(',').filter(Boolean).map((k) => keyLabel(k)).join(', ')
   say('good', 'This game uses the keyboard, so players on phones will get on-screen buttons. Try “Phone, upright” above.')
+}
+
+/* The leaderboard switches itself on when the game turns out to keep score. */
+const scoreMode = field('score_mode')
+let scoreTouched = isUpdate
+let scoreFrom = ''
+const showScoreFields = () => ($('[data-score-fields]').hidden = !scoreMode.value)
+scoreMode.addEventListener('change', () => { scoreTouched = true; showScoreFields() })
+function foundScore(key) {
+  const from = key === undefined ? 'game' : 'save'
+  // A game that reports its own score beats anything read from its saved data.
+  if (scoreFrom === 'game' || scoreFrom === from) return
+  scoreFrom = from
+  field('score_key').value = key ?? ''
+  if (!scoreTouched) scoreMode.value = 'high'
+  showScoreFields()
+  $('[data-score-note]').textContent = key ? `Reads the best score your game saves as “${key}”.` : 'Your game reports its own scores. Nothing else to set up.'
+  if (scoreMode.value) say('good', key ? `Found a saved high score (“${key}”), so players get a leaderboard. You can change that below.` : 'This game reports its scores, so players get a leaderboard.')
 }
 
 function test(url) {
@@ -314,6 +334,7 @@ addEventListener('message', async (e) => {
   const { t } = e.data
   if (t === 'ip:ready') say('good', 'The game loaded.')
   if (t === 'ip:size') fit.size(e.data)
+  if (t === 'ip:score') foundScore(typeof e.data.key === 'string' ? e.data.key.slice(0, 120) : undefined)
   if (t === 'ip:error') say('bad', `The game reported an error: ${String(e.data.message).slice(0, 160)}`)
   if (t === 'ip:blocked') {
     let host = String(e.data.url)

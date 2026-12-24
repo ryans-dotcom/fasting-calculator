@@ -1,4 +1,5 @@
 import type { DB } from '../platform/types.ts'
+import { badName } from './screen.ts'
 import { now, randomId, sha256 } from './util.ts'
 
 export interface User {
@@ -90,6 +91,7 @@ const RESERVED = new Set(['admin', 'administrator', 'moderator', 'mod', 'staff',
 export function usernameProblem(name: string): string | null {
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,23}$/.test(name)) return 'Pick a name with 3 to 24 letters, numbers, dashes or underscores.'
   if (RESERVED.has(name.toLowerCase())) return 'That name is reserved. Try another.'
+  if (badName(name)) return 'That name is not allowed here. Try another.'
   return null
 }
 

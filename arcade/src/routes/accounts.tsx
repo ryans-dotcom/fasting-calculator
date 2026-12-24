@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import type { Child } from 'hono/jsx'
-import type { AppEnv, Ctx } from '../context.ts'
+import { type AppEnv, type Ctx, Problem } from '../context.ts'
 import { allow, checkPassword, createReset, createSession, endSession, hashPassword, passwordProblem, SESSION_DAYS, type User, usernameProblem } from '../lib/auth.ts'
 import { gameById } from '../lib/games.ts'
 import { sendMail } from '../lib/mail.ts'
@@ -71,17 +71,17 @@ const SignupPage = ({ c, error, email = '', username = '', next = '' }: { c: Ctx
   <Form
     c={c}
     title="Create an account"
-    lead="You only need one to publish games or keep favorites. Playing is open to everyone."
+    lead="Free. Save your high scores, climb the leaderboards, keep favorites, and publish games of your own."
     action="/signup"
     error={error}
     button="Create account"
     after={<p>Already have one? <a href={`/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Log in</a></p>}
   >
     <input type="hidden" name="next" value={next} />
-    <Field label="Creator name" name="username" autocomplete="username" required minlength={3} maxlength={24} pattern="[A-Za-z0-9][A-Za-z0-9_\-]+" value={username} hint="Shown on your games. Letters, numbers, dashes and underscores." />
+    <Field label="Player name" name="username" autocomplete="username" required minlength={3} maxlength={24} pattern="[A-Za-z0-9][A-Za-z0-9_\-]+" value={username} hint="Shown on leaderboards and on games you publish. Do not use your real name. Letters, numbers, dashes and underscores." />
     <Field label="Email" name="email" type="email" autocomplete="email" required value={email} hint="Never shown to anyone." />
     <Field label="Password" name="password" type="password" autocomplete="new-password" required minlength={10} hint="At least 10 characters. A short sentence works well." />
-    <label class="choice"><input type="checkbox" name="age" value="yes" required />I am 13 or older and I agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</label>
+    <label class="choice"><input type="checkbox" name="age" value="yes" required />I am 13 or older and I agree to the <a href="/terms">terms</a>, the <a href="/play-safe">player rules</a> and the <a href="/privacy">privacy policy</a>.</label>
   </Form>
 )
 
@@ -100,9 +100,10 @@ accounts.post('/signup', async (c) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Check the email address. It does not look complete.')
   const problem = usernameProblem(username) ?? passwordProblem(password, email)
   if (problem) return fail(problem)
-  if (!(await allow(db, `signup:${c.var.visitor}`, 5, 3600))) return fail('Too many new accounts from here. Try again in an hour.', 429)
+  // Generous on purpose: a whole school or phone network can share one address.
+  if (!(await allow(db, `signup:${c.var.visitor}`, 20, 3600))) return fail('Too many new accounts from here. Try again in an hour.', 429)
   const taken = await db.prepare('SELECT email = ?1 AS sameEmail FROM users WHERE email = ?1 OR username = ?2').bind(email, username).first<{ sameEmail: number }>()
-  if (taken) return fail(taken.sameEmail ? 'There is already an account with that email. Try logging in.' : 'That creator name is taken. Try another.', 409)
+  if (taken) return fail(taken.sameEmail ? 'There is already an account with that email. Try logging in.' : 'That player name is taken. Try another.', 409)
   const id = randomId()
   await db
     .prepare('INSERT INTO users (id, email, username, pass, src, created_at) VALUES (?, ?, ?, ?, ?, ?)')
@@ -112,7 +113,7 @@ accounts.post('/signup', async (c) => {
   await countSource(c, 'signups')
   // site.js reads this once to report the sign-up to an ad pixel, if one is configured.
   setCookie(c, 'fresh', '1', { path: '/', maxAge: 120, sameSite: 'Lax', secure: c.var.origin.startsWith('https') })
-  return c.redirect(next || '/upload')
+  return c.redirect(next || '/leaderboards')
 })
 
 accounts.post('/logout', async (c) => {
@@ -226,6 +227,8 @@ accounts.post('/account/delete', async (c) => {
 
 export async function deleteUser(c: Ctx, userId: string) {
   const { db } = c.var.p
+  const held = await db.prepare('SELECT 1 AS x FROM games WHERE owner_id = ? AND hold_until > ?').bind(userId, now()).first()
+  if (held) throw new Problem(403, 'This account is part of a safety report. Please write to us and we will finish deleting it.')
   const games = (await db.prepare('SELECT id FROM games WHERE owner_id = ?').bind(userId).all<{ id: string }>()).results
   for (const g of games) {
     const game = await gameById(db, g.id)
@@ -235,6 +238,7 @@ export async function deleteUser(c: Ctx, userId: string) {
     db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM resets WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM favorites WHERE user_id = ?').bind(userId),
+    db.prepare('DELETE FROM scores WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM votes WHERE voter = ?').bind(`u:${userId}`),
     db.prepare('DELETE FROM users WHERE id = ?').bind(userId),
   ])

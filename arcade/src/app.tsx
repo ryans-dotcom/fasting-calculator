@@ -4,6 +4,7 @@ import { type AppEnv, type Ctx, Problem } from './context.ts'
 import { userFromSession } from './lib/auth.ts'
 import { ensureSchema } from './lib/schema.ts'
 import { getSettings, settingsRev } from './lib/settings.ts'
+import { isWithdrawn } from './lib/takedown.ts'
 import { sha256, today } from './lib/util.ts'
 import type { Platform } from './platform/types.ts'
 import { accounts, sessionCookie } from './routes/accounts.tsx'
@@ -14,6 +15,8 @@ import { creatorPages } from './routes/creator-pages.tsx'
 import { gameIdFromHost, serveGameFile, serveGameHost } from './routes/game-files.ts'
 import { infoPages } from './routes/info-pages.tsx'
 import { pages } from './routes/pages.tsx'
+import { policies } from './routes/policies.tsx'
+import { scorePages } from './routes/score-pages.tsx'
 import { Page } from './views/layout.tsx'
 import { Empty } from './views/parts.tsx'
 
@@ -27,7 +30,7 @@ const siteSecret = (p: Platform) => {
 }
 
 /** Pages that look the same for every signed-out visitor, so one copy can serve thousands. */
-const SHARED = /^\/($|new$|trending$|most-played$|top-rated$|create$|guide$|about$|contact$|advertise$|parents$|guidelines$|terms$|privacy$|copyright$|sitemap\.xml$|search$|(c|tag|game|by|cover)\/)/
+const SHARED = /^\/($|new$|trending$|most-played$|top-rated$|create$|guide$|about$|contact$|advertise$|parents$|guidelines$|terms$|privacy$|cookies$|play-safe$|copyright$|leaderboards$|sitemap\.xml$|search$|(c|tag|game|by|cover)\/)/
 const SHARED_QUERY = ['page', 'q']
 const SHARED_SECONDS = 60
 
@@ -100,6 +103,8 @@ app.route('/', pages)
 app.route('/', accounts)
 app.route('/', creatorPages)
 app.route('/', infoPages)
+app.route('/', policies)
+app.route('/', scorePages)
 app.route('/admin', admin)
 
 app.get('/healthz', (c) => c.text('ok'))
@@ -107,6 +112,7 @@ app.get('/healthz', (c) => c.text('ok'))
 app.get('/media/*', async (c) => {
   const key = new URL(c.req.url).pathname.slice('/media/'.length)
   if (!/^t\/g[a-z0-9]{14}\/g[a-z0-9]+\.(png|jpg|webp)$/.test(key)) return c.notFound()
+  if (await isWithdrawn(c.var.p.db, key.split('/')[1])) return c.notFound()
   const file = await c.var.p.files.get(key)
   if (!file) return c.notFound()
   const type = key.endsWith('png') ? 'image/png' : key.endsWith('jpg') ? 'image/jpeg' : 'image/webp'

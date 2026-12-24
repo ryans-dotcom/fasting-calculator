@@ -16,7 +16,7 @@ export const Tile = ({ game, size = 'std', eager = false }: { game: GameCard; si
       </span>
       <span class="tile__title">{game.title}</span>
       <span class="tile__meta">
-        {categoryById(game.category)?.name ?? 'Game'}
+        {game.age === 'mature' && <b class="tile__age">17+</b>}{categoryById(game.category)?.name ?? 'Game'}
         {game.plays > 0 && <> · {plural(game.plays, 'play')}</>}
         {liked !== null && game.likes + game.dislikes >= 5 && <> · {liked}% liked</>}
       </span>

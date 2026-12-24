@@ -15,6 +15,8 @@ for (const button of document.querySelectorAll('[data-delete]')) {
   })
 }
 
+$('[data-score-mode]')?.addEventListener('change', (e) => ($('[data-score-fields]').hidden = !e.target.value))
+
 $('[data-edit]')?.addEventListener('submit', async (e) => {
   e.preventDefault()
   const msg = $('[data-edit-msg]')

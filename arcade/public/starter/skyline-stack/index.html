@@ -48,8 +48,8 @@ function place() {
   if (left <= 0.02) {
     G.on = false; cuts.push({ ...m, vy: 0, y: 0, r: 0 })
     kit.tone({ f: 220, to: 50, d: 0.7, type: 'sawtooth', v: 0.25 })
-    const best = Math.max(kit.load('stack-best', 0), G.score); kit.store('stack-best', best)
-    setTimeout(() => { document.getElementById('score').textContent = ''; kit.screen({ big: G.score, lines: [G.score >= best && G.score ? 'Your tallest tower yet' : `Tallest: ${best} floors`], button: 'Build again', go: reset }) }, 900)
+    const best = Math.max(kit.load('stack-best', 0), G.score); kit.store('stack-best', best); window.postHighScore?.(G.score)
+    setTimeout(() => { document.getElementById('score').textContent = ''; kit.screen({ big: G.score, lines: [G.score >= best && G.score ? 'Your tallest tower yet' : `Tallest: ${best} ${best === 1 ? 'floor' : 'floors'}`], button: 'Build again', go: reset }) }, 900)
     return
   }
   if (Math.abs(off) < 0.13) {

@@ -10,6 +10,9 @@
  * the game needs so it can be scaled to fit, turns on-screen buttons into key presses, and
  * lets a finger act as the mouse in games that only know about mice.
  *
+ * It also carries scores to the leaderboard. A game can call postHighScore(1234), and games that
+ * were never written for this site work too: their saved "best" or "highscore" is noticed.
+ *
  * It must stay plain, old-style JavaScript with no dependencies.
  */
 export const SHIM = `(function(){
@@ -57,6 +60,10 @@ for(i=0;i<n.length&&i<400;i++){if(/^(SCRIPT|STYLE|LINK|META|TITLE|OPTION)$/.test
 up=Math.min(iw/(R-L+16),ih/(B-T+16))}
 var m={t:"ip:size",w:Math.ceil(w),h:Math.ceil(h),iw:iw,ih:ih,up:Math.round(up*50)/50,cw:r?Math.round(r.width):0},s=JSON.stringify(m);if(s===before&&s!==told){told=s;post(m)}before=s};
 var checks=0,look=function(){measure();setTimeout(look,++checks<20?300:1500)};add.call(W,"load",look);add.call(W,"resize",function(){told="";before="";checks=0});
+var first=true,give=function(n,k){n=Number(n);if(isFinite(n))post(k?{t:"ip:score",score:n,key:k,old:first}:{t:"ip:score",score:n})};
+try{Object.defineProperty(W,"postHighScore",{value:function(n){give(n)},configurable:true,writable:true})}catch(e){}
+var known={},SCORE=/(hi(gh)?[-_ .]?(est)?[-_ .]?score|best|record|top[-_ .]?score|max[-_ .]?score)/i,note=function(k,v){if(typeof v==="string"&&v.trim()!=="")v=Number(v);if(typeof v!=="number"||!isFinite(v)||known[k]===v)return;known[k]=v;give(v,k)};
+setInterval(function(){try{var s=W.localStorage,n=Math.min(s.length,200);for(var i=0;i<n;i++){var k=s.key(i),v=s.getItem(k);if(!v||v.length>200000)continue;if(SCORE.test(k)&&!/^[{[]/.test(v))note(k,v.replace(/^"(.*)"$/,"$1"));else if(v[0]==="{"&&SCORE.test(v)){var o=JSON.parse(v);for(var f in o)if(SCORE.test(f))note(k+"."+f,o[f])}}}catch(e){}first=false},900);
 W.addEventListener("load",function(){post({t:"ip:ready"})});
 if(boot.preview){
 W.addEventListener("error",function(e){post({t:"ip:error",message:e.message||("Could not load "+((e.target&&(e.target.src||e.target.href))||"a file"))})},true);

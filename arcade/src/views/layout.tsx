@@ -34,7 +34,8 @@ const BROWSE = [
   ['/new', 'New games', 'new'],
   ['/trending', 'Trending', 'hot'],
   ['/most-played', 'Most played', 'play'],
-  ['/top-rated', 'Top rated', 'trophy'],
+  ['/top-rated', 'Top rated', 'up'],
+  ['/leaderboards', 'Leaderboards', 'trophy'],
   ['/random', 'Random game', 'dice'],
   ['/favorites', 'Favorites', 'heart'],
 ]
@@ -90,7 +91,7 @@ export function Page({ c, title, description, image, hidden, commercial, wide, s
           {s.adsense_client && <meta name="google-adsense-account" content={s.adsense_client} />}
           {adsense &&
             raw(
-              `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${s.adsense_client}" crossorigin="anonymous"${s.preroll_test ? ' data-adbreak-test="on"' : ''} onerror="this.dataset.blocked=1"></script>`,
+              `<script>if(navigator.globalPrivacyControl||navigator.doNotTrack==="1")(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1</script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${s.adsense_client}" crossorigin="anonymous"${s.preroll_test ? ' data-adbreak-test="on"' : ''} onerror="this.dataset.blocked=1"></script>`,
             )}
           {commercial && s.head_html && raw(s.head_html)}
           {schema ? raw(`<script type="application/ld+json">${jsonForScript(schema)}</script>`) : null}
@@ -124,9 +125,11 @@ export function Page({ c, title, description, image, hidden, commercial, wide, s
                 <p>{s.tagline}</p>
               </div>
               <nav aria-label="Creators"><p>Creators</p><a href="/create">Why publish here</a><a href="/upload">Upload a game</a><a href="/guide">Upload guide</a><a href="/guidelines">Content rules</a></nav>
-              <nav aria-label="Site"><p>Site</p><a href="/about">About</a><a href="/contact">Contact</a><a href="/advertise">Advertise</a><a href="/parents">Parents</a></nav>
-              <nav aria-label="Legal"><p>Legal</p><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/copyright">Copyright</a></nav>
+              <nav aria-label="Site"><p>Site</p><a href="/about">About</a><a href="/contact">Contact</a><a href="/advertise">Advertise</a><a href="/leaderboards">Leaderboards</a></nav>
+              <nav aria-label="Safety"><p>Safety</p><a href="/play-safe">Player rules</a><a href="/parents">Parents</a><a href="/takedown">Report abuse</a></nav>
+              <nav aria-label="Legal"><p>Legal</p><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/copyright">Copyright</a></nav>
             </div>
+            <p class="foot__law">Nudity and pornography are banned here. If this site shows an intimate image of you, <a href="/takedown?kind=intimate">ask us to remove it</a>. No account needed, removed within 48 hours.</p>
           </footer>
           {raw(`<script type="application/json" id="site-data">${jsonForScript({ reddit: measured ? s.reddit_pixel : '', meta: measured ? s.meta_pixel : '' })}</script>`)}
           <script type="module" src={`/js/site.js${v}`}></script>

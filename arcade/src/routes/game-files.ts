@@ -3,6 +3,7 @@ import type { Platform } from '../platform/types.ts'
 import type { Settings } from '../lib/settings.ts'
 import { contentTypeFor, isHtml } from '../lib/mime.ts'
 import { SHIM } from '../lib/shim.ts'
+import { isWithdrawn } from '../lib/takedown.ts'
 import { jsonForScript, safePath } from '../lib/util.ts'
 
 /**
@@ -80,6 +81,7 @@ function parseRange(header: string | undefined, size: number) {
 export async function serveGameFile(c: Ctx, versionId: string, rawPath: string, pinned = true): Promise<Response> {
   const { p } = c.var
   if (!/^(g[a-z0-9]{14}|starter-[a-z0-9-]+)$/.test(versionId)) return missing()
+  if (await isWithdrawn(p.db, versionId)) return missing()
   if (rawPath === '~warm') return warmPage(c, versionId)
 
   let decoded: string
@@ -149,7 +151,7 @@ export async function serveGameFile(c: Ctx, versionId: string, rawPath: string, 
   const body = html ? withShim(await new Response(file.body as BodyInit).arrayBuffer()) : file.body
   if (!html) headers.set('Content-Length', String(file.size))
   const response = new Response(body as BodyInit, { headers, ...(encoding && p.kind === 'cloudflare' ? { encodeBody: 'manual' } : {}) } as ResponseInit)
-  // One day at the edge: fast for everyone, and a removed game is gone everywhere within 24 hours.
+  // One day at the edge: fast for everyone. Removed games are refused above, before the cache is asked.
   if (useEdge) p.waitUntil(p.cache.put(edgeKey, response.clone(), 86400))
   return response
 }

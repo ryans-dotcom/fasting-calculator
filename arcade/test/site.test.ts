@@ -22,7 +22,7 @@ test('the owner account needs the setup key, and there can only be one setup', a
 })
 
 test('every public page renders', async () => {
-  for (const path of ['/', '/new', '/trending', '/most-played', '/top-rated', '/c/puzzle', '/tag/3d', '/search?q=moth', '/favorites', '/create', '/guide', '/about', '/contact', '/advertise', '/parents', '/guidelines', '/terms', '/privacy', '/copyright', '/login', '/signup', '/forgot', '/upload', '/game/night-overpass', '/by/Insert-Prompt-Studio', '/sitemap.xml', '/robots.txt', '/site.webmanifest', '/healthz']) {
+  for (const path of ['/', '/new', '/trending', '/most-played', '/top-rated', '/c/puzzle', '/tag/3d', '/search?q=moth', '/favorites', '/create', '/guide', '/about', '/contact', '/advertise', '/parents', '/guidelines', '/terms', '/privacy', '/cookies', '/play-safe', '/takedown', '/leaderboards', '/copyright', '/login', '/signup', '/forgot', '/upload', '/game/night-overpass', '/by/Insert-Prompt-Studio', '/sitemap.xml', '/robots.txt', '/site.webmanifest', '/healthz']) {
     const res = await stranger.get(path)
     assert.equal(res.status, 200, path)
     assert.doesNotMatch(await res.text(), /undefined|\[object Object\]|NaN/, path)

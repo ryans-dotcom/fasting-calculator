@@ -80,16 +80,34 @@ addEventListener('message', (e) => {
     fit.size(e.data)
     if (e.data.w > e.data.h * 1.2) hintTurn('landscape')
   }
+  if (e.data.t === 'ip:score') tookScore(e.data)
   if (e.data.t === 'ip:save' && e.data.data && typeof e.data.data === 'object') {
     const text = JSON.stringify(e.data.data)
     if (text.length < 1_500_000) { try { localStorage.setItem(saveKey, text) } catch { /* storage full */ } }
   }
 })
 
+/** Games rated 17+ ask once per browser before they start. */
+const grownUp = () =>
+  new Promise((resolve) => {
+    if (!data.mature || read('is17', false)) return resolve(true)
+    const box = document.createElement('div')
+    box.className = 'gate'
+    box.setAttribute('role', 'alertdialog')
+    box.setAttribute('aria-label', 'Age check')
+    box.innerHTML = '<p>This game is rated Mature 17+.</p><button type="button" class="btn btn--ticket">I am 17 or older</button><button type="button" class="btn">Go back</button>'
+    const [yes, no] = box.querySelectorAll('button')
+    yes.onclick = () => { write('is17', true); box.remove(); resolve(true) }
+    no.onclick = () => { box.remove(); resolve(false) }
+    stage.append(box)
+    yes.focus()
+  })
+
 let playing = false
 playButton.addEventListener('click', async () => {
   if (playing) return
   playing = true
+  if (!(await grownUp())) return (playing = false)
   cover.classList.add('is-leaving')
   if (touch.matches) goFull()
   const breaks = await runBreak(data.preroll, stage, data.title)
@@ -112,6 +130,106 @@ function hintTurn(shape) {
   if (hinted || !touch.matches || matchMedia(`(orientation: ${shape})`).matches || Math.min(innerWidth, innerHeight) > 600) return
   hinted = true
   setTimeout(() => !matchMedia(`(orientation: ${shape})`).matches && toast(shape === 'landscape' ? 'Turn your phone sideways for a bigger picture' : 'Hold your phone upright for a bigger picture'), 900)
+}
+
+/* ---------- high scores ---------- */
+
+// The game says "ip:score"; this page decides whether it is worth sending. Players without an
+// account keep their best here, and it goes up by itself the first time they come back logged in.
+const board = $('[data-board]')
+const better = (a, b) => b === undefined || (data.score.low ? a < b : a > b)
+let waiting
+let sendTimer = 0
+let sentBest
+function tookScore({ score, key, old }) {
+  if (!data.score || !data.live || !Number.isFinite(score) || (data.score.low ? score <= 0 : score === 0)) return
+  // Scores read from a game's saved data only count when they come from the field its creator picked.
+  if (key !== undefined && key !== data.score.key) return
+  // A best from an earlier visit counts for the all-time board, not for this week.
+  if (old) return void (data.loggedIn && post(`/games/${data.id}/score`, { score, old: true }).then(drawBoards).catch(() => {}))
+  if (!better(score, waiting)) return
+  waiting = score
+  clearTimeout(sendTimer)
+  sendTimer = setTimeout(settle, 1200)
+}
+async function settle() {
+  const score = waiting
+  waiting = undefined
+  if (score === undefined || !better(score, sentBest)) return
+  if (!data.loggedIn) return keepForLater(score)
+  sentBest = score
+  try {
+    const now = await post(`/games/${data.id}/score`, { score })
+    drawBoards(now)
+    if (now.best) toast(now.week.me ? `New best: ${now.score}. You are number ${now.week.me.rank} this week.` : `New best: ${now.score}`)
+  } catch (e) {
+    sentBest = undefined
+    toast(e.message)
+  }
+}
+const showScore = (n) => {
+  const { unit } = data.score
+  if (/^(s|sec|secs|seconds?|time)$/i.test(unit)) {
+    const m = Math.floor(n / 60)
+    const s = Math.round((n - m * 60) * 10) / 10
+    return m ? `${m}:${s < 10 ? '0' : ''}${s}` : `${s} s`
+  }
+  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${unit}`.trim()
+}
+function keepForLater(score) {
+  const kept = read('scores', {})
+  if (!better(score, kept[data.id]?.score)) return
+  write('scores', { ...kept, [data.id]: { score, slug: data.slug, title: data.title, at: Date.now() } })
+  noteKept(score)
+  toast(`Your score: ${showScore(score)}. Log in to put it on the leaderboard.`)
+}
+function noteKept(score) {
+  const note = $('[data-board-note]')
+  const link = (href, text) => Object.assign(document.createElement('a'), { href: `${href}?next=/game/${data.slug}`, textContent: text })
+  note.replaceChildren(`Your score of ${showScore(score)} is waiting. `, link('/signup', 'Create a free account'), ' or ', link('/login', 'log in'), ' and it goes on the board.')
+  note.classList.add('is-waiting')
+}
+if (data.score) {
+  const kept = read('scores', {})
+  const mine = kept[data.id]?.score
+  if (mine !== undefined && !data.loggedIn) noteKept(mine)
+  if (mine !== undefined && data.loggedIn) {
+    const week = (t) => Math.floor((t / 1000 - 345600) / 604800)
+    post(`/games/${data.id}/score`, { score: mine, old: week(kept[data.id].at) !== week(Date.now()) })
+      .then((now) => {
+        delete kept[data.id]
+        write('scores', kept)
+        drawBoards(now)
+        toast(`Your score of ${now.score} is on the leaderboard.`)
+      })
+      .catch(() => {})
+  }
+  for (const b of board.querySelectorAll('[data-board-tab]')) {
+    b.addEventListener('click', () => {
+      for (const o of board.querySelectorAll('[data-board-tab]')) o.setAttribute('aria-pressed', String(o === b))
+      for (const p of board.querySelectorAll('[data-board-panel]')) p.hidden = p.dataset.boardPanel !== b.dataset.boardTab
+    })
+  }
+  board.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-remove-score]')
+    if (!b) return
+    if (b.textContent !== 'Remove it?') return (b.textContent = 'Remove it?')
+    try { drawBoards(await post(`/games/${data.id}/score/${b.dataset.removeScore}`, undefined, 'DELETE')) } catch (err) { toast(err.message) }
+  })
+}
+function drawBoards(now) {
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
+  for (const k of ['week', 'all']) {
+    const { top, me } = now[k]
+    const list = el('ol', { className: 'board__list' }, ...top.map((l, i) => {
+      const li = el('li', { className: l.mine ? 'is-me' : '' }, el('b', {}, String(i + 1)), el('a', { href: `/by/${l.name}` }, l.name), el('strong', {}, l.score))
+      if (data.score.canRemove) { const b = el('button', { type: 'button', className: 'linklike' }, 'Remove'); b.dataset.removeScore = l.name; li.append(b) }
+      return li
+    }))
+    const panel = $(`[data-board-panel="${k}"]`, board)
+    panel.replaceChildren(top.length ? list : el('p', { className: 'board__empty' }, 'No scores yet. Be the first.'))
+    if (me && !top.some((l) => l.mine)) panel.append(el('p', { className: 'board__me' }, `You are number ${me.rank} with ${me.score}.`))
+  }
 }
 
 /* ---------- full screen ---------- */
@@ -196,7 +314,7 @@ $('form', dialog).addEventListener('submit', async (e) => {
     await post(`/games/${data.id}/report`, { reason: form.get('reason'), detail: form.get('detail') })
     dialog.close()
     e.target.reset()
-    toast('Thank you. We will look at it.')
+    toast('Thank you. A person will look at it.')
   } catch (err) {
     $('.dialog__msg', dialog).textContent = err.message
   }

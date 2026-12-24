@@ -51,10 +51,12 @@ if (tags.length) {
   fetch('/api/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ src }) }).catch(() => {})
 }
 
-// Ad-platform pixels load only for visitors who came from that platform's ads, for 30 days.
+// Ad-platform pixels load only for visitors who came from that platform's ads, for 30 days. They stay off
+// for anyone whose browser says "do not track" or "do not sell", and in Europe, where they need consent first.
 const { reddit, meta } = JSON.parse($('#site-data')?.textContent ?? '{}')
 const saved = store.get('src', null)
-const from = saved && Date.now() - saved.at < 30 * 864e5 ? saved.src.toLowerCase() : ''
+const optedOut = navigator.globalPrivacyControl || navigator.doNotTrack === '1' || /^(Europe|Atlantic\/(Canary|Madeira|Azores|Reykjavik|Faroe))/.test(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '')
+const from = !optedOut && saved && Date.now() - saved.at < 30 * 864e5 ? saved.src.toLowerCase() : ''
 const script = (src) => document.head.append(Object.assign(document.createElement('script'), { src, async: true }))
 if (reddit && from.startsWith('reddit')) {
   const rdt = (window.rdt = (...args) => (rdt.sendEvent ? rdt.sendEvent(...args) : rdt.callQueue.push(args)))

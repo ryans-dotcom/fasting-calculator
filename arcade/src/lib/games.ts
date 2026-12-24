@@ -11,6 +11,7 @@ export interface GameCard {
   likes: number
   dislikes: number
   mobile: number
+  age: string
   published_at: number | null
 }
 
@@ -24,6 +25,12 @@ export interface Game extends GameCard {
   tags: string
   orientation: 'any' | 'landscape' | 'portrait'
   pad: string
+  content: string
+  score_mode: '' | 'high' | 'low'
+  score_unit: string
+  score_key: string
+  vetted: number
+  hold_until: number
   status: 'draft' | 'pending' | 'published' | 'rejected' | 'removed'
   note: string
   live_version: string | null
@@ -34,7 +41,7 @@ export interface Game extends GameCard {
   updated_at: number
 }
 
-const CARD = 'g.id, g.slug, g.title, g.category, g.thumb, g.tool, g.plays, g.likes, g.dislikes, g.mobile, g.published_at'
+export const CARD = 'g.id, g.slug, g.title, g.category, g.thumb, g.tool, g.plays, g.likes, g.dislikes, g.mobile, g.age, g.published_at'
 
 const ORDER = {
   new: 'g.published_at DESC',
