@@ -11,6 +11,7 @@ import { makeScape, rng, KINDS, KIND_NAME, blurb } from './scapes.js'
 import { Audio } from './audio.js'
 import { store, save } from './store.js'
 import { UI } from './ui.js'
+import { host } from './host.js'
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t)
 const ASK = new URLSearchParams(location.search).get('quality') // ?quality=low and so on, for testing
@@ -282,6 +283,6 @@ function cpuNoise(x, y, z) { let s = 0, a = .6; for (let o = 0; o < 3; o++) { co
 
 const game = window.game = new Game()
 const start = d => { if (d?.seed) game.restored = d; if (d?.design) game.design = fixDesign(d.design); game.boot() }
-window.claude?.hot?.snapshot?.(() => game.spec ? { seed: game.spec.seed, type: game.spec.type, design: game.design } : {})
-window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data)
+host?.hot?.snapshot?.(() => game.spec ? { seed: game.spec.seed, type: game.spec.type, design: game.design } : {})
+host?.hot?.ready ? host.hot.ready(start) : start(host?.hot?.data)
 export { game, randomDesign, KINDS }

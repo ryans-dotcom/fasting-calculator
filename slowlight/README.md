@@ -13,6 +13,13 @@ Opening `index.html` straight from disk will not work, because browsers block mo
 
 `?type=blackhole&seed=44` opens a particular place. `?quality=low|medium|high|ultra` fixes the level of detail.
 
+## Put it on a game site
+
+    cd slowlight
+    ./pack.sh                        # makes slowlight.zip
+
+Upload that ZIP to [aigamesclub.com](https://aigamesclub.com/upload), or to any other site that hosts browser games as a ZIP with `index.html` at the top.
+
 ## What is where
 
 | Folder | What it holds |

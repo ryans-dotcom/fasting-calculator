@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { store, save } from './store.js'
 import { PARTS, EXTRAS, FINISH, PATTERNS, TRAILS, SLIDERS, SWATCHES, PRESETS, BASIC, randomDesign, fixDesign, Ship, mergeParts, paintMaterial, lightMaterial, glassMaterial } from './ship.js'
 import { makeScape, rng } from './scapes.js'
+import { host } from './host.js'
 
 const $ = id => document.getElementById(id)
 // el('button', { class, onclick, ... }, ...children): text is always set as text
@@ -31,7 +32,7 @@ export class UI {
     on('s-close', () => this.close())
     const wake = () => { this.idle = 0; document.body.classList.remove('quiet') }; for (const e of ['pointerdown', 'pointermove', 'keydown', 'focusin']) addEventListener(e, wake)
     $('tabs').append(...TABS.map(([k, n]) => el('button', { role: 'tab', id: 'tab-' + k, 'aria-controls': 'opts', text: n, onclick: e => { this.tab = k; this.fill(); e.target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) } })))
-    Promise.resolve(window.claude?.use?.('downloads')).then(d => this.dl = d).catch(() => {})
+    Promise.resolve(host?.use?.('downloads')).then(d => this.dl = d).catch(() => {})
   }
   // ---- loading ----
   progress(p) { if ((p = Math.min(1, p)) < (this.p || 0)) return; this.p = p; $('bar').value = p; $('bootmsg').textContent = p < .5 ? 'Fuelling the ship' : p < .86 ? 'Unfolding the wings' : p < .98 ? 'Painting the sky' : 'Ready' }
@@ -81,7 +82,8 @@ export class UI {
   async photo() {
     const blob = await this.g.snap(); if (!blob) return; const name = `slowlight-${this.g.spec.name}.jpg`.toLowerCase().replace(/[^a-z0-9.]+/g, '-')
     if (this.dl) { try { await this.dl.save({ filename: name, data: blob }); return } catch (e) { if (/declin|cancel|denied/i.test((e?.code || '') + (e?.message || ''))) return } }
-    else if (!window.claude) { const f = new File([blob], name, { type: 'image/jpeg' }); if (!FINE && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return } catch (e) { if (e.name === 'AbortError') return } } else { const u = URL.createObjectURL(blob), a = el('a', { href: u, download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 5e3); this.toast('Photo saved', name); return } }
+    else if (!host && window === window.top) { // inside another site's frame downloads are often blocked, so show the picture instead
+      const f = new File([blob], name, { type: 'image/jpeg' }); if (!FINE && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return } catch (e) { if (e.name === 'AbortError') return } } else { const u = URL.createObjectURL(blob), a = el('a', { href: u, download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 5e3); this.toast('Photo saved', name); return } }
     const u = URL.createObjectURL(blob); this.openSheet('Your photo', [el('img', { id: 'shotview', src: u, alt: 'Your photo of ' + this.g.spec.name }), el('p', { class: 'note', text: 'Press and hold, or right click, to save the picture.' })])
   }
 
@@ -102,7 +104,7 @@ export class UI {
     const Q = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], q = el('div', { class: 'chips' }), dq = () => q.replaceChildren(...Q.map(([k, n]) => { const b = el('button', { text: n, onclick: () => { S.quality = k; save(); dq() } }); press(b, S.quality === k); return b })); dq()
     const views = el('div', { class: 'chips' }), dv = () => views.replaceChildren(...['Chase', 'Close', 'Wide', 'Nose'].map((n, i) => { const b = el('button', { text: n, onclick: () => { G.setCruise(false); G.view = i; G.ship.group.visible = i !== 3; dv() } }); press(b, !G.cruise && G.view === i); return b })); dv()
     this.openSheet('Settings', [el('h3', { text: 'Sound' }), vol('music', 'Music'), vol('sfx', 'Ship'), el('h3', { text: 'Detail' }), q, el('p', { class: 'note', text: 'A change here takes effect at your next jump. If things stutter, the picture sharpens or softens by itself to keep up.' }), el('h3', { text: 'View when steering' }), views, el('h3', { text: 'Flying' }), chk('autojump', 'On Cruise, jump on after a while'), chk('invert', 'Pull down to climb'),
-      ...(FINE ? [el('h3', { text: 'Keys' }), el('dl', {}, ...[['W A S D', 'steer'], ['Q E', 'roll'], ['R F', 'throttle'], ['Space', 'boost'], ['J', 'jump'], ['V', 'cruise or steer'], ['C', 'change view'], ['M', 'star chart'], ['H', 'hangar'], ['P', 'photo mode']].flatMap(([a, b]) => [el('dt', { text: a }), el('dd', { text: b })]))] : []), el('div', { class: 'row', style: 'margin-top:16px' }, el('claude-share'), el('claude-comment')), el('p', { class: 'note', text: 'Ships and structures modelled in Blender. Rock scans from ambientCG. Drawn with three.js. Type is Saira.' })])
+      ...(FINE ? [el('h3', { text: 'Keys' }), el('dl', {}, ...[['W A S D', 'steer'], ['Q E', 'roll'], ['R F', 'throttle'], ['Space', 'boost'], ['J', 'jump'], ['V', 'cruise or steer'], ['C', 'change view'], ['M', 'star chart'], ['H', 'hangar'], ['P', 'photo mode']].flatMap(([a, b]) => [el('dt', { text: a }), el('dd', { text: b })]))] : []), ...(host ? [el('div', { class: 'row', style: 'margin-top:16px' }, el('claude-share'), el('claude-comment'))] : []), el('p', { class: 'note', text: 'Ships and structures modelled in Blender. Rock scans from ambientCG. Drawn with three.js. Type is Saira.' })])
   }
 
   // ---- hangar ----
