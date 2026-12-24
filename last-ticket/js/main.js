@@ -17,7 +17,7 @@ import { Audio } from './audio.js';
 import { DEATHS } from './deaths.js';
 
 const $ = id => document.getElementById(id), Q = { high: { pr: 1.5, msaa: 4, ao: 1, rays: 1, shadow: 4096, grass: 90000, far: 620, folk: 95 }, medium: { pr: 1, msaa: 4, ao: 1, rays: 1, shadow: 2048, grass: 42000, far: 340, folk: 70 }, low: { pr: .75, msaa: 0, ao: 0, rays: 0, shadow: 1024, grass: 14000, far: 130, folk: 40 } };
-const store = { get() { try { return JSON.parse(localStorage.getItem('last-ticket') || '{}'); } catch { return {}; } }, set(o) { try { localStorage.setItem('last-ticket', JSON.stringify({ ...this.get(), ...o })); } catch { /* private mode */ } } };
+const store = { mem: {}, get() { try { return JSON.parse(localStorage.getItem('last-ticket') || '{}'); } catch { return this.mem; } }, set(o) { const n = this.mem = { ...this.get(), ...o }; try { localStorage.setItem('last-ticket', JSON.stringify(n)); } catch { /* sealed frame or private mode: remember until the page closes */ } } };
 const touch = matchMedia('(pointer:coarse)').matches, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 class Game {

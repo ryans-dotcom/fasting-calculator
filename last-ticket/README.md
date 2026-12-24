@@ -22,3 +22,6 @@ No build step. three.js 0.170.0 loads from a CDN; all models, textures, music an
 - `js/track.js` coasters and flume; `js/flats.js` other rides; `js/deaths.js` the endings
 - `js/powers.js` upgrades and power-ups; `js/quits.js` the "had enough" endings
 - `js/post.js` render pipeline; `js/main.js` game loop, cameras, UI
+
+`upload/` holds the same game packed for game sites: one self-contained `index.html`, and that file zipped.
+It is a generated copy (bundled with esbuild), so rebuild it after changing anything in `js/`.
