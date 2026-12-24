@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slowlight</title>
+<meta name="claude:search" content="Slowlight is a 3D space exploration game. You cruise past ringed giants, black holes, nebulae and whale herds, design your own spaceship from dozens of parts, paints and trails, and jump through hyperspace to an endless run of new places. It looks like colourful, cinematic science fiction. Also known as a space explorer, spaceship builder, starship customiser or relaxing flight game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b0b10">
+<link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body data-state="boot">
+<canvas id="view" aria-label="View from your ship"></canvas>
+<div id="marks" aria-hidden="true"></div>
+<div id="stick" hidden><i></i></div>
+
+<section id="boot">
+  <h1>Slowlight</h1>
+  <p id="bootmsg">Fuelling the ship</p>
+  <progress id="bar" max="1" value="0" aria-label="Loading"></progress>
+</section>
+
+<section id="title" hidden>
+  <h1>Slowlight</h1>
+  <p>Design a ship, or take the one on the pad, and go and look at things.</p>
+  <div class="row"><button id="t-fly" class="go">Fly the Sparrow</button><button id="t-build" class="soft">Design a ship</button></div>
+</section>
+
+<div id="hud" hidden>
+  <header>
+    <div id="place"><h2 id="p-name"></h2><p id="p-label"></p></div>
+    <nav aria-label="Ship menu">
+      <button id="b-hangar" class="ic" aria-label="Hangar" title="Hangar (H)"><svg viewBox="0 0 24 24"><path d="M12 2.5 14.2 9l7.3 5.4v2.4L14 14.6l-.5 4 2.3 1.6v1.3L12 20.6l-3.8.9v-1.3l2.3-1.6-.5-4-7.5 2.2v-2.4L9.8 9z"/></svg></button>
+      <button id="b-photo" class="ic" aria-label="Photo mode" title="Photo mode (P)"><svg viewBox="0 0 24 24"><path d="M8.6 5 7.3 7H4a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 4 19h16a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 20 7h-3.3L15.4 5z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+      <button id="b-set" class="ic" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M3 7h10M18.5 7H21M3 17h2.5M11 17h10"/><circle cx="15.8" cy="7" r="2.6"/><circle cx="8.2" cy="17" r="2.6"/></svg></button>
+    </nav>
+  </header>
+  <footer>
+    <div id="helm">
+      <div class="seg" role="group" aria-label="Who is flying"><button id="b-cruise" aria-pressed="true">Cruise</button><button id="b-steer" aria-pressed="false">Steer</button></div>
+      <label id="thr"><span id="spd">0 km/s</span><input id="throttle" type="range" min="8" max="100" value="45" aria-label="Throttle"></label>
+    </div>
+    <div id="acts">
+      <button id="b-boost" class="soft">Boost</button>
+      <button id="b-chart" class="soft">Chart</button>
+      <button id="b-jump" class="go">Jump</button>
+    </div>
+  </footer>
+</div>
+
+<div id="photo" hidden>
+  <button id="ph-back" class="soft">Back</button>
+  <label>Zoom <input id="ph-fov" type="range" min="14" max="95" value="58"></label>
+  <button id="ph-freeze" class="soft" aria-pressed="true">Frozen</button>
+  <button id="ph-snap" class="go">Take photo</button>
+</div>
+
+<aside id="hangar" hidden aria-label="Hangar">
+  <header><input id="h-name" maxlength="22" aria-label="Ship name" autocomplete="off" spellcheck="false"><button id="h-done" class="go">Launch</button></header>
+  <nav id="tabs" class="scroll" role="tablist" aria-label="Ship parts"></nav>
+  <div id="opts" role="tabpanel"></div>
+  <footer><button id="h-undo" class="soft">Undo</button><button id="h-rand" class="soft">Surprise me</button><button id="h-save" class="soft">Save a copy</button></footer>
+</aside>
+
+<aside id="sheet" hidden aria-labelledby="s-title"><header><h2 id="s-title"></h2><button id="s-close" class="ic" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5.5 5.5 13 13M18.5 5.5l-13 13"/></svg></button></header><div id="s-body"></div></aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="color:#fff;padding:24px">Slowlight needs JavaScript to run.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
