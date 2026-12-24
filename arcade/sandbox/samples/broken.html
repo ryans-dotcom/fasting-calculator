@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Rocket Hop</title>
+<style>body { margin: 0; background: #10243a; color: #fff; font: 700 20px system-ui, sans-serif; overflow: hidden } a { position: fixed; left: 16px; bottom: 14px; color: #7fd4ff } canvas { display: block }</style>
+<script src="levels.js"></script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<a href="https://example.com/my-other-games">More of my games</a>
+<script>
+const game = document.getElementById('game'), ctx = game.getContext('2d')
+const rocket = new Image()
+rocket.src = 'art/rocket.png'
+let y = 200, speed = 0
+function draw() {
+  game.width = innerWidth; game.height = innerHeight
+  ctx.fillStyle = '#ff8552'
+  ctx.fillRect(innerWidth / 4, y, 44, 44)
+  speed += 0.4; y = Math.min(innerHeight - 90, y + speed)
+  requestAnimationFrame(draw)
+}
+addEventListener('pointerdown', () => { speed = -9 })
+draw()
+startLevel(LEVELS[0])
+</script>
+</body>
+</html>

@@ -61,7 +61,8 @@ function mount() {
   frame = makeFrame(data.frame)
   frame.className = 'game'
   // Saves travel in the frame's name: it is the one thing a sealed page can read immediately.
-  frame.name = JSON.stringify({ ip: 1, save: data.isolated ? {} : read(saveKey, {}) })
+  // "watch" names the number on the game's screen that counts for the leaderboard, if that is how it scores.
+  frame.name = JSON.stringify({ ip: 1, save: data.isolated ? {} : read(saveKey, {}), watch: data.score?.key.startsWith('@') ? data.score.key.slice(1) : undefined })
   stage.classList.add('is-loading')
   screen.append(frame)
   stage.append(screen)

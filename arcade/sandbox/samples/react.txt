@@ -1,0 +1,42 @@
+Here is your game! Tap the stars before the time runs out:
+
+```jsx
+import { useEffect, useState } from 'react'
+
+const spot = () => ({ left: 8 + Math.random() * 80, top: 24 + Math.random() * 60 })
+
+export default function StarTapper() {
+  const [score, setScore] = useState(0)
+  const [time, setTime] = useState(0)
+  const [star, setStar] = useState(spot)
+  const [played, setPlayed] = useState(false)
+
+  useEffect(() => {
+    if (!time) return
+    const t = setTimeout(() => setTime(time - 1), 1000)
+    return () => clearTimeout(t)
+  }, [time])
+
+  const start = () => { setScore(0); setTime(10); setPlayed(true) }
+  const hit = () => { setScore(score + 10); setStar(spot()) }
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: '#141a3c', color: '#fff', font: '700 22px system-ui, sans-serif', userSelect: 'none' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', padding: 20 }}>
+        <span>Score: {score}</span>
+        <span>Time: {time}</span>
+      </div>
+      {time > 0 ? (
+        <button onClick={hit} aria-label="Star" style={{ position: 'absolute', left: `${star.left}%`, top: `${star.top}%`, fontSize: 52, lineHeight: 1, background: 'none', border: 0, color: '#ffd23f', cursor: 'pointer' }}>★</button>
+      ) : (
+        <div style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 18 }}>
+          <h1 style={{ margin: 0, fontSize: 44 }}>{played ? 'Game over' : 'Star Tapper'}</h1>
+          <button onClick={start} style={{ font: 'inherit', padding: '12px 28px', borderRadius: 12, border: 0, background: '#ffd23f', color: '#141a3c', cursor: 'pointer' }}>{played ? 'Play again' : 'Start'}</button>
+        </div>
+      )}
+    </div>
+  )
+}
+```
+
+Want me to add sound effects?

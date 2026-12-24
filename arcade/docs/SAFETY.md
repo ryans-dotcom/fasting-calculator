@@ -43,4 +43,4 @@ Accounts are for people 13 and older. The site does not aim at children under 13
 
 Players need a free account to appear. Everyone else's score waits in their browser until they sign up.
 
-A game joins in one of two ways: it calls `postHighScore(1234)`, or it saves a best score in the browser and the uploader finds it. Scores come from the player's own device, so a determined cheat can fake one. You, and the game's creator, can press **Remove** beside any score.
+A game joins in one of three ways: it shows something like “Score: 120” on the screen, it saves a best score in the browser, or it calls `postHighScore(1234)`. The uploader tries all three. Scores come from the player's own device, so a determined cheat can fake one. You, and the game's creator, can press **Remove** beside any score.

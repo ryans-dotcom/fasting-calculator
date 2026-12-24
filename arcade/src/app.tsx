@@ -35,7 +35,7 @@ const siteSecret = (p: Platform) => {
 }
 
 /** Pages that look the same for every signed-out visitor, so one copy can serve thousands. */
-const SHARED = /^\/($|new$|trending$|most-played$|top-rated$|create$|guide$|about$|contact$|advertise$|parents$|guidelines$|terms$|privacy$|cookies$|play-safe$|copyright$|leaderboards$|sitemap\.xml$|search$|(c|tag|game|by|cover)\/)/
+const SHARED = /^\/($|new$|trending$|most-played$|top-rated$|create$|guide$|guide\.txt$|about$|contact$|advertise$|parents$|guidelines$|terms$|privacy$|cookies$|play-safe$|copyright$|leaderboards$|sitemap\.xml$|search$|(c|tag|game|by|cover)\/)/
 const SHARED_QUERY = ['page', 'q']
 const SHARED_SECONDS = 60
 

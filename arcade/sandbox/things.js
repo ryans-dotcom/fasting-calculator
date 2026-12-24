@@ -29,8 +29,10 @@ export const THINGS = {
     title: 'You are MayaMakes, a creator',
     intro: 'Maya makes games with AI. Two of hers are live and one is waiting for you to approve it.',
     list: [
-      ['Upload a game', 'Copy the sample, paste it into the box, and press “Test this code”. Then fill in the details and publish.', '/upload', { copy: true }],
-      ['Try to break the rules', 'Upload the sample again with a word like “porn” in the title. The site should refuse it.', '/upload', { copy: true }],
+      ['Upload a game', 'Copy the sample, paste it into the box, and press “Test this code”. Then fill in the details and publish.', '/upload', { copy: 'sample' }],
+      ['Upload a game that does not work', 'This one has a file missing and a mistake in it. See what the site tells its creator, and press “Copy the fix for your AI”.', '/upload', { copy: 'broken' }],
+      ['Upload a React game', 'Paste the whole chat reply. The site turns it into a web page. Play one round, and it reads the score off the screen.', '/upload', { copy: 'react' }],
+      ['Try to break the rules', 'Upload the sample again with a word like “porn” in the title. The site should refuse it.', '/upload', { copy: 'sample' }],
       ['See how her games are doing', 'Plays, likes, scores and the state of each game.', '/dashboard'],
       ['Take a score off her board', 'Creators can remove a score that looks like cheating. Use Remove beside a name.', '/game/pop-rush'],
       ['Look at her public page', 'What players see when they click her name.', '/by/MayaMakes'],

@@ -196,3 +196,23 @@ test('every policy page is there, and the removal link is on every page', async 
   await owner.form('/admin/settings', { site_name: 'AI Games', tagline: 'Free games people made with AI. Press play.', operator_name: 'Pat Example', law_place: 'the State of Ohio, United States', publishing: 'review', uploads_open: '1', signups_open: '1' })
   assert.match(await text(guest.get('/terms')), /law of the State of Ohio, United States/)
 })
+
+test('a score can be read off the screen, but only when the highest wins', async () => {
+  const game = await live(`Screen ${run}`, { score_mode: 'high', score_key: '@score' })
+  assert.match(await text(owner.get(`/game/${game.slug}`)), /"key":"@score"/)
+  assert.match(await text(maker.get(`/dashboard/game/${game.id}`)), /<option value="@score" selected[^>]*>“Score” on the game’s screen</)
+  // A number that counts up while you play says nothing about the lowest result.
+  await maker.go('PUT', `/api/games/${game.id}`, details(`Screen ${run}`, { score_mode: 'low', score_key: '@score' }))
+  assert.match(await text(owner.get(`/game/${game.slug}`)), /"low":true,"unit":"","key":""/)
+})
+
+test('creators find the rules before they upload, and their AI can read them too', async () => {
+  const guest = new Visitor(site)
+  for (const path of ['/create', '/guide']) assert.match(await text(guest.get(path)), /Will my game work here\?/)
+  assert.match(await text(maker.get('/upload')), /Will my game work here\?/)
+  const plain = await guest.get('/guide.txt')
+  assert.match(plain.headers.get('content-type')!, /^text\/plain/)
+  const words = await plain.text()
+  assert.match(words, /window\.postHighScore/)
+  assert.doesNotMatch(words, /&lt;|&quot;|undefined/)
+})

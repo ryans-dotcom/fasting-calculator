@@ -1,6 +1,8 @@
 // The uploader. Everything heavy (unzipping, fixing paths, resizing covers) happens in the
 // creator's own browser, so the server stays small and cheap however many games arrive.
 import { unzip } from '../vendor/fflate.js'
+import { fixMessage, inspect, list } from './compat.js'
+import { fromText, isSource, refuse } from './convert.js'
 import { fitFrame, guessPad, guessScore, keyLabel, makePad } from './fit.js'
 import { sendCover } from './images.js'
 
@@ -13,10 +15,60 @@ let hasCover = isUpdate
 let frame = null
 let busy = false
 
-const checks = $('[data-checks]')
+/* ---------- the report: is this game ready for the site? ---------- */
+
+const report = $('[data-report]')
+const notes = $('[data-notes]')
+// The last three only appear when there is something to say.
+const NAMES_OF = { starts: 'Starts', files: 'Complete', phones: 'Phones', score: 'Leaderboard', safe: 'Safe to share', net: 'Connections', saves: 'Saving', links: 'Links' }
+/** What is known about each row: { kind: good | wait | none | warn | bad, text, ask }. "ask" is what to tell the AI. */
+let rows = {}
+const WORST = ['good', 'wait', 'none', 'warn', 'bad']
+
+function draw() {
+  const wrong = Object.values(rows).filter((r) => r.kind === 'bad' || r.kind === 'warn')
+  const waiting = Object.values(rows).some((r) => r.kind === 'wait')
+  const asks = Object.values(rows).filter((r) => r.ask && r.kind !== 'good').map((r) => r.ask)
+  report.hidden = !Object.keys(rows).length
+  $('[data-verdict]').textContent = wrong.length ? `${wrong.length === 1 ? 'One thing' : `${wrong.length} things`} to fix` : rows.starts?.kind === 'wait' ? 'Checking your game…' : waiting ? 'Looking good. Finish one round to check the score' : 'Ready for players'
+  report.dataset.kind = wrong.length ? 'warn' : waiting ? 'wait' : 'good'
+  $('[data-rows]').replaceChildren(...Object.entries(NAMES_OF).filter(([k]) => rows[k]).map(([k, name]) => {
+    const li = Object.assign(document.createElement('li'), { className: `check check--${rows[k].kind}` })
+    li.append(Object.assign(document.createElement('strong'), { textContent: name }), ` ${rows[k].text}`)
+    return li
+  }))
+  $('[data-fix]').hidden = !asks.length
+  $('[data-fix-copy]').textContent = wrong.length ? 'Copy the fix for your AI' : 'Copy: add a leaderboard'
+  $('[data-fix-text]').textContent = wrong.length ? 'Paste it into the chat that made your game. Then paste the new code in step 1.' : 'Want one? Paste this into the chat that made your game, then paste the new code in step 1.'
+  report.dataset.message = asks.length ? fixMessage(asks) : ''
+}
+/** Fills in a row. A worse finding is not overwritten by a better one unless `force` is set. */
+function row(name, kind, text, ask, force = false) {
+  const was = rows[name]
+  if (was && !force && WORST.indexOf(kind) < WORST.indexOf(was.kind) && was.kind !== 'wait' && was.kind !== 'none') return
+  rows[name] = { kind, text, ask }
+  draw()
+}
+
+const copyButton = (button, text) =>
+  button.addEventListener('click', async () => {
+    const before = button.textContent
+    try {
+      await navigator.clipboard.writeText(text())
+      button.textContent = 'Copied'
+      setTimeout(() => (button.textContent = before), 1800)
+    } catch {
+      // No clipboard access: show the words so they can be copied by hand.
+      const box = Object.assign(document.createElement('textarea'), { className: 'code', rows: 8, readOnly: true, value: text() })
+      button.after(box)
+      box.select()
+    }
+  })
+copyButton($('[data-fix-copy]'), () => report.dataset.message)
+
 const say = (kind, text) => {
-  if ([...checks.children].some((li) => li.textContent === text) || checks.childElementCount > 12) return
-  checks.append(Object.assign(document.createElement('li'), { className: `check check--${kind}`, textContent: text }))
+  if ([...notes.children].some((li) => li.textContent === text) || notes.childElementCount > 8) return
+  notes.append(Object.assign(document.createElement('li'), { className: `check check--${kind}`, textContent: text }))
 }
 
 const api = async (method, path, body) => {
@@ -37,20 +89,17 @@ for (const tab of root.querySelectorAll('[data-tab]')) {
   })
 }
 
-$('[data-use-code]').addEventListener('click', () => {
-  let code = $('[data-code]').value.trim()
-  // People often copy the chat's ``` fences too.
-  code = code.replace(/^```[a-z]*\s*\n/i, '').replace(/\n```\s*$/, '')
-  if (code.length < 40) return fail('Paste the whole HTML file first.')
-  const isPage = /<(!doctype|html|head|body|script)\b/i.test(code)
-  if (!isPage && /\b(import React|from ['"]react|useState|export default|className=)/.test(code)) {
-    return fail('This is a React component, not a web page yet. Ask your AI: “Turn this into one standalone HTML file with everything inside”, then paste the result.')
+$('[data-use-code]').addEventListener('click', () => convert($('[data-code]').value))
+
+/** Pasted text, or a single source file, becomes a web page first. */
+async function convert(text) {
+  try {
+    const { files, title, note } = await fromText(text)
+    await begin(files, { title, note })
+  } catch (e) {
+    fail(e.message, e.ask)
   }
-  if (!isPage && !/<(canvas|div|svg)\b/i.test(code)) {
-    return fail('This does not look like HTML. It should start with <!DOCTYPE html>. Ask your AI for “one complete HTML file”.')
-  }
-  begin(new Map([['index.html', new Blob([code], { type: 'text/html' })]]))
-})
+}
 
 const drop = $('[data-drop]')
 $('[data-files]').addEventListener('change', async (e) => {
@@ -89,19 +138,22 @@ async function take(list) {
         const bytes = new Uint8Array(await file.arrayBuffer())
         const inside = await new Promise((ok, no) => unzip(bytes, (err, data) => (err ? no(new Error('That ZIP could not be opened. Try making it again.')) : ok(data))))
         for (const [path, data] of Object.entries(inside)) if (!path.endsWith('/')) files.set(path.replace(/\\/g, '/'), new Blob([data]))
+      } else if (isSource(name) && list.length === 1) {
+        return convert(await file.text())
       } else if (/\.(rar|7z|tar|gz)$/i.test(name) && list.length === 1) {
         throw new Error('Please use a ZIP. On most computers: right-click the folder, then Compress.')
       } else files.set(name.replace(/^\/+/, ''), file)
     }
     await begin(files)
   } catch (e) {
-    fail(e.message)
+    fail(e.message, e.ask)
   }
 }
 
 /* ---------- 2. checking, repairing and sending ---------- */
 
 const JUNK = /(^|\/)(__MACOSX|node_modules|\.[^/]+)(\/|$)|(^|\/)(Thumbs\.db|desktop\.ini|LICENSE|README(\.\w+)?|package(-lock)?\.json)$/i
+const BUILD_ASK = 'Run the production build of this game with relative paths (in Vite: base set to "./"), and give me the finished “dist” folder as a ZIP. If you cannot do that here, tell me step by step how to do it.'
 const depth = (p) => p.split('/').length
 const isHtml = (p) => /\.html?$/i.test(p)
 
@@ -112,7 +164,9 @@ async function arrange(raw) {
   const looksLikeSource = [...raw.keys()].some((p) => /(^|\/)package\.json$/.test(p))
   const built = pages.find((p) => /(^|\/)(dist|build|out)\/index\.html$/i.test(p))
   const entry = (looksLikeSource && built) || pages.find((p) => /(^|\/)index\.html?$/i.test(p)) || pages[0]
-  if (!entry) throw new Error(looksLikeSource ? 'This is source code, not a finished build. Ask your AI how to build it, then ZIP the “dist” folder.' : 'There is no HTML page in there. A web game needs an index.html file.')
+  if (!entry) throw looksLikeSource
+    ? refuse('This is the project’s source code, not the finished game. It has to be built first.', BUILD_ASK)
+    : refuse('There is no HTML page in there. A web game needs an index.html file.', 'Package this game for the web: put everything in one folder with index.html at the top level, and tell me how to ZIP it.')
   const base = entry.slice(0, entry.lastIndexOf('/') + 1)
   const files = new Map()
   for (const p of paths) if (p.startsWith(base)) files.set(p.slice(base.length), raw.get(p))
@@ -123,7 +177,7 @@ async function arrange(raw) {
     start = 'index.html'
   }
   const page = await files.get(start).text()
-  if (/src=["']\/?src\/(main|index)\.(jsx?|tsx?)["']/.test(page)) throw new Error('This is source code, not a finished build. Ask your AI to “run the production build”, then ZIP the “dist” folder.')
+  if (/src=["']\/?src\/(main|index)\.(jsx?|tsx?)["']/.test(page)) throw refuse('This is the project’s source code, not the finished game. It has to be built first.', BUILD_ASK)
 
   // "/assets/x.js" only works at the root of a site. Point such paths at the files that are really there.
   let repaired = 0
@@ -150,12 +204,22 @@ const status = (text, fraction) => {
   bar.lastElementChild.textContent = text
 }
 
-function fail(message) {
+function fail(message, ask) {
   busy = false
   status('', null)
-  checks.replaceChildren()
+  $('[data-coverpick]').hidden = true
+  notes.replaceChildren()
+  rows = {}
+  draw()
   say('bad', message)
-  checks.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  if (ask) {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Copy what to tell your AI' })
+    copyButton(button, () => ask)
+    const li = document.createElement('li')
+    li.append(button)
+    notes.append(li)
+  }
+  notes.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 
 const put = (url, blob, onProgress) =>
@@ -168,15 +232,18 @@ const put = (url, blob, onProgress) =>
     x.send(blob)
   })
 
-async function begin(raw) {
+async function begin(raw, made = {}) {
   if (busy) return
   busy = true
-  checks.replaceChildren()
+  notes.replaceChildren()
+  rows = {}
+  draw()
   $('[data-testbed]').replaceChildren()
   status('Checking your files…', 0.02)
   $('[data-step="test"]').scrollIntoView({ behavior: 'smooth', block: 'start' })
   try {
-    const { files, start, repaired, title } = await arrange(raw)
+    const { files, start, repaired, title: named } = await arrange(raw)
+    const title = made.title ?? named
     const total = [...files.values()].reduce((n, b) => n + b.size, 0)
     if (total > cfg.limits.gameBytes) throw new Error(`This game is ${(total / 1e6).toFixed(0)} MB. The limit is ${cfg.limits.gameBytes / 1e6} MB.`)
     if (files.size > cfg.limits.files) throw new Error(`This game has ${files.size} files. The limit is ${cfg.limits.files}.`)
@@ -185,7 +252,7 @@ async function begin(raw) {
 
     const draft = game
       ? await api('POST', `/games/${game.id}/versions`)
-      : await api('POST', '/games', { title: title ?? 'Untitled game', category: 'arcade' })
+      : await api('POST', '/games', { title: title || 'Untitled game', category: 'arcade' })
     game = { ...game, id: draft.id, slug: draft.slug }
 
     const sent = new Map()
@@ -213,16 +280,18 @@ async function begin(raw) {
     const { url } = await api('POST', `/versions/${draft.version}/ready`, { entry: start })
     status('', null)
     say('good', `${files.size - skipped.length} ${files.size - skipped.length === 1 ? 'file' : 'files'} uploaded, ${total < 1e6 ? `${Math.ceil(total / 1e3)} KB` : `${(total / 1e6).toFixed(1)} MB`}. Only you can see it so far.`)
+    if (made.note) say('good', made.note)
     if (repaired) say('good', 'Fixed file paths that would not have worked online.')
     if (skipped.length) say('warn', `Left out ${skipped.length} file${skipped.length === 1 ? '' : 's'} that a web game cannot use: ${skipped.slice(0, 3).join(', ')}`)
     const titleInput = $('[data-details] [name="title"]')
     if (!titleInput.value && title) titleInput.value = title
-    await suggestPad(files)
+    await study(files)
     test(url)
+    $('[data-coverpick]').hidden = false
     $('[data-step="details"]').hidden = false
     busy = false
   } catch (e) {
-    fail(e.message)
+    fail(e.message, e.ask)
   }
 }
 
@@ -250,39 +319,90 @@ for (const b of root.querySelectorAll('[data-size]:not([data-testbed])')) {
   })
 }
 
-/** Keyboard games get matching on-screen buttons without the creator doing anything. */
-async function suggestPad(files) {
-  if (isUpdate) return
-  let code = ''
-  for (const [path, blob] of files) if (/\.(html?|m?js)$/i.test(path) && blob.size < 400_000 && code.length < 2e6) code += `${await blob.text()}\n`
-  const score = guessScore(code)
-  if (score) foundScore(score.key)
-  const layout = guessPad(code)
-  if (!layout) return
-  const [move, keys] = layout.split(':')
-  field('mobile').value = 'pad'
-  field('pad_move').value = move
-  field('pad_keys').value = keys.split(',').filter(Boolean).map((k) => keyLabel(k)).join(', ')
-  say('good', 'This game uses the keyboard, so players on phones will get on-screen buttons. Try “Phone, upright” above.')
+// Files the game asks for that were never uploaded: some show in the code, the rest while it runs.
+const absent = new Set()
+const lacks = (names) => {
+  for (const name of names) absent.add(name)
+  const all = [...absent]
+  if (all.length) row('files', 'bad', `It asks for ${all.length === 1 ? 'a file that is' : 'files that are'} not here: ${list(all)}. Add everything together as a ZIP, or have your AI put it all in one file.`, `Put everything in one complete HTML file. Right now the page asks for ${list(all, 6)}, which the website does not have.`)
 }
 
-/* The leaderboard switches itself on when the game turns out to keep score. */
-const scoreMode = field('score_mode')
-let scoreTouched = isUpdate
-let scoreFrom = ''
-const showScoreFields = () => ($('[data-score-fields]').hidden = !scoreMode.value)
-scoreMode.addEventListener('change', () => { scoreTouched = true; showScoreFields() })
-function foundScore(key) {
-  const from = key === undefined ? 'game' : 'save'
-  // A game that reports its own score beats anything read from its saved data.
-  if (scoreFrom === 'game' || scoreFrom === from) return
-  scoreFrom = from
-  field('score_key').value = key ?? ''
-  if (!scoreTouched) scoreMode.value = 'high'
-  showScoreFields()
-  $('[data-score-note]').textContent = key ? `Reads the best score your game saves as “${key}”.` : 'Your game reports its own scores. Nothing else to set up.'
-  if (scoreMode.value) say('good', key ? `Found a saved high score (“${key}”), so players get a leaderboard. You can change that below.` : 'This game reports its scores, so players get a leaderboard.')
+/** Reads the code for anything that would stop players, and fills in the settings it can work out. */
+async function study(files) {
+  const { code, missing, hosts, key, links, database, asksAi, touch, mouse } = await inspect(files, cfg.libraries)
+  row('starts', 'wait', 'Starting it now…')
+  row('files', 'good', 'Everything it needs is here.')
+  if (hosts.length) blocked(hosts)
+  if (asksAi) row('net', 'warn', 'It asks an AI for answers while people play. That does not work here.', 'The game must not call an AI service while it runs. Replace that part with normal game code.')
+  if (database) row('saves', 'warn', 'It saves with IndexedDB, which does not work here.', 'Save progress with localStorage instead of IndexedDB.')
+  absent.clear()
+  lacks(missing)
+  if (key) row('safe', 'bad', 'There is a private key in the code. Everyone who plays could read it and use it. Take it out, and cancel that key on the website that gave it to you.', 'Remove the API key from the code. The game has to work without any online service.')
+  else row('safe', 'good', 'No private keys in the code.')
+  if (links) row('links', 'warn', 'It links to other websites. Those links do nothing here.', 'Remove every link to other websites.')
+
+  // Keyboard games get matching on-screen buttons without the creator doing anything.
+  const layout = isUpdate ? padLayout() : guessPad(code)
+  if (layout) {
+    if (!isUpdate) {
+      const [move, keys] = layout.split(':')
+      field('mobile').value = 'pad'
+      field('pad_move').value = move
+      field('pad_keys').value = keys.split(',').filter(Boolean).map((k) => keyLabel(k)).join(', ')
+    }
+    row('phones', 'good', 'It uses the keyboard, so phones get on-screen buttons. Press “Phone, upright” to try them.')
+  } else if (touch || mouse) row('phones', 'good', touch ? 'It works with touch.' : 'Taps work like mouse clicks.')
+  else row('phones', 'none', 'Press “Phone, upright” above and check you can play it there.')
+
+  received = undefined
+  const guess = guessScore(code)
+  if (guess) foundScore(guess.key ?? '')
+  else showScore()
 }
+const blocked = (hosts) => row('net', 'warn', `It tries to reach ${list(hosts)}, which is blocked here. Check that it still plays well.`, `Remove every connection to other websites (${list(hosts, 6)}). The game has to work without them. Libraries may come from cdnjs.cloudflare.com, cdn.jsdelivr.net or unpkg.com.`)
+
+/* The leaderboard switches itself on when the game turns out to keep score. There are three ways to
+   get a score, best first: the game reports it (""), it stands on the screen ("@score"), or the game
+   saves its best one ("highScore"). The creator can pick another in step 3. */
+const scoreMode = field('score_mode')
+const scoreFrom = field('score_key')
+let scoreTouched = isUpdate
+let received // the last score that really arrived from the chosen place
+const rank = (key) => (key === '' ? 3 : /^@(score|points)$/.test(key) ? 2 : key.startsWith('@') ? 0 : 1)
+const sourceName = (key) => (key === '' ? 'The game reports it' : key.startsWith('@') ? `“${key[1].toUpperCase()}${key.slice(2)}” on the game’s screen` : `The best score it saves as “${key}”`)
+const heard = new Set()
+
+function foundScore(key) {
+  heard.add(key)
+  if (![...scoreFrom.options].some((o) => o.value === key)) scoreFrom.append(new Option(sourceName(key), key))
+  const best = [...heard].sort((a, b) => rank(b) - rank(a))[0]
+  if (!scoreTouched && rank(best) > 0) {
+    if (scoreFrom.value !== best || !scoreMode.value) received = undefined
+    scoreFrom.value = best
+    scoreMode.value = 'high'
+  }
+  showScore()
+}
+function gotScore(score, key) {
+  foundScore(key)
+  if (key === scoreFrom.value || key === '') received = score
+  showScore()
+}
+function showScore() {
+  for (const f of root.querySelectorAll('[data-score-fields]')) f.hidden = !scoreMode.value
+  const key = scoreFrom.value
+  const climbing = key.startsWith('@') && scoreMode.value === 'low'
+  const found = heard.has(key)
+  $('[data-score-note]').textContent = climbing
+    ? 'A number on the screen changes all the time, so it cannot tell us the lowest final result. Have your AI add the one line from the report above.'
+    : received !== undefined ? `Working. The last score we received was ${received.toLocaleString('en-US')}.` : 'Finish one round in the test window and the score shows up here.'
+  if (!game) return
+  if (!scoreMode.value) row('score', 'none', heard.size ? 'Off. You can switch it on in step 3.' : 'No score found yet. Finish one round in the test window and we look again. No score in your game? Then leave it.', heard.size ? undefined : `Only if the game keeps a score: ${cfg.scoreAsk[0].toLowerCase()}${cfg.scoreAsk.slice(1)}`, true)
+  else if (climbing || (!found && !isUpdate)) row('score', 'warn', climbing ? 'For “lowest wins”, the game has to tell us the final result itself.' : 'It is switched on, but we have not seen a score yet.', cfg.scoreAsk, true)
+  else if (received !== undefined) row('score', 'good', `It works. We received a score of ${received.toLocaleString('en-US')}.`, undefined, true)
+  else row('score', 'wait', `${key === '' ? 'Your game reports its own score.' : key.startsWith('@') ? `We read “${key[1].toUpperCase()}${key.slice(2)}” from the game’s screen.` : 'We found the best score your game saves.'} Finish one round so we can check it arrives.`, undefined, true)
+}
+for (const f of [scoreMode, scoreFrom]) f.addEventListener('change', () => { scoreTouched = true; received = undefined; showScore() })
 
 function test(url) {
   frame = document.createElement('iframe')
@@ -298,6 +418,8 @@ function test(url) {
   $('[data-sizes]').hidden = false
   fit = fitFrame(screen, frame)
   showPad()
+  const mine = frame
+  setTimeout(() => frame === mine && rows.starts?.kind === 'wait' && row('starts', 'warn', 'It has not started yet. A very big game can take a while. If the window stays empty, something is wrong.', 'The game shows an empty screen when I open it on the website. Please find out why and fix it.'), 20000)
   frame.addEventListener('load', () => {
     frame.focus()
     if (!hasCover) setTimeout(() => !hasCover && snap(true), 5000)
@@ -332,14 +454,35 @@ $('[data-cover-file]').addEventListener('change', (e) => {
 addEventListener('message', async (e) => {
   if (!frame || e.source !== frame.contentWindow || !e.data) return
   const { t } = e.data
-  if (t === 'ip:ready') say('good', 'The game loaded.')
+  if (t === 'ip:ready') row('starts', 'good', 'It starts without errors.')
   if (t === 'ip:size') fit.size(e.data)
-  if (t === 'ip:score') foundScore(typeof e.data.key === 'string' ? e.data.key.slice(0, 120) : undefined)
-  if (t === 'ip:error') say('bad', `The game reported an error: ${String(e.data.message).slice(0, 160)}`)
+  if (t === 'ip:see') foundScore(`@${String(e.data.name).slice(0, 30)}`)
+  if (t === 'ip:score' && Number.isFinite(e.data.score)) {
+    const key = typeof e.data.key === 'string' ? e.data.key.slice(0, 120) : ''
+    e.data.score ? gotScore(e.data.score, key) : foundScore(key)
+  }
+  if (t === 'ip:error') {
+    // A file that did not arrive belongs with the missing files, under the name its creator knows.
+    const gone = /^Could not load (https?:\/\/.+)/.exec(e.data.message)?.[1]
+    const near = !gone && /^Could not load (?!a file$)(?![a-z]+:)(.+)/i.exec(e.data.message)?.[1]
+    if (near) return lacks([near.replace(/^(\.?\/)+/, '')])
+    if (gone) {
+      const at = new URL(gone), own = frame.src.startsWith(`${at.origin}/g/`) && /^\/g\/[^/]+\/(.+)/.exec(at.pathname)?.[1]
+      if (own) lacks([decodeURIComponent(own)])
+      else if (at.protocol === 'https:' && cfg.libraries.includes(at.host)) row('net', 'bad', `It could not load the code library at ${at.host}${/[a-z]/i.test(at.pathname) ? at.pathname.slice(0, 60) : ''}.`, `The page could not load ${gone.slice(0, 200)}. Use a link that exists, with a fixed version number, or put that code inside the file.`)
+      return
+    }
+    if (e.data.message === 'Could not load a file') {
+      row('starts', 'bad', 'Part of its code could not be loaded, so it does not start.', 'Some of the code the page imports could not be loaded. Check the address and version of every import, or put all the code in one file.')
+      return
+    }
+    const message = String(e.data.message).slice(0, 160)
+    row('starts', 'bad', `It reported an error: ${message}`, `When the game runs on the website, it reports this error: “${message}”. Please find the cause and fix it.`)
+  }
   if (t === 'ip:blocked') {
     let host = String(e.data.url)
-    try { host = new URL(host).host } catch { /* keep as is */ }
-    say('warn', `Blocked a connection to ${host.slice(0, 80)}. Games can only load from their own files and the libraries listed in the guide.`)
+    try { host = new URL(host).host || host } catch { /* keep as is */ }
+    blocked([host.slice(0, 80)])
   }
   if (t === 'ip:snap') {
     if (typeof e.data.image !== 'string' || !e.data.image.startsWith('data:image/')) {
@@ -357,6 +500,15 @@ $('[data-details]').addEventListener('submit', async (e) => {
   const button = $('[data-publish]')
   const msg = $('[data-publish-msg]')
   if (!game) return (msg.textContent = 'Add your game files first.')
+  // Say once what will not work for players. A second press publishes anyway.
+  const open = Object.entries(rows).filter(([k, r]) => r.kind === 'bad' || r.kind === 'warn' || (k === 'score' && r.kind === 'wait'))
+  const problem = open.map(([k]) => k).join()
+  if (problem && button.dataset.warned !== problem) {
+    button.dataset.warned = problem
+    button.textContent = 'Publish anyway'
+    msg.textContent = `Before you publish: ${open.map(([, r]) => r.text).join(' ')}`
+    return
+  }
   button.disabled = true
   msg.textContent = 'Publishing…'
   try {

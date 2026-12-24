@@ -69,6 +69,15 @@ var X=XMLHttpRequest.prototype,open=X.open;X.open=function(m,u){var d=find(u),a=
 var W0=window.Worker;if(W0)window.Worker=function(u,o){var d=find(u);return new W0(d?url(d):u,o)};
 })()`
 
+/**
+ * Module scripts find each other by address, and nothing here has one. So every local file gets a
+ * made-up name, and an import map, written before the first module runs, says where its code is.
+ */
+const MODULES = `(function(){var M=window.__modules;delete window.__modules;var at={},map={},k;
+for(k in M.code)at[k]=map["ip:/"+k]=URL.createObjectURL(new Blob([M.code[k]],{type:"text/javascript"}));
+for(k in M.map)map[k]=at[M.map[k]]||M.map[k];
+var s=document.createElement("script");s.type="importmap";s.textContent=JSON.stringify({imports:map});document.currentScript.after(s)})()`
+
 /** A whole game in one page. */
 export async function gamePage(site, who, address) {
   const [, , version, ...rest] = new URL(address, 'https://x.test').pathname.split('/')
@@ -86,13 +95,30 @@ export async function gamePage(site, who, address) {
     const path = resolve(base, rel)
     return path ? `url(${dataUrl(await load(path))})` : whole
   })
+  // "./game.js" inside a module becomes the made-up name of that file.
+  const named = (source, base) => source.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(["'])(\.{0,2}\/[^"'\n]+)\2/g, (whole, start, q, rel) => {
+    const path = resolve(base, rel)
+    return path ? `${start}${q}ip:/${path}${q}` : whole
+  })
+  const isModule = (attributes) => /\btype=["']?module\b/i.test(attributes)
   const used = new Set([entry])
   let html = text(page.body)
+  let modules = null
+  if (/<script\b[^>]*\btype=["']?module\b/i.test(html)) {
+    modules = { code: {}, map: {} }
+    html = html.replace(/<script\b[^>]*\btype=["']?importmap\b[^>]*>([\s\S]*?)<\/script>/gi, (whole, source) => {
+      try { for (const [name, url] of Object.entries(JSON.parse(source).imports ?? {})) modules.map[name] = resolve(entry, url) ?? url } catch { /* a broken map maps nothing */ }
+      return ''
+    })
+    html = html.replace(/(<script\b(?![^>]*\ssrc=)([^>]*)>)([\s\S]*?)<\/script>/gi, (whole, open, attributes, source) => (isModule(attributes) ? `${open}${named(source, entry)}</script>` : whole))
+    for (const path of all) if (/\.m?js$/i.test(path)) { modules.code[path] = named(text((await load(path)).data), path); used.add(path) }
+  }
   html = await replaceAll(html, /<script\b([^>]*?)\ssrc=["']?([^"'\s>]+)["']?([^>]*)>\s*<\/script>/gi, async (whole, a, rel, b) => {
     const path = resolve(entry, rel)
     if (path) used.add(path)
-    return path ? `<script${(a + b).replace(/\s(crossorigin|integrity)(=["'][^"']*["'])?/gi, '')}>${script(text((await load(path)).data))}</script>` : whole
+    return path ? `<script${(a + b).replace(/\s(crossorigin|integrity)(=["'][^"']*["'])?/gi, '')}>${script(modules && isModule(a + b) ? modules.code[path] : text((await load(path)).data))}</script>` : whole
   })
+  if (modules) html = html.replace(/<meta charset="utf-8">/, (m) => `${m}<script>window.__modules=${json(modules)};${MODULES}</script>`)
   html = await replaceAll(html, /<link\b[^>]*rel=["']?stylesheet["']?[^>]*>/gi, async (whole) => {
     const path = resolve(entry, whole.match(/href=["']?([^"'\s>]+)/i)?.[1] ?? '#')
     return path ? `<style>${await css(text((await load(path)).data), path)}</style>` : whole

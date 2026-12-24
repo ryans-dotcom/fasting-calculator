@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { AppEnv, Ctx } from '../context.ts'
 import { CATEGORIES, TOOLS } from '../lib/categories.ts'
 import { AGES, CONTENT, contentList } from '../lib/content.ts'
+import { AI_PROMPT, EXAMPLE, SCORE_ASK, SCORE_LINE, SCORE_PROMPT, scoreSource } from '../lib/creator-help.ts'
 import { type Game, gameById, listGames } from '../lib/games.ts'
 import { scoresOf } from '../lib/scores.ts'
 import { compact, jsonForScript, plural, today } from '../lib/util.ts'
@@ -9,7 +10,7 @@ import { Icon } from '../views/icons.tsx'
 import { Page } from '../views/layout.tsx'
 import { coverOf, Empty, Tile } from '../views/parts.tsx'
 import { LIMITS } from './api-creator.ts'
-import { FRAME_ALLOW, isIsolated, LIBRARY_HOSTS, sandboxFor } from './game-files.ts'
+import { extraHosts, FRAME_ALLOW, isIsolated, LIBRARY_HOSTS, sandboxFor } from './game-files.ts'
 import { ScoreTable } from './score-pages.tsx'
 
 export const creatorPages = new Hono<AppEnv>()
@@ -50,10 +51,15 @@ creatorPages.get('/create', async (c) => {
       <section class="steps">
         <h2>How it works</h2>
         <ol>
-          <li><strong>Paste or drop.</strong> One HTML file, or a ZIP from Unity, Godot, Phaser, Three.js, Vite, whatever your AI wrote it in.</li>
-          <li><strong>Play it here first.</strong> A private test run shows errors before anyone else sees them, and grabs a cover picture from your game.</li>
+          <li><strong>Paste or drop.</strong> HTML, React, or a ZIP from Unity, Godot, Phaser, Three.js or Vite. Whatever your AI wrote it in.</li>
+          <li><strong>See if it is ready.</strong> A private test run checks that your game starts, works on phones and sends its score. If something is off, copy the fix and give it to your AI.</li>
           <li><strong>Publish.</strong> {c.var.s.publishing === 'open' ? 'It goes live straight away.' : 'We check your first game, then it goes live.'} Update it whenever you like at the same link.</li>
         </ol>
+      </section>
+      <section class="steps">
+        <h2>Will my game work here?</h2>
+        <Needs />
+        <p class="steps__more">New to this? <a href="/guide#prompt">Copy the message for your AI</a> and it does your part for you.</p>
       </section>
       <section class="steps">
         <h2>What you get</h2>
@@ -78,7 +84,8 @@ const uploadData = (c: Ctx, game: Game | null) =>
   jsonForScript({
     game: game && { id: game.id, title: game.title, slug: game.slug, live: !!game.live_version },
     limits: LIMITS,
-    libraries: LIBRARY_HOSTS,
+    libraries: [...LIBRARY_HOSTS, ...extraHosts(c.var.s)],
+    scoreAsk: SCORE_ASK,
     sandbox: sandboxFor(c.var.p),
     isolated: isIsolated(c.var.p),
     allow: FRAME_ALLOW,
@@ -137,8 +144,13 @@ const DetailFields = ({ game }: { game: Game | null }) => (
           <datalist id="units">{['points', 'seconds', 'm', 'coins', 'waves', 'levels', 'moves', 'strokes'].map((u) => <option value={u}></option>)}</datalist>
           <small>Write “seconds” and times show as 1:23.</small></label>
       </div>
-      <input type="hidden" name="score_key" value={game?.score_key ?? ''} />
-      <p class="note" data-score-note>{game?.score_key ? <>Reads the best score your game saves as “{game.score_key}”.</> : <>Finish one round in the test above and we look for your score by ourselves. If we miss it, ask your AI to “call <code>window.postHighScore(score)</code> when a round ends”.</>}</p>
+      <label class="field" data-score-fields hidden={!game?.score_mode}><span>Where the score comes from</span>
+        <select name="score_key">
+          {game?.score_key && <option value={game.score_key} selected>{scoreSource(game.score_key)}</option>}
+          <option value="">{scoreSource('')}</option>
+        </select>
+      </label>
+      <p class="note" data-score-note>{game?.live_version ? 'To change where the score comes from, upload your game again: the test run lists everything it finds.' : 'Finish one round in the test window and we find your score by ourselves.'} <a href="/guide#leaderboards" target="_blank">How leaderboards work</a></p>
     </fieldset>
     <fieldset class="fieldset">
       <legend>Age rating</legend>
@@ -175,12 +187,13 @@ creatorPages.get('/upload', async (c) => {
       <div class="uploader" data-uploader>
         <section class="panel" data-step="files">
           <h2>1. Add your game</h2>
+          <div class="addgame"><div>
           <div class="tabs" role="tablist">
             <button type="button" role="tab" aria-selected="true" data-tab="paste">Paste code</button>
             <button type="button" role="tab" aria-selected="false" data-tab="drop">Upload files</button>
           </div>
           <div data-panel="paste">
-            <label class="field"><span class="sr">Game code</span><textarea class="code" data-code rows={12} spellcheck={false} placeholder="Paste the whole HTML file your AI gave you, from <!DOCTYPE html> to </html>"></textarea></label>
+            <label class="field"><span class="sr">Game code</span><textarea class="code" data-code rows={12} spellcheck={false} placeholder="Paste the code your AI gave you, or its whole reply. HTML, React and p5.js all work."></textarea></label>
             <button type="button" class="btn btn--ticket" data-use-code>Test this code</button>
           </div>
           <div data-panel="drop" hidden>
@@ -191,7 +204,14 @@ creatorPages.get('/upload', async (c) => {
               <span>or press to choose. Up to {LIMITS.gameBytes / 1e6} MB, {LIMITS.fileBytes / 1e6} MB per file.</span>
             </label>
           </div>
-          <p class="note">Stuck? The <a href="/guide">upload guide</a> has a prompt that gets your AI to package the game correctly.</p>
+          </div>
+          <aside class="ready">
+            <h3>Will my game work here?</h3>
+            <Needs />
+            <div hidden><pre>{AI_PROMPT}</pre></div>
+            <button type="button" class="btn" data-copy-prompt><Icon name="copy" />Copy message for your AI</button>
+            <p class="note">It asks your AI to do your part. Already finished your game? Just add it, and we check it for you. <a href="/guide" target="_blank">Read the guide</a></p>
+          </aside></div>
         </section>
         <section class="panel" data-step="test" hidden>
           <h2>2. Test it</h2>
@@ -202,8 +222,13 @@ creatorPages.get('/upload', async (c) => {
             <button type="button" aria-pressed="false" data-size="phone-wide">Phone, sideways</button>
           </div>
           <div class="testbed" data-testbed data-size="computer"></div>
-          <ul class="checks" data-checks></ul>
-          <div class="coverpick" data-coverpick>
+          <div class="report" data-report hidden>
+            <h3 data-verdict role="status"></h3>
+            <ul class="checks" data-rows></ul>
+            <div class="report__fix" data-fix hidden><button type="button" class="btn btn--ticket" data-fix-copy>Copy the fix for your AI</button><p class="note" data-fix-text></p></div>
+          </div>
+          <ul class="checks" data-notes></ul>
+          <div class="coverpick" data-coverpick hidden>
             <img alt="Cover preview" data-cover-img width="320" height="200" src={game ? coverOf(game) : '/cover/new.svg'} />
             <div>
               <strong>Cover picture</strong>
@@ -239,11 +264,12 @@ creatorPages.get('/dashboard', async (c) => {
     await db
       .prepare(
         `SELECT g.*, (SELECT COALESCE(SUM(plays), 0) FROM plays_daily d WHERE d.game_id = g.id AND d.day >= ?) AS recent,
-           (SELECT status FROM versions v WHERE v.id = g.next_version) AS next_status
+           (SELECT status FROM versions v WHERE v.id = g.next_version) AS next_status,
+           EXISTS (SELECT 1 FROM scores s WHERE s.game_id = g.id AND s.week = 0) AS scored
          FROM games g WHERE owner_id = ? ORDER BY created_at DESC LIMIT 200`,
       )
       .bind(today(-6), user.id)
-      .all<Game & { recent: number; next_status: string | null }>()
+      .all<Game & { recent: number; next_status: string | null; scored: number }>()
   ).results
   const scores = await scoresOf(db, user.id, 6)
   const problem = { current: 'That current password is not right.', weak: 'Pick a longer new password: at least 10 characters.', slow: 'Too many tries. Wait an hour.' }[c.req.query('problem') ?? '']
@@ -271,6 +297,8 @@ creatorPages.get('/dashboard', async (c) => {
                 <p><span class={`status status--${g.status}`}>{STATUS[g.status]}</span>{g.status === 'published' && <> {plural(g.plays, 'play')}, {compact(g.recent)} this week. {g.likes} liked, {g.dislikes} did not.</>}</p>
                 {g.next_status === 'submitted' && g.status === 'published' && <p class="note">Your update is waiting for review. The current version is still live.</p>}
                 {g.next_thumb && g.status === 'published' && <p class="note">Your new cover picture is waiting for review. The old one still shows.</p>}
+                {g.status === 'published' && !!g.score_mode && !g.scored && g.plays >= 20 && <p class="note">{plural(g.plays, 'play')}, but no score has reached the leaderboard yet. <a href="/guide#leaderboards">See how to fix it</a></p>}
+                {g.status === 'published' && !g.score_mode && <p class="note"><a href="/guide#leaderboards">Add a leaderboard</a> to give players a reason to come back.</p>}
                 {g.note && <p class="note">{g.status === 'removed' ? 'Why it was removed: ' : 'From the reviewer: '}{g.note}</p>}
               </div>
               {g.status !== 'removed' && (
@@ -345,67 +373,109 @@ creatorPages.get('/dashboard/game/:id', async (c) => {
   )
 })
 
-const AI_PROMPT = `Package this game so I can upload it to a games website. Please:
-
-1. Give me ONE complete HTML file with all CSS and JavaScript inside it. If the game needs separate image, sound or model files, put everything in one folder with index.html at the top level and use relative paths like "images/ship.png". Never start a path with a slash.
-2. Make the game fill the whole browser window and resize with it. Use devicePixelRatio so it is sharp on high-resolution screens.
-3. Support keyboard and mouse, and also touch controls for phones.
-4. Start sound only after the first click, tap or key press.
-5. Save progress with localStorage. If the game has a score, call window.postHighScore?.(score) with the final number each time a round ends, so the website can show a leaderboard.
-6. If you use a library, load it from cdnjs.cloudflare.com, cdn.jsdelivr.net or unpkg.com with a fixed version number.
-7. Do not add ads, trackers, logins, links to other sites, or calls to outside servers.
-8. Use only original names, art and music.`
+/** What a game needs, and who takes care of it. Shown on the upload page and at the top of the guide. */
+const NEEDS: [string, string, 'us' | 'you'][] = [
+  ['It runs in a web browser', 'HTML and JavaScript, React, or a web export from Unity or Godot. Python games and .exe files need converting first, and your AI can do that.', 'you'],
+  ['It brings everything with it', 'Pictures, sounds and code come in one HTML file or one ZIP. It cannot use a server, a login or an AI service while people play.', 'you'],
+  ['It fits every screen', 'We scale it to phones, tablets and big monitors.', 'us'],
+  ['It works on phones', 'Keyboard games get on-screen buttons, and taps work as mouse clicks.', 'us'],
+  ['Scores reach the leaderboard', 'We pick up “Score: 120” from the screen, or the high score your game saves. Only Unity and Godot games need one extra line.', 'us'],
+]
+const Needs = () => (
+  <ul class="needs">
+    {NEEDS.map(([what, how, who]) => <li class={`needs--${who}`}><strong>{what}</strong> {how} <em>{who === 'us' ? 'We do this' : 'Your part'}</em></li>)}
+  </ul>
+)
+const CopyBox = ({ text, label, open }: { text: string; label: string; open?: boolean }) => (
+  <div class={`promptbox${open ? ' promptbox--open' : ''}`}><pre>{text}</pre><button type="button" class="btn btn--ticket" data-copy-prompt><Icon name="copy" />{label}</button></div>
+)
 
 creatorPages.get('/guide', (c) =>
   c.html(
-    <Page c={c} title="Upload guide" description="How to get a game made with AI ready to publish, for every common tool and engine.">
+    <Page c={c} title="Upload guide" description="What a game needs to run here and reach the leaderboard, and the message that gets your AI to do it.">
       <article class="doc">
-        <h1>Upload guide</h1>
-        <p>Most AI-made games work here without changes. If yours does not, this page will fix it.</p>
-        <h2>The quick way: ask your AI</h2>
-        <p>Paste this into the same chat that made your game.</p>
-        <div class="promptbox promptbox--open"><pre>{AI_PROMPT}</pre><button type="button" class="btn" data-copy-prompt><Icon name="copy" />Copy prompt</button></div>
+        <h1>Will my game work here?</h1>
+        <p>Most games made with AI work without changes. Upload yours and it is tested on the spot: you see what works, what does not, and what to tell your AI.</p>
+        <Needs />
+
+        <h2 id="prompt">Let your AI do it</h2>
+        <p>Paste this into the chat that made your game. It covers everything on this page.</p>
+        <CopyBox text={AI_PROMPT} label="Copy message" open />
+        <p>If your AI can open web pages, one sentence is enough: “Make my game follow <code>{c.var.origin}/guide.txt</code>”.</p>
+
+        <h2 id="leaderboards">Get scores on the leaderboard</h2>
+        <p>Every game here can have a leaderboard, for this week and for all time. There are three ways in. The uploader tries all of them and shows you the score it received.</p>
+        <ol class="ways">
+          <li><strong>Show the score on the screen.</strong> If players see something like <code>Score: 120</code>, we read it and save it when the round ends. Coins, distance, waves and other counters work too. Nothing to change.</li>
+          <li><strong>Save a high score.</strong> If your game keeps its best score in the browser under a name like <code>highScore</code> or <code>best</code>, we find it. Nothing to change.</li>
+          <li><strong>Report it yourself, the most reliable way.</strong> Add this one line where a round ends:
+            <pre class="line">{SCORE_LINE}</pre>
+            Replace <code>score</code> with the name your game uses. It must be a plain number.</li>
+        </ol>
+        <p>Not sure where that line goes? Your AI knows.</p>
+        <CopyBox text={SCORE_PROMPT} label="Copy leaderboard message" open />
+        <h3>Good to know</h3>
+        <ul>
+          <li><strong>Lowest wins,</strong> as in golf or a race against the clock? Use the third way, and choose “Lowest score or time wins”.</li>
+          <li><strong>Unity and Godot</strong> draw their own text, so we cannot read it. Use the third way there too. In Godot, call <code>{'JavaScriptBridge.eval("window.postHighScore(%d)" % score, true)'}</code>. In Unity, ask your AI for “a .jslib plug-in that calls window.postHighScore with the score, and the C# to use it”.</li>
+          <li><strong>Times</strong> are reported in seconds. Set “Counted in” to <code>seconds</code> and 83 shows as 1:23.</li>
+          <li><strong>Players without an account</strong> can play too. Their best score waits in their browser and goes on the board when they sign up.</li>
+          <li><strong>A score looks fake?</strong> You can remove it on your game’s page.</li>
+        </ul>
+
         <h2>What to upload</h2>
         <dl class="defs">
-          <dt>Claude, ChatGPT, Gemini</dt><dd>Copy the full HTML and use <b>Paste code</b>. If the AI wrote a React component, first ask it to “turn this into one standalone HTML file”.</dd>
-          <dt>Cursor, Copilot, Vite, Next.js</dt><dd>Run the build, then ZIP the finished <code>dist</code> or <code>out</code> folder, not the source code. In Vite, set <code>base: './'</code> first.</dd>
-          <dt>Lovable, Bolt, v0, Replit</dt><dd>Download the project, build it, and ZIP the <code>dist</code> folder. Ask the tool for “a static build with relative paths” if you are not sure.</dd>
+          <dt>Claude, ChatGPT, Gemini, Grok</dt><dd>Copy the code, or the whole reply, and use <b>Paste code</b>. HTML, React and p5.js all work.</dd>
+          <dt>Cursor, Copilot, Vite, Next.js</dt><dd>Ask for “the production build with relative paths”, then ZIP the finished <code>dist</code> or <code>out</code> folder. The project folder itself will not run.</dd>
+          <dt>Lovable, Bolt, v0, Replit</dt><dd>If the game is one React file, paste it. Otherwise download the project, build it, and ZIP the <code>dist</code> folder.</dd>
           <dt>Unity</dt><dd>Build for Web and ZIP the output folder. Gzip and Brotli builds both work. Leave multithreading off.</dd>
           <dt>Godot</dt><dd>Export for Web, name the file <code>index.html</code>, leave <b>Thread Support</b> off, and ZIP the folder.</dd>
           <dt>Phaser, Three.js, PixiJS, Babylon.js</dt><dd>One HTML file that loads the library from a public library host, or a ZIP with everything inside.</dd>
+          <dt>Python and Pygame</dt><dd>Browsers cannot run these. Ask your AI to “rewrite this game as one complete HTML file”.</dd>
         </dl>
-        <h2>Phones, tablets and big screens</h2>
-        <ul>
-          <li>A game with a fixed size, like 800 by 600, is scaled to fit every screen for you.</li>
-          <li>A keyboard game gets on-screen buttons on phones. The uploader picks them from your code, and you can change them.</li>
-          <li>A game made for the mouse can be played with a finger.</li>
-          <li>Use the “Phone” buttons above the test window to see what players on phones will see.</li>
-        </ul>
-        <h2 id="leaderboards">Leaderboards</h2>
-        <ul>
-          <li>Many games need no changes. If yours saves its best score in the browser under a name like <code>highScore</code> or <code>best</code>, the uploader finds it.</li>
-          <li>For the best result, call <code>window.postHighScore(score)</code> each time a round ends. Then this week’s board fills up too, not only the all-time one.</li>
-          <li>Choose whether the highest or the lowest number wins, and what is being counted.</li>
-          <li>You can remove a score that looks wrong from your game’s page.</li>
-        </ul>
-        <h2>Limits</h2>
-        <ul>
-          <li>{LIMITS.gameBytes / 1e6} MB per game, {LIMITS.fileBytes / 1e6} MB per file, {LIMITS.files} files.</li>
-          <li>Smaller is better. Every 10 MB you cut brings more people past the loading screen.</li>
-        </ul>
-        <h2>What is blocked, and why</h2>
-        <p>Games run in a sealed frame so players are safe. A game here cannot open pop-ups, send people to other sites, or contact outside servers. Code and fonts can be loaded from these public libraries:</p>
-        <p class="hosts">{LIBRARY_HOSTS.map((h) => <code>{h}</code>)}</p>
-        <p>Online multiplayer and games that need an AI service while you play will not work for that reason. If you have one that deserves an exception, <a href="/contact">tell us about it</a>.</p>
+        <p>A game can be up to {LIMITS.gameBytes / 1e6} MB, with {LIMITS.fileBytes / 1e6} MB per file and {LIMITS.files} files. Smaller is better: more people get past the loading screen.</p>
+
+        <h2 id="example">A small game that does everything right</h2>
+        <p>Paste it on the <a href="/upload">upload page</a> to see how a good result looks, or give it to your AI as an example.</p>
+        <details class="promptbox"><summary>Show the code</summary><pre>{EXAMPLE}</pre><button type="button" class="btn" data-copy-prompt><Icon name="copy" />Copy example</button></details>
+
         <h2>If something goes wrong</h2>
         <dl class="defs">
           <dt>Blank screen</dt><dd>Usually a file path. Paths must be relative: <code>art/hero.png</code>, not <code>/art/hero.png</code> or <code>C:\art\hero.png</code>. Capital letters matter.</dd>
-          <dt>No sound</dt><dd>Browsers only allow sound after a click or key press. Ask your AI to start audio on the first input.</dd>
-          <dt>Blurry picture</dt><dd>The game is ignoring high-resolution screens. Ask your AI to “scale the canvas by devicePixelRatio”.</dd>
+          <dt>The score does not arrive</dt><dd>Play until the round is really over, then wait a few seconds. Still nothing? Send your AI the leaderboard message above.</dd>
+          <dt>No sound</dt><dd>Browsers only allow sound after a click or key press. Ask your AI to “start audio on the first input”.</dd>
+          <dt>Blurry picture</dt><dd>Ask your AI to “scale the canvas by devicePixelRatio”.</dd>
           <dt>Too fast or too slow for some players</dt><dd>Ask your AI to “use delta time so speed does not depend on frame rate”.</dd>
         </dl>
+
+        <h2>What is blocked, and why</h2>
+        <p>Games run in a sealed frame so players are safe. A game here cannot open pop-ups, send people to other sites, or contact outside servers. Online multiplayer and games that ask an AI service while you play will not work for that reason. If yours deserves an exception, <a href="/contact">tell us about it</a>.</p>
+        <p>Code and fonts can be loaded from these public libraries:</p>
+        <p class="hosts">{LIBRARY_HOSTS.map((h) => <code>{h}</code>)}</p>
         <p><a class="btn btn--ticket btn--lg" href="/upload">Upload a game</a></p>
       </article>
     </Page>,
   ),
+)
+
+/** The same rules as plain text, for AI tools that can open a web address. */
+creatorPages.get('/guide.txt', (c) =>
+  c.text(`How to make a browser game work on ${c.var.s.site_name} (${c.var.origin})
+
+${AI_PROMPT}
+
+Leaderboard in detail
+- ${SCORE_LINE} is provided by the website. The "?." keeps the game working everywhere else.
+- Call it once per finished round, not on every point. Report times in seconds.
+- Without that line, the website tries to read "Score: 123" from the screen, or a saved value named like highScore or best.
+
+Limits: ${LIMITS.gameBytes / 1e6} MB per game, ${LIMITS.fileBytes / 1e6} MB per file, ${LIMITS.files} files.
+Libraries may be loaded from: ${LIBRARY_HOSTS.join(', ')}
+Everything else on the internet is blocked while the game runs. Pop-ups and links out do nothing.
+Content: no nudity or sexual content, nothing illegal, no hate. Violence and drug themes are allowed with an honest age rating. Full rules: ${c.var.origin}/guidelines
+
+A complete example that follows every rule:
+
+${EXAMPLE}
+`),
 )

@@ -19,7 +19,7 @@ for (const f of scripts.outputFiles) ASSETS[`/js/${f.path.split('/').pop()}`] = 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))
 for (const file of walk('public')) {
   const path = `/${relative('public', file)}`
-  if (/^\/(js|vendor)\//.test(path) || path === '/img/share.jpg') continue
+  if ((/^\/(js|vendor)\//.test(path) && path !== '/vendor/react.js') || path === '/img/share.jpg') continue
   ASSETS[path] = TEXT.has(extname(file)) ? readFileSync(file, 'utf8') : { b64: readFileSync(file, 'base64') }
 }
 const SAMPLES = { sample: { html: readFileSync('sandbox/samples/sample.html', 'utf8'), cover: '' } }
@@ -27,8 +27,10 @@ for (const f of readdirSync('sandbox/samples').filter((f) => f.endsWith('.jpg'))
   const name = f.slice(0, -4)
   SAMPLES[name] = { html: readFileSync(`sandbox/samples/${name}.html`, 'utf8'), cover: readFileSync(`sandbox/samples/${f}`, 'base64') }
 }
+// Only for pasting into the uploader.
+const PASTE = { sample: SAMPLES.sample.html, react: readFileSync('sandbox/samples/react.txt', 'utf8'), broken: readFileSync('sandbox/samples/broken.html', 'utf8') }
 const WASM = readFileSync('node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm', 'base64')
-writeFileSync(join(out, 'files.js'), `globalThis.IP_FILES = ${JSON.stringify({ ASSETS, SAMPLES, WASM })}`)
+writeFileSync(join(out, 'files.js'), `globalThis.IP_FILES = ${JSON.stringify({ ASSETS, SAMPLES, PASTE, WASM })}`)
 
 await build({
   entryPoints: ['sandbox/host.js'], outfile: join(out, 'sandbox.js'), bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'none',

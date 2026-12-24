@@ -566,3 +566,35 @@ td .btn { min-height: 34px; padding: 4px 11px; font-size: .88rem; }
 .myscores + *, .empty + .panel { margin-top: 24px; }
 .main > .row:has(.myscores) { margin-bottom: 24px; }
 .report .inline { margin-top: 14px; }
+
+/* ---------- is my game ready? ---------- */
+.needs { display: grid; gap: 12px; margin-top: 14px; }
+.needs li { position: relative; padding-left: 30px; list-style: none !important; margin: 0 !important; }
+.needs li::before { position: absolute; left: 0; top: 2px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-weight: 800; content: '✓'; background: var(--teal); color: #fff; }
+.needs li.needs--you::before { content: ''; background: none; border: 3px solid var(--ink); }
+.needs strong { display: block; }
+.needs em { font-style: normal; font-weight: 650; color: var(--teal); white-space: nowrap; }
+.needs--you em { color: var(--ink); }
+.steps .needs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 18px 30px; }
+.steps__more { margin-top: 18px; }
+.uploader { max-width: 1120px; }
+.addgame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 350px); gap: 30px; }
+.addgame .code { min-height: clamp(260px, 46vh, 460px); }
+.promptbox--open pre { max-height: none; }
+.promptbox .btn { white-space: normal; text-align: left; }
+.doc code { overflow-wrap: anywhere; }
+.ready { background: var(--floor); border-radius: 12px; padding: 18px 20px; font-size: .95rem; }
+.ready h3, .report h3 { font-size: 1.06rem; font-weight: 700; }
+.ready .btn { margin-top: 16px; }
+.report { border: 2px solid var(--line); border-radius: 13px; padding: 16px 18px; margin-top: 16px; }
+.report[data-kind='good'] { border-color: var(--teal); }
+.report[data-kind='warn'] { border-color: var(--ticket); }
+.report .checks { margin: 10px 0 0; gap: 8px; }
+.report__fix { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; }
+.report__fix .note { margin: 0; flex: 1 1 280px; }
+.check--wait::before { content: '…'; left: 5px; color: var(--soft); }
+.check--none::before { content: '–'; left: 5px; color: var(--soft); }
+.doc h3 { font-weight: 700; margin-top: 20px; }
+.doc .ways li { margin-top: 14px; }
+.doc pre.line { background: var(--ink); color: #fff; border-radius: 9px; padding: 11px 16px; margin: 8px 0; font: 600 .95rem/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto; }
+@media (max-width: 900px) { .addgame { grid-template-columns: minmax(0, 1fr); } .addgame .code { min-height: 200px; } }

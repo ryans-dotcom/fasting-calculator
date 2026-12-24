@@ -9,7 +9,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const text = (data) => new TextDecoder().decode(data)
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* only a convenience */ } }
-const { SAMPLES } = globalThis.IP_FILES
+const { SAMPLES, PASTE } = globalThis.IP_FILES
 const START = { visitor: '/', player: '/leaderboards', creator: '/dashboard', owner: '/admin' }
 
 let site
@@ -158,6 +158,7 @@ for (const b of $('sizes').children) b.onclick = () => {
 
 /* ---------- things to try ---------- */
 
+const COPY = { sample: 'Copy a sample game', react: 'Copy a React game', broken: 'Copy a broken game' }
 const done = new Set(read('ip-sandbox-done', []))
 function side() {
   const { title, intro, list } = THINGS[who]
@@ -169,8 +170,8 @@ function side() {
     const buttons = el('div')
     if (path) buttons.append(Object.assign(el('button', { type: 'button', className: 'go', textContent: 'Go there' }), { onclick: () => { $('side').classList.remove('open'); show({ url: path }) } }))
     if (extra?.copy) {
-      const b = el('button', { type: 'button', className: 'go quiet', textContent: 'Copy a sample game' })
-      b.onclick = async () => { b.textContent = (await copy(SAMPLES.sample.html)) ? 'Copied' : 'Could not copy' }
+      const b = el('button', { type: 'button', className: 'go quiet', textContent: COPY[extra.copy] })
+      b.onclick = async () => { b.textContent = (await copy(PASTE[extra.copy])) ? 'Copied' : 'Could not copy' }
       buttons.append(b)
     }
     if (extra?.as) buttons.append(Object.assign(el('button', { type: 'button', className: 'go quiet', textContent: `Switch to ${PEOPLE[extra.as].label}` }), { onclick: () => { $('side').classList.remove('open'); become(extra.as) } }))
@@ -191,7 +192,7 @@ function side() {
     el('div', { className: 'about' },
       ...(mine.email ? [el('p', {}, 'This person’s login is ', el('b', { textContent: mine.email }), ' with the password ', el('b', { textContent: PASSWORD }), '.')] : []),
       el('p', { textContent: 'This is the site’s real code, running inside this page with made-up people, plays and scores. It forgets everything when you close or reload it. Your notes are kept.' }),
-      el('p', { textContent: 'Two things differ from the live site: paid ads and emails are switched off, and games made of many files may not all run here.' }), again),
+      el('p', { textContent: 'Three things differ from the live site. Paid ads and emails are switched off. Games made of many files may not all run here. And games cannot load extra code from the internet here, such as Tailwind styling or icon packs, so the test may complain about that.' }), again),
   )
   $('side').scrollTop = 0
 }

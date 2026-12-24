@@ -20,7 +20,8 @@ export const LIMITS = {
   files: 2000,
   thumbBytes: 3_000_000,
   gamesPerCreator: 100,
-  uploadsPerDay: 15,
+  /** Generous, because fixing a game with an AI means testing it again and again. */
+  uploadsPerDay: 40,
 }
 
 export const api = new Hono<AppEnv>()
@@ -62,13 +63,16 @@ function readDetails(body: Record<string, unknown>) {
   const refused = refusal(title, ...Object.values(text))
   if (refused) throw new Problem(400, `This site does not publish ${refused}. Please read the content rules.`)
   const score_mode = ['high', 'low'].includes(String(body.score_mode)) ? String(body.score_mode) : ''
+  // "@score" means "the number shown as Score on the screen". It climbs during a round, so it only
+  // makes sense when the highest wins: a half-finished round would beat every real one otherwise.
+  const score_key = score_mode ? cleanText(body.score_key, 120) : ''
   return {
     title,
     category: category.id as string,
     ...text,
     ...readContent(body),
     score_mode,
-    score_key: score_mode ? cleanText(body.score_key, 120) : '',
+    score_key: score_mode === 'low' && score_key.startsWith('@') ? '' : score_key,
     tool: (TOOLS as readonly string[]).includes(tool) ? tool : '',
     orientation: ['landscape', 'portrait'].includes(String(body.orientation)) ? String(body.orientation) : 'any',
     mobile: body.mobile === 'no' ? 0 : 1,
