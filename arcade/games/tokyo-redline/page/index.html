@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tokyo Redline</title>
+<meta name="claude:search" content="Tokyo Redline is a 3D neon street racing game set in Tokyo at night. The player races through rain-slicked districts such as Shibuya and Akihabara, drifts and fires nitro, wins money, unlocks eight cars and buys engine, turbo, tyre and nitro upgrades. Twenty career races lead into an endless league that keeps getting harder. Arcade racer, night racer, synthwave driving game.">
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); font-display: block; }
+@font-face { font-family: NeonTube; src: url(tube.woff2); font-display: block; }
+@font-face { font-family: Dash; src: url(dash.woff2); font-weight: 700; font-style: italic; font-display: block; }
+@font-face { font-family: Label; src: url(label.woff2); font-weight: 600; font-display: block; }
+:root { color-scheme: dark; --bg: #07040f; --ink: #fff8f2; --dim: #c9bdd6; --a: #ff2a8a; --b: #19d3ff; --gold: #ffd23a; --plate: rgb(10 5 20 / .84); --line: rgb(255 255 255 / .16); }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 600 18px/1.35 Label, "Arial Narrow", sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior: none; }
+[hidden] { display: none !important; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.snd { display: none; }
+h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; } ul { list-style: none; } i, em { font-style: normal; } small { font-size: 16px; color: var(--dim); display: block; }
+.jp, h1, h2 { font-family: GameFont, sans-serif; font-weight: 400; }
+button, select { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.screen { position: fixed; inset: 0; pointer-events: none; padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.screen > * { pointer-events: auto; }
+.lit { font: 400 24px/1 GameFont, sans-serif; color: #fff; background: var(--a); min-height: 56px; padding: 0 30px; border-radius: 10px; box-shadow: 0 0 0 2px #fff inset, 0 0 26px -2px var(--a), 0 0 80px -8px var(--a); transition: filter .15s, transform .1s; text-shadow: 0 1px 6px rgb(60 0 30 / .7); }
+.lit:hover { filter: brightness(1.18); } .lit:active { transform: translateY(2px); } .lit:disabled { filter: grayscale(1) brightness(.6); box-shadow: 0 0 0 2px #fff8 inset; cursor: default; }
+.tube { min-height: 48px; padding: 0 20px; border-radius: 10px; background: var(--plate); box-shadow: 0 0 0 2px var(--b) inset, 0 0 18px -4px var(--b); font-size: 20px; }
+.tube:hover { background: color-mix(in srgb, var(--b) 26%, #0a0514); }
+.cash { padding: 8px 14px; border-radius: 10px; background: var(--plate); font: italic 700 32px/1 Dash, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+/* home */
+#home { display: grid; grid-template-rows: auto 1fr auto auto; gap: 14px; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none !important; } .top > * { pointer-events: auto; }
+.top nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+#logo { display: grid; line-height: .92; font-size: clamp(36px, 7.6vmin, 76px); color: #fff; text-shadow: 0 0 3px #fff, 0 0 14px var(--a), 0 0 42px var(--a), 0 0 90px var(--a); }
+#logo span:last-child { font-family: NeonTube, GameFont, sans-serif; color: #fff; text-shadow: 0 0 3px #fff, 0 0 12px var(--b), 0 0 36px var(--b), 0 0 80px var(--b); }
+#pick { grid-row: 3; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 40px; text-shadow: 0 2px 12px #000, 0 0 3px #000; }
+#rname { font-size: clamp(28px, 5vmin, 46px); line-height: 1.05; } #rgoal { max-width: 40ch; font-size: 19px; margin-top: 6px; }
+#rfacts { display: flex; gap: 8px 26px; margin-top: 10px; flex-wrap: wrap; } #rfacts div { display: flex; flex-direction: column; } #rfacts dd { font: italic 700 28px/1 Dash, sans-serif; } #rfacts dt { font-size: 16px; color: var(--dim); }
+#start { flex: none; min-width: 210px; min-height: 72px; font-size: 34px; }
+#signs { grid-row: 4; display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; padding: 16px 20px 14px; margin: 0 -20px -6px; scrollbar-width: none; touch-action: pan-x; } #signs::-webkit-scrollbar { display: none; }
+.sign { position: relative; flex: none; width: 76px; height: clamp(132px, 25vh, 208px); border-radius: 7px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 7px 4px; color: #fff; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 72%, #000), var(--c) 28% 72%, color-mix(in srgb, var(--c) 72%, #000)); box-shadow: 0 0 0 2px #fffc inset, 0 0 20px -5px var(--c); transition: transform .16s; text-shadow: 0 1px 5px rgb(0 0 0 / .75); }
+.sign:hover:not(:disabled) { transform: translateY(-4px); }
+.sign.on { transform: translateY(-9px); box-shadow: 0 0 0 3px #fff inset, 0 0 0 4px var(--d), 0 0 34px var(--c), 0 0 90px -8px var(--c); }
+.sign i { font: italic 700 22px/1 Dash, sans-serif; } .sign b { font: 400 clamp(20px, 4.3vh, 34px)/1.04 GameFont, sans-serif; writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap; } .sign b.long { font-size: clamp(15px, 3.5vh, 28px); } .sign em { font-size: 16px; line-height: 20px; min-width: 54px; border-radius: 5px; background: #0a0514; text-shadow: none; } .sign svg { display: block; margin: auto; height: 20px; }
+.sign em.p1 { background: var(--gold); color: #2a1400; } .sign em.p2 { background: #dfe6f5; color: #14182a; } .sign em.p3 { background: #ff9a5a; color: #2a0f00; }
+.sign.off { background: #1b1728; box-shadow: 0 0 0 2px #ffffff26 inset; color: #8d84a3; cursor: default; text-shadow: none; }
+
+/* garage */
+#garage { display: grid; grid-template: auto 1fr / 1fr min(400px, 44vw); gap: 14px 24px; pointer-events: none; }
+#garage .top { grid-column: 1 / -1; }
+#gcar { align-self: end; pointer-events: none; text-shadow: 0 2px 12px #000, 0 0 3px #000; max-width: 460px; } #gcar button { pointer-events: auto; }
+#gcar h2 { font-size: clamp(30px, 5.6vmin, 54px); line-height: 1; display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; } #gjp { color: var(--gold); font-size: .6em; } #gnote { margin: 8px 0 12px; }
+.stat { display: grid; grid-template-columns: 104px 1fr 92px; gap: 12px; align-items: center; } .stat b { font: italic 700 23px/1.2 Dash, sans-serif; text-align: right; } .track { height: 11px; border-radius: 3px; background: #ffffff2b; position: relative; overflow: hidden; } .track i { position: absolute; inset: 0 auto 0 0; background: var(--b); transition: width .3s; } .track .up { background: var(--a); box-shadow: 0 0 14px var(--a); }
+#gbuy { margin-top: 14px; }
+#gpanel { background: var(--plate); border-radius: 14px; box-shadow: 0 0 0 1px var(--line) inset; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+#tabs { display: flex; padding: 8px; gap: 8px; } #tabs button { flex: 1; min-height: 46px; border-radius: 8px; font: 400 18px/1 GameFont, sans-serif; color: var(--dim); } #tabs [aria-selected=true] { background: var(--a); color: #fff; box-shadow: 0 0 20px -4px var(--a); }
+#gbody { overflow-y: auto; padding: 4px 10px 14px; display: flex; flex-direction: column; gap: 8px; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: #ffffff50 transparent; scrollbar-width: thin; }
+.car, .part { display: flex; align-items: center; gap: 14px; padding: 9px 12px; border-radius: 10px; background: #ffffff12; text-align: left; flex: none; min-height: 64px; } .car:hover { background: #ffffff20; } .car > .jp, .part > .jp { width: 60px; font-size: 25px; line-height: 1.05; text-align: center; color: var(--b); flex: none; } .car span, .part .txt { flex: 1; } strong { font-weight: 600; font-size: 21px; line-height: 1.1; display: block; }
+.car.on { background: color-mix(in srgb, var(--a) 30%, #0a0514); box-shadow: 0 0 0 2px var(--a) inset; } .car.on .jp { color: #fff; } .car.off .jp { color: #81779a; } .lock { color: var(--dim); }
+.pips { display: flex; gap: 4px; margin-top: 6px; } .pips i { width: 22px; height: 7px; border-radius: 2px; background: #ffffff33; } .pips .on { background: var(--a); box-shadow: 0 0 8px var(--a); } .pips .no { background: none; box-shadow: 0 0 0 1px #ffffff33 inset; }
+.buy { min-height: 46px; padding: 0 14px; border-radius: 8px; background: var(--gold); color: #241000; font-size: 19px; flex: none; } .buy:hover { filter: brightness(1.12); } .buy:disabled { background: #ffffff1c; color: var(--dim); cursor: default; filter: none; }
+#gbody h3 { font: 400 19px/1 GameFont, sans-serif; margin: 10px 4px 2px; } .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 10px; padding: 4px; } .sw { aspect-ratio: 1.25; border-radius: 9px; box-shadow: 0 0 0 2px #ffffff40 inset; } .sw.on { box-shadow: 0 0 0 3px #fff inset, 0 0 0 3px var(--a); } .sw:disabled { filter: saturate(.35) brightness(.45); cursor: default; } .sw svg { display: block; margin: auto; } .note { padding: 14px 6px; }
+
+/* race */
+#hud { font-family: Dash, sans-serif; font-style: italic; font-weight: 700; text-shadow: 0 2px 10px rgb(0 0 0 / .75), 0 0 2px #000; pointer-events: none; } #hud > * { position: absolute; pointer-events: none; }
+#place { left: 28px; top: 16px; line-height: .82; display: flex; align-items: flex-start; } #pos { font-size: clamp(84px, 19vmin, 168px); display: block; text-shadow: 0 0 34px var(--a), 0 3px 12px #000; } #ord { font-size: clamp(26px, 5vmin, 44px); margin-top: .12em; } #total { font-size: clamp(26px, 5vmin, 44px); align-self: flex-end; margin-left: -.7em; color: var(--dim); } #pos.hit { animation: hit .4s; }
+@keyframes hit { 0% { transform: scale(1.35); color: var(--gold); } }
+#info { left: 32px; top: calc(26px + clamp(84px, 19vmin, 168px) * .86); font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; display: grid; } #pts { font-size: 20px; color: var(--gold); }
+#map { right: 18px; top: 66px; width: clamp(74px, 13vmin, 118px); height: auto; } #pbtn { right: 18px; top: 14px; pointer-events: auto !important; width: 48px; height: 46px; border-radius: 10px; background: rgb(10 5 20 / .55); display: grid; place-items: center; }
+#gauge { right: 14px; bottom: 6px; width: clamp(168px, 33vmin, 280px); aspect-ratio: 1; } #dial { width: 100%; height: 100%; } #gauge div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: .84; } #kmh { font-size: clamp(50px, 10.5vmin, 92px); font-variant-numeric: tabular-nums; } #gauge small { font: inherit; font-size: 20px; color: var(--dim); margin-top: 6px; } #gear { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); font-size: clamp(24px, 4.6vmin, 38px); color: var(--b); } .boost #kmh { color: #fff; text-shadow: 0 0 26px var(--b), 0 0 70px var(--b); }
+#call { left: 0; right: 0; top: 23%; text-align: center; font: 400 clamp(26px, 5.6vmin, 54px)/1 GameFont, sans-serif; opacity: 0; transition: opacity .25s; } #call.go { opacity: 1; animation: slam .22s ease-out; } #call.good { color: #fff; text-shadow: 0 0 20px var(--b), 0 0 60px var(--b), 0 2px 8px #000; } #call.bad { color: #ff5470; } #call.info { color: var(--gold); }
+@keyframes slam { from { transform: scale(1.5); opacity: 0; } }
+#count { inset: 0; display: grid; place-content: center; text-align: center; opacity: 0; } #count b { font: 400 clamp(130px, 36vmin, 330px)/1 GameFont, sans-serif; text-shadow: 0 0 6px #fff, 0 0 40px var(--a), 0 0 120px var(--a); } #count span { font-size: clamp(30px, 6vmin, 60px); } #count.go { animation: beat .95s ease-out both; }
+@keyframes beat { 0% { opacity: 0; transform: scale(1.8); } 18%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.86); } }
+#knock { left: 50%; top: 14px; transform: translateX(-50%); text-align: center; font-size: 20px; line-height: 1; padding: 8px 20px; border-radius: 10px; background: rgb(10 5 20 / .6); } #knock b { display: block; font-size: 52px; line-height: .95; } #knock.hot { background: #d3082f; box-shadow: 0 0 40px #ff1040; }
+#rival, #hint { left: 50%; transform: translateX(-50%); text-align: center; width: min(640px, 80vw); font: 600 21px/1.25 Label, sans-serif; transition: opacity .6s; } #rival { top: 33%; font-size: 26px; } #hint { bottom: 26px; width: min(480px, 46vw); } .fade { opacity: 0; }
+#steer, .thumb, #knob { display: none; } .touched #steer, .touched .thumb { display: block; }
+@media (pointer: coarse) { #steer, .thumb { display: block; } #gauge { bottom: auto !important; top: 14px; right: 74px; width: 128px; } #kmh { font-size: 40px; } #gauge small { font-size: 16px; } #gear { bottom: 8%; font-size: 20px; } #hint { bottom: 40%; width: 80vw; } }
+#steer { left: 0; bottom: 0; width: 52%; height: 74%; touch-action: none; pointer-events: auto !important; } #knob { display: block; left: -62px; top: -34px; width: 124px; height: 68px; border-radius: 40px; background: rgb(10 5 20 / .5); box-shadow: 0 0 0 3px var(--b) inset; opacity: 0; } #knob i { position: absolute; left: 40px; top: 12px; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 0 20px var(--b); }
+.thumb { pointer-events: auto !important; touch-action: none; border-radius: 50%; width: clamp(92px, 25vmin, 124px); aspect-ratio: 1; font: 400 18px/1 GameFont, sans-serif; background: rgb(10 5 20 / .55); right: 20px; bottom: 26px; box-shadow: 0 0 0 3px var(--a) inset; text-shadow: 0 1px 5px #000; } #tN { background: linear-gradient(0deg, color-mix(in srgb, var(--a) 75%, transparent) calc(var(--n, 0) * 100%), rgb(10 5 20 / .55) 0); } #tD { right: calc(36px + clamp(92px, 25vmin, 124px)); bottom: 14px; box-shadow: 0 0 0 3px var(--b) inset; } .thumb.on { filter: brightness(1.5); transform: scale(.95); }
+
+/* result, pause, settings */
+#result { display: grid; grid-template-columns: minmax(0, 520px) 1fr; align-content: center; gap: 18px; background: linear-gradient(90deg, rgb(7 4 15 / .86), rgb(7 4 15 / .5) 45%, transparent 78%); overflow-y: auto; } #result > * { grid-column: 1; }
+#rjp { font: 400 clamp(74px, 19vmin, 168px)/.95 GameFont, sans-serif; text-shadow: 0 0 4px #fff, 0 0 26px var(--a), 0 0 90px var(--a); } #rplace { font-size: clamp(28px, 5vmin, 46px); line-height: 1.05; } #rsub { font-size: 19px; max-width: 42ch; margin-top: 8px; }
+#rmoney div { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--line); } #rmoney dd { font: italic 700 27px/1.15 Dash, sans-serif; } #rmoney div:nth-child(-n+2) dd { color: var(--gold); }
+#rnews { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } #rnews li { display: flex; gap: 12px; align-items: center; background: var(--plate); box-shadow: 0 0 0 2px var(--b) inset, 0 0 24px -6px var(--b); border-radius: 10px; padding: 9px 12px; } #rnews .jp { font-size: 22px; min-width: 42px; min-height: 42px; border-radius: 7px; display: grid; place-content: center; text-align: center; color: var(--b); } #rnews .prize { background: var(--a); box-shadow: 0 0 40px -4px var(--a); } #rnews .prize * { color: #fff; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; } .hint { box-shadow: 0 0 0 2px var(--gold) inset, 0 0 22px -3px var(--gold) !important; }
+.veil { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; padding: 20px; background: rgb(7 4 15 / .55); } .veil h2 { font-size: clamp(34px, 8vmin, 66px); line-height: 1; } .veil .row { justify-content: center; }
+#settings { background: rgb(7 4 15 / .8); } #settings label { display: flex; justify-content: space-between; align-items: center; gap: 30px; width: min(420px, 86vw); min-height: 52px; border-bottom: 1px solid var(--line); text-align: left; } #settings select { background: #221a35; min-height: 44px; padding: 0 14px; border-radius: 8px; font-size: 18px; } #settings input { appearance: none; flex: none; width: 58px; height: 32px; border-radius: 16px; background: #ffffff30; position: relative; margin: 0; cursor: pointer; } #settings input::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; } #settings input:checked { background: var(--a); } #settings input:checked::after { left: 30px; }
+#boot { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: grid; place-content: center; justify-items: center; gap: 18px; transition: opacity .6s; text-align: center; padding: 20px; } #boot.gone { opacity: 0; pointer-events: none; } #boot h1 { font-size: clamp(40px, 11vmin, 110px); line-height: .95; text-shadow: 0 0 14px var(--a), 0 0 60px var(--a); } #bar { width: 240px; height: 8px; border-radius: 4px; background: #ffffff24; overflow: hidden; } #bar i { display: block; height: 100%; width: 4%; background: var(--b); box-shadow: 0 0 16px var(--b); transition: width .3s; }
+
+@media (max-width: 860px) {
+  #garage { grid-template: auto minmax(0, 1fr) minmax(0, 46%) / 1fr; } #gcar { max-width: none; } #gnote { display: none; } .stat { grid-template-columns: 96px 1fr 84px; gap: 10px; font-size: 16px; } .stat b { font-size: 19px; }
+  #result { grid-template-columns: 1fr; background: rgb(7 4 15 / .62); }
+}
+@media (max-width: 640px) { .top nav { gap: 8px; } .tube { padding: 0 14px; } #pick { flex-direction: column; align-items: stretch; } #start { min-height: 62px; } #home .top { flex-wrap: nowrap; } #home nav { flex-direction: column; align-items: flex-end; } #home nav .tube { min-width: 104px; } #garage .cash { font-size: 26px; } .sign { width: 66px; } }
+@media (max-height: 520px) and (min-width: 641px) {
+  #home { gap: 4px; } #logo { font-size: 30px; } #rgoal { font-size: 17px; margin-top: 2px; max-width: 60ch; } #rname { font-size: 26px; } #rfacts { margin-top: 2px; } #rfacts dd { font-size: 22px; } .sign { height: 104px; width: 62px; padding: 4px; } .sign b, .sign b.long { font-size: 15px; line-height: 1; } .sign i { font-size: 17px; } #start { min-height: 56px; font-size: 26px; } #signs { padding: 12px 20px 8px; }
+  #garage { grid-template: auto minmax(0, 1fr) / 1fr minmax(0, 46vw); } #gnote { display: none; } #gcar h2 { font-size: 26px; margin-bottom: 4px; } #gbuy { min-height: 46px; font-size: 18px; margin-top: 6px; } .stat { grid-template-columns: 92px 1fr 80px; gap: 8px; font-size: 16px; } .stat b { font-size: 18px; }
+  #result { align-content: start; gap: 10px; grid-template-columns: minmax(0, 60vw) 1fr; } #rjp { font-size: 54px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } }
+</style>
+</head>
+<body data-mode="boot">
+<div id="stage"></div>
+
+<section class="screen" id="home" hidden>
+  <header class="top"><h1 id="logo"><span>Tokyo</span><span>Redline</span></h1><nav><span class="cash">¥0</span><button class="tube" type="button" data-go="garage">Garage</button><button class="tube" type="button" data-go="settings">Settings</button></nav></header>
+  <div id="pick"><div><h2 id="rname"></h2><p id="rgoal"></p><dl id="rfacts"></dl></div><button class="lit" id="start" type="button">Race</button></div>
+  <div id="signs" role="group" aria-label="Races"></div>
+</section>
+
+<section class="screen" id="garage" hidden>
+  <header class="top"><button class="tube" type="button" data-go="home">Back to the street</button><span class="cash">¥0</span></header>
+  <div id="gcar"><h2><span id="gname"></span><span id="gjp"></span></h2><p id="gnote"></p><div id="gstats"></div><button class="lit" id="gbuy" type="button" hidden></button></div>
+  <div id="gpanel"><div id="tabs" role="tablist"><button type="button" role="tab" data-t="cars">Cars</button><button type="button" role="tab" data-t="parts">Parts</button><button type="button" role="tab" data-t="paint">Paint</button></div><div id="gbody"></div></div>
+</section>
+
+<section class="screen" id="hud" hidden>
+  <div id="steer"></div>
+  <div id="place"><span id="pos">1</span><span id="ord">st</span><span id="total">/6</span></div>
+  <div id="info"><span id="clock">0:00.00</span><span id="left"></span><span id="pts">Score: 0</span></div>
+  <canvas id="map" width="160" height="320"></canvas>
+  <button id="pbtn" type="button" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2h4v16H4zM12 2h4v16h-4z"/></svg></button>
+  <div id="knock" hidden><b>20</b>until last place is out</div>
+  <div id="gauge"><canvas id="dial" width="300" height="300"></canvas><div><span id="kmh">0</span><small>km/h</small></div><span id="gear">1</span></div>
+  <div id="rival"></div><div id="hint"></div><div id="call"></div><div id="count" aria-live="polite"></div>
+  <div id="knob"><i></i></div><button class="thumb" id="tD" type="button">Drift</button><button class="thumb" id="tN" type="button">Nitro</button>
+</section>
+
+<section class="screen" id="result" hidden>
+  <div><div id="rjp" aria-hidden="true"></div><h2 id="rplace"></h2><p id="rsub"></p></div>
+  <ul id="rnews"></ul>
+  <dl id="rmoney"></dl>
+  <div class="row"><button class="lit" id="rnext" type="button">Next race</button><button class="tube" id="rgar" type="button" data-go="garage">Garage</button><button class="tube" id="ragain" type="button">Race it again</button><button class="tube" type="button" data-go="home">All races</button></div>
+</section>
+
+<div class="veil" id="pause" hidden><h2>Paused</h2><div class="row"><button class="lit" id="resume" type="button">Keep driving</button><button class="tube" id="pr" type="button">Restart</button><button class="tube" type="button" data-go="settings">Settings</button><button class="tube" id="pq" type="button">Leave race</button></div><p>← → steer, ↓ drift or brake, Space nitro, C camera</p></div>
+<div class="veil" id="settings" hidden><h2>Settings</h2>
+  <label for="sq">Graphics<select id="sq"><option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+  <label for="sm">Music<input id="sm" type="checkbox"></label><label for="ss">All sound<input id="ss" type="checkbox"></label><label for="sc">Calm mode: no lightning, less shake and blur<input id="sc" type="checkbox"></label>
+  <button class="lit" id="sdone" type="button">Done</button></div>
+<div id="boot"><h1>Tokyo Redline</h1><div id="bar"><i></i></div><p>Starting up</p></div>
+<script src="kit.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
