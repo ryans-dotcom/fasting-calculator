@@ -168,3 +168,23 @@ notification to your phone's lock/home screen at 9:30pm the night before.
 Once step 3 is configured, everything runs independently of any local
 machine, browser tab, or Claude session — the cron service calls GitHub
 directly on schedule.
+
+---
+
+## 🏓 Knockout Racquetball
+
+A 3D racquetball game that lives beside the calculator, at `/racquetball/` on the deployed site. No build step: it is plain JavaScript in `public/racquetball/`, with three.js, PeerJS and fonts included.
+
+- `js/match.js`, `physics.js` and `ai.js` are the rules, the ball and the opponents, and run without graphics. Opponents are described in `roster.js`.
+- `game.js`, `stage.js`, `arena.js`, `body.js` and `fx.js` put it on screen. `screens.js` holds the menus.
+- `net.js` is play from two computers. On the website, players are introduced by the free public PeerJS service and then talk directly to each other.
+- `?debug` on the address exposes `game`, `screens` and `save` in the browser console.
+
+```bash
+npm run dev                                  # then open http://localhost:5173/racquetball/index.html
+node scripts/racquetball/balance.mjs         # plays bot matches to check the difficulty curve
+npm install --no-save esbuild
+node scripts/racquetball/pack.mjs            # rebuilds aigamesclub/knockout-racquetball.html
+```
+
+`aigamesclub/` holds the single-file version for aigamesclub.com, with its cover and listing text. It has everything except play from two computers.
