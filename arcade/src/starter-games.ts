@@ -17,6 +17,11 @@ export interface StarterGame {
 
 export const STARTER_GAMES: StarterGame[] = [
   {
+    slug: 'tannenboom', title: 'O Tannenboom', category: 'arcade', tags: ['christmas', 'launch', 'cannon', 'explosions', 'upgrades', 'distance'], featured: true, orientation: 'any', mobile: true,
+    description: 'Load a Christmas tree into a cannon, fire it over the rooftops and keep it flying off dynamite, fireworks, trampolines, candy rockets and one very patient reindeer. Every bounce costs needles. Spend your ornaments on a bigger boom and try to reach the North Pole, 5,000 meters away. Stay out of the wood chipper.',
+    controls: 'Mouse or arrow keys: aim\nClick or Space: fire when the power is high\nClick or Space in the air: firecracker boost\nPhone: drag to aim, let go to fire, tap to boost',
+  },
+  {
     slug: 'night-overpass', title: 'Night Overpass', category: 'racing', tags: ['3d', 'driving', 'endless', 'neon'], featured: true, orientation: 'any', mobile: true,
     description: 'Late night, empty tank of patience, a city that never turns its lights off. Weave through traffic at silly speeds and pass as close as you dare. Near misses build your combo and fill your boost.',
     controls: 'Arrow keys or A and D: steer\nSpace or up arrow: boost\nPhone: drag to steer, two fingers to boost',

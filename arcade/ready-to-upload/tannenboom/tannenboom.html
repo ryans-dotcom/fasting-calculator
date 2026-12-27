@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>O Tannenboom</title>
+<meta name="claude:search" content="A Christmas tree launch game. Aim a candy-striped cannon, fire a tree with a worried face, and keep it flying off dynamite, fireworks, trampolines, reindeer and rockets, all the way to the North Pole. Spend the ornaments you collect on upgrades. Side-scrolling cannon distance game on a snowy evening, with a trailing string of lights and a cheering crowd.">
+<style>
+@font-face { font-family: GameFont; src: url(data:font/woff2;base64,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); }
+:root { --bg: #33245f; --title: #fff; --btn: #e5263c; --btn-fg: #fff; --veil: rgb(38 20 66 / .58); }
+#hud { position: fixed; inset: 0; pointer-events: none; color: #fff; font: 400 20px/1 GameFont, sans-serif; text-shadow: 0 2px 0 rgb(30 12 50 / .55); }
+#hud[hidden] { display: none; }
+#dist { position: absolute; top: 14px; left: 18px; font-size: clamp(34px, 8vmin, 68px); }
+#sub { position: absolute; left: 20px; top: calc(20px + clamp(34px, 8vmin, 68px)); font: 700 15px/1.45 system-ui, sans-serif; }
+#gold { position: absolute; top: 18px; right: 18px; font-size: clamp(22px, 4.6vmin, 36px); }
+#gold::before { content: ''; display: inline-block; width: .72em; height: .72em; border-radius: 50%; margin-right: .3em; background: radial-gradient(circle at 35% 30%, #fff3c4 0 12%, #ffc83d 30%, #d98a12); }
+#pop { position: absolute; top: 25%; left: 0; right: 0; text-align: center; font-size: clamp(26px, 7vmin, 58px); opacity: 0; }
+#pop.go { animation: pop 1.1s ease-out; }
+@keyframes pop { 0% { opacity: 0; transform: scale(.5) } 14% { opacity: 1; transform: scale(1.1) } 24%, 66% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-22px) } }
+@media (prefers-reduced-motion: reduce) { @keyframes pop { 0%, 80% { opacity: 1 } 100% { opacity: 0 } } }
+#trip { position: absolute; top: 28px; left: 50%; width: min(34vw, 420px); height: 10px; margin-left: calc(min(34vw, 420px) / -2); border-radius: 5px; background: repeating-linear-gradient(115deg, #fff 0 12px, #e5263c 12px 24px); box-shadow: 0 0 0 3px rgb(36 14 60 / .7); }
+#trip[hidden] { display: none; }
+#me { position: absolute; top: -13px; width: 28px; height: 32px; margin-left: -14px; background: #2bba6e; clip-path: polygon(50% 0, 78% 34%, 66% 34%, 92% 66%, 76% 66%, 100% 100%, 0 100%, 24% 66%, 8% 66%, 34% 34%, 22% 34%); filter: drop-shadow(0 2px 0 #0a3b33); }
+@media (max-width: 640px) { #trip { top: 122px; left: 20px; right: 20px; width: auto; margin: 0; height: 8px; } }
+@media (max-height: 420px) { #trip { top: 20px; } }
+body .scr.poster { justify-content: flex-end; background: linear-gradient(transparent 38%, rgb(30 12 56 / .8) 82%); padding-bottom: max(5vh, 18px); gap: min(1.6vh, 12px); }
+body .poster h1 { position: absolute; top: 0; opacity: 0; pointer-events: none; }
+body .poster button { margin-top: 8px; }
+body .scr button { box-shadow: 0 5px 0 #8e0f25, 0 9px 22px rgb(30 0 40 / .45); } body .scr .shop button { box-shadow: 0 4px 0 rgb(40 16 70 / .5); }
+body .scr { overflow-y: auto; justify-content: safe center; text-shadow: 0 2px 0 rgb(30 12 50 / .4); }
+.shop { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(100%, 860px); }
+.scr .shop button { flex: 1 1 146px; max-width: 200px; min-height: 44px; margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff; color: #3a1d4d; font: 600 13px/1.3 system-ui, sans-serif; text-align: left; text-shadow: none; }
+.scr .shop b { display: block; font: 400 17px/1.15 GameFont, sans-serif; }
+.scr .shop i { display: flex; gap: 3px; margin: 6px 0; } .scr .shop i u { flex: 1; height: 6px; border-radius: 3px; background: #ddd3e6; } .scr .shop i u.on { background: #16935a; }
+.scr .shop em { font: 400 16px/1 GameFont, sans-serif; color: #b3142a; }
+.scr .shop button[aria-disabled=true] { background: #cfc3dc; cursor: default; filter: none; transform: none; } .scr .shop button[aria-disabled=true] em { color: #5c4a70; }
+@media (max-width: 560px) { .scr .shop button { flex-basis: 40%; max-width: none; } }
+@media (max-height: 480px) { body .scr { gap: 7px; padding: 10px; } body .scr .big { font-size: 40px; } .scr .shop button span { display: none; } .scr .shop button { flex-basis: 110px; padding: 7px 10px; } }
+</style>
+</head>
+<body>
+<div id="hud" hidden><div id="dist"></div><div id="sub"></div><div id="gold"></div><div id="trip"><i id="me"></i></div><div id="pop" role="status"></div></div>
+<script>
+// Small toolkit shared by the canvas starter games: sharp canvas, loop, input, sound, screens.
+(() => {
+  const kit = (window.kit = {})
+  const D = document
+
+  kit.load = (key, fallback) => { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v) } catch { return fallback } }
+  kit.store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* private mode */ } }
+
+  kit.rand = (a, b) => a + Math.random() * (b - a)
+  kit.pick = (list) => list[Math.floor(Math.random() * list.length)]
+  kit.clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  kit.lerp = (a, b, t) => a + (b - a) * t
+  kit.TAU = Math.PI * 2
+  /** Repeatable random numbers, for levels that look the same every time. */
+  kit.seeded = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+
+  /** A canvas that always matches the window and the screen's real pixels. */
+  kit.canvas = (onSize) => {
+    const c = D.createElement('canvas')
+    const v = { c, x: c.getContext('2d'), w: 0, h: 0, dpr: 1 }
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none'
+    D.body.prepend(c)
+    const fit = () => {
+      v.w = innerWidth; v.h = innerHeight
+      // Sharp on phones, but never more pixels than an ordinary laptop can move.
+      v.dpr = Math.min(window.devicePixelRatio || 1, 2.5, Math.max(1, Math.sqrt(7e6 / (v.w * v.h || 1))))
+      c.width = Math.round(v.w * v.dpr); c.height = Math.round(v.h * v.dpr)
+      v.x.setTransform(v.dpr, 0, 0, v.dpr, 0, 0)
+      onSize?.(v)
+    }
+    addEventListener('resize', fit)
+    fit()
+    return v
+  }
+
+  /** Calls step(dt) then draw(). Speed never depends on the screen's refresh rate. */
+  kit.loop = (step, draw) => {
+    let last = performance.now()
+    const tick = (now) => {
+      const dt = Math.min(0.034, (now - last) / 1000)
+      last = now
+      step(dt)
+      draw()
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  /* ---------- sound ---------- */
+  let ac = null, out = null, muted = kit.load('muted', false)
+  const wake = () => {
+    if (!ac) {
+      const A = window.AudioContext || window.webkitAudioContext
+      if (!A) return
+      ac = new A()
+      out = ac.createGain()
+      out.gain.value = muted ? 0 : 0.5
+      const squash = ac.createDynamicsCompressor()
+      out.connect(squash).connect(ac.destination)
+    }
+    if (ac.state !== 'running') ac.resume()
+  }
+  for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, wake, { passive: true })
+  D.addEventListener('visibilitychange', () => ac && (D.hidden ? ac.suspend() : ac.resume()))
+  kit.audio = () => (ac ? { ac, out } : null)
+
+  kit.tone = ({ f = 440, to = f, d = 0.15, type = 'sine', v = 0.3, at = 0, soft = 0.005 }) => {
+    if (!ac || muted) return
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain()
+    o.type = type
+    o.frequency.setValueAtTime(f, t)
+    if (to !== f) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(v, t + soft)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+    o.connect(g).connect(out)
+    o.start(t); o.stop(t + d + 0.02)
+  }
+  let hiss = null
+  kit.noise = ({ d = 0.2, v = 0.3, f = 1200, to = f, q = 1, type = 'lowpass', at = 0 }) => {
+    if (!ac || muted) return
+    if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const b = hiss.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1 }
+    const t = ac.currentTime + at, s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain()
+    s.buffer = hiss; s.loop = true
+    l.type = type; l.Q.value = q
+    l.frequency.setValueAtTime(f, t); l.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d)
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+    s.connect(l).connect(g).connect(out)
+    s.start(t, Math.random()); s.stop(t + d + 0.02)
+  }
+  /** Notes of a pleasant scale, so combos rise in pitch without ever sounding wrong. */
+  kit.note = (i, base = 261.63) => base * 2 ** ([0, 2, 4, 7, 9][((i % 5) + 5) % 5] / 12 + Math.floor(i / 5))
+
+  /* ---------- input ---------- */
+  kit.keys = new Set()
+  addEventListener('keydown', (e) => {
+    kit.keys.add(e.code)
+    if (e.code === 'KeyM') kit.mute()
+  })
+  addEventListener('keyup', (e) => kit.keys.delete(e.code))
+  addEventListener('blur', () => kit.keys.clear())
+  kit.axis = () => ({
+    x: (kit.keys.has('ArrowRight') || kit.keys.has('KeyD') ? 1 : 0) - (kit.keys.has('ArrowLeft') || kit.keys.has('KeyA') ? 1 : 0),
+    y: (kit.keys.has('ArrowDown') || kit.keys.has('KeyS') ? 1 : 0) - (kit.keys.has('ArrowUp') || kit.keys.has('KeyW') ? 1 : 0),
+  })
+
+  /* ---------- screens ---------- */
+  const css = D.createElement('style')
+  css.textContent = `
+    html,body{margin:0;height:100%;overflow:hidden;background:var(--bg,#111);color:var(--fg,#fff);font:500 17px/1.4 system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+    .scr{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3vh,18px);text-align:center;padding:20px;box-sizing:border-box;background:var(--veil,rgb(0 0 0/.35));animation:in .25s}
+    .scr h1{font:400 clamp(34px,9vmin,92px)/.98 GameFont,sans-serif;margin:0;color:var(--title,#fff);text-wrap:balance}
+    .scr p{margin:0;max-width:34em;font-size:clamp(14px,2.4vmin,19px)}
+    .scr .big{font:400 clamp(44px,13vmin,120px)/1 GameFont,sans-serif}
+    .scr button{font:400 clamp(18px,3.4vmin,28px)/1 GameFont,sans-serif;color:var(--btn-fg,#111);background:var(--btn,#fff);border:0;border-radius:14px;padding:.75em 1.7em;cursor:pointer;margin-top:4px}
+    .scr button:hover{filter:brightness(1.1)} .scr button:active{transform:translateY(2px)}
+    .scr button:focus-visible{outline:4px solid var(--title,#fff);outline-offset:3px}
+    .snd{position:fixed;right:10px;bottom:10px;z-index:20;border:0;background:rgb(0 0 0/.28);color:#fff;border-radius:9px;font:600 12px/1 system-ui;padding:9px 11px;cursor:pointer;opacity:.75}
+    @keyframes in{from{opacity:0}}`
+  D.head.append(css)
+  let current = null
+  kit.screen = ({ title, big, lines = [], button = 'Play', go }) => {
+    current?.remove()
+    const s = (current = D.createElement('div'))
+    s.className = 'scr'
+    if (title) s.append(Object.assign(D.createElement('h1'), { textContent: title }))
+    if (big !== undefined) s.append(Object.assign(D.createElement('div'), { className: 'big', textContent: big }))
+    for (const l of lines) s.append(Object.assign(D.createElement('p'), { textContent: l }))
+    const b = Object.assign(D.createElement('button'), { textContent: button })
+    const shown = performance.now()
+    const start = () => { if (current !== s || performance.now() - shown < 350) return; current = null; s.remove(); wake(); kit.tone({ f: 330, to: 660, d: 0.12, type: 'triangle', v: 0.2 }); go() }
+    b.addEventListener('click', start)
+    s.append(b)
+    D.body.append(s)
+    s.start = start
+    b.focus({ preventScroll: true })
+    return s
+  }
+  addEventListener('keydown', (e) => { if (current && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); current.start() } })
+  kit.open = () => !!current
+
+  const snd = Object.assign(D.createElement('button'), { className: 'snd', type: 'button', tabIndex: -1 })
+  const label = () => (snd.textContent = muted ? 'Sound off' : 'Sound on')
+  kit.mute = () => { muted = !muted; kit.store('muted', muted); if (out) out.gain.value = muted ? 0 : 0.5; label() }
+  snd.addEventListener('click', (e) => { e.stopPropagation(); kit.mute(); snd.blur() })
+  snd.addEventListener('pointerdown', (e) => e.stopPropagation())
+  label()
+  D.body.append(snd)
+})()
+</script>
+<script>
+const { rand, clamp, lerp, pick, TAU } = kit
+const v = kit.canvas(), { x } = v
+const el = (id) => document.getElementById(id)
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+const touch = matchMedia('(pointer: coarse)').matches
+
+// The world: x runs forward, y runs up, the snow is at 0, and ten units make a meter.
+const M = 10, GRAV = 700, R = 34, PIVOT = { x: 0, y: 74 }, BARREL = 120, POLE = 5000 * M
+const ZONES = [
+  { at: 0, name: 'The tree lot', top: '#3d2b78', low: '#ff9d86' },
+  { at: 500, name: 'Main Street', top: '#2c2468', low: '#ec6f96' },
+  { at: 1200, name: 'Pinewood', top: '#123a66', low: '#7cc4c4' },
+  { at: 2200, name: 'The frozen lakes', top: '#14438a', low: '#a5e0f2' },
+  { at: 3500, name: 'Blizzard Pass', top: '#3a1f5f', low: '#c98be0' },
+  { at: 5000, name: 'The North Pole', top: '#071a38', low: '#25908a' },
+]
+
+/* ---------- upgrades ---------- */
+const COST = [30, 80, 170, 320, 550, 900]
+const SHOP = [
+  { id: 'power', name: 'Gunpowder', info: 'Faster launch' },
+  { id: 'ammo', name: 'Firecrackers', info: '+1 boost per flight' },
+  { id: 'bounce', name: 'Springy trunk', info: 'Bouncier landings' },
+  { id: 'magnet', name: 'Magnet', info: 'Pulls ornaments closer' },
+  { id: 'luck', name: 'The nice list', info: 'More boosts, less danger' },
+]
+const save = { gold: 0, best: 0, runs: 0, pole: false, up: {}, ...kit.load('tannenboom', {}) }
+const lvl = (id) => clamp(save.up[id] | 0, 0, COST.length)
+const keep = () => kit.store('tannenboom', save)
+
+/* ---------- a run ---------- */
+let G = null, bits = [], rings = [], scars = [], later = [], time = 0, shake = 0, freeze = 0, flash = 0, flashed = 0
+const rope = Array.from({ length: 17 }, () => ({ x: 0, y: 0 }))
+const cam = { x: -220, y: 0, z: 1 }
+
+function reset(demo = false) {
+  G = window.game = {
+    mode: 'aim', angle: 0.78, power: 0, x: 0, y: 0, vx: 0, vy: 0, rot: 0, spin: 0, needles: 1, ammo: 2 + lvl('ammo'),
+    gold: 0, high: 0, zone: 0, chain: 0, star: 0, rocket: 0, ride: 0, ice: false, down: false, still: 0, over: 0, wait: 0, why: '', sq: 0, demo,
+    things: [], nextGround: 900, nextAir: 1100, last: '',
+  }
+  bits = []; rings = []; scars = []; later = []
+  cam.x = -220; cam.y = 0; cam.z = 1
+  el('hud').hidden = demo
+  el('pop').classList.remove('go')
+  if (demo) { G.mode = 'fly'; G.x = 700; G.y = 420; G.vx = 760; G.vy = 300; G.spin = 3; cam.x = 300; slack() }
+  hud()
+}
+
+/** Puts the string of lights back behind the tree. */
+function slack() { rope.forEach((p, i) => { p.x = G.x - i * 6; p.y = G.y - i * 6 }) }
+const wait = (t, fn) => later.push({ t, fn })
+
+/** Picks from [name, weight] pairs. */
+const weigh = (list) => { let r = Math.random() * list.reduce((s, q) => s + q[1], 0); for (const [n, w] of list) if ((r -= w) <= 0) return n; return list[0][0] }
+
+function build() {
+  const luck = lvl('luck')
+  while (G.nextGround < G.x + 4200) {
+    const at = G.nextGround, far = clamp(at / POLE, 0, 1), lakes = at / M > 2200 && at / M < 3500
+    let t = weigh([['tnt', 15 + luck * 1.3], ['crate', 7 + luck * 0.8], ['tramp', 11 + luck * 0.8], ['snowman', 14], ['ice', lakes ? 34 : 7], ['drift', 17 + far * 8 - luck * 2], ['chipper', at < 2500 || G.demo ? 0 : 5 + far * 7 - luck * 0.8]])
+    // Two nasty things in a row would be no fun at all.
+    if ((t === 'chipper' || t === 'drift') && (G.last === 'chipper' || G.last === 'drift')) t = 'tnt'
+    G.last = t
+    const w = { tnt: 34, crate: 36, tramp: 52, snowman: 26, ice: 210, drift: 78, chipper: 56 }[t]
+    G.things.push({ t, x: at + w, y: 0, w, h: { tnt: 62, crate: 58, tramp: 40, snowman: 92, ice: 0, drift: 44, chipper: 84 }[t], s: Math.random() })
+    G.nextGround += w * 2 + rand(270, 600) + far * 170
+  }
+  while (G.nextAir < G.x + 4200) {
+    const at = G.nextAir, y = rand(230, 620 + Math.min(900, at / 24))
+    const t = weigh([['coins', 46], ['bomb', 13 + luck * 1.2], ['cane', 9 + luck], ['star', 5 + luck * 0.6], ['deer', 6 + luck * 0.6], ['cracker', 8]])
+    if (t === 'coins') {
+      const n = 5 + Math.floor(rand(0, 4)), rise = rand(-60, 120)
+      for (let i = 0; i < n; i++) G.things.push({ t: 'coin', x: at + i * 58, y: y + Math.sin((i / (n - 1)) * Math.PI) * rise, r: 18, c: i % 3, air: true })
+    } else G.things.push({ t, x: at, y, r: { bomb: 34, cane: 32, star: 32, deer: 46, cracker: 28 }[t], s: rand(0, 6), air: true })
+    G.nextAir += rand(330, 640)
+  }
+  G.things = G.things.filter((q) => !q.gone && q.x > G.x - 1900)
+}
+
+/* ---------- things that go boom ---------- */
+const bit = (o) => { if (bits.length < 380) bits.push({ vx: 0, vy: 0, g: 0, r: 5, life: 0.6, max: o.life ?? 0.6, spin: rand(-9, 9), a: rand(0, 6), ...o }) }
+function shed(n, lose) {
+  G.needles = Math.max(0, G.needles - lose)
+  for (let i = 0; i < n; i++) bit({ k: 'needle', x: G.x + rand(-24, 24), y: G.y + rand(-24, 24), vx: G.vx * 0.5 + rand(-160, 160), vy: rand(-40, 260), g: 420, r: rand(5, 10), life: rand(0.6, 1.4), c: pick(['#1d9a62', '#0f7a50', '#38b878']) })
+}
+function boom(px, py, size, colors = ['#fff3c4', '#ffc83d', '#ff7a2f', '#e5263c']) {
+  rings.push({ x: px, y: py, r: 20, to: 130 * size, t: 0, a: rand(0, 6) })
+  if (py < 130) scars.push({ x: px, r: 74 * size, hot: true })
+  for (let i = 0; i < 16 * size; i++) { const a = rand(0, TAU), s = rand(40, 330) * size; bit({ k: 'fire', x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: rand(14, 40) * size, life: rand(0.25, 0.6), c: pick(colors) }) }
+  for (let i = 0; i < 18 * size; i++) { const a = rand(0, TAU), s = rand(300, 820) * size; bit({ k: 'spark', x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 500, r: 3, life: rand(0.4, 0.9), c: pick(colors) }) }
+  for (let i = 0; i < 9 * size; i++) bit({ k: 'smoke', x: px + rand(-30, 30), y: py + rand(-10, 30), vx: rand(-60, 60), vy: rand(30, 150), r: rand(20, 46) * size, life: rand(0.7, 1.4), c: '#4a3566' })
+  if (!calm) { shake = Math.min(1.3, shake + 0.55 * size); freeze = 0.05 * size; if (time - flashed > 0.7) { flash = 0.16; flashed = time } }
+  kit.noise({ d: 0.55 * size + 0.15, v: 0.65, f: 1700, to: 60 }); kit.tone({ f: 120, to: 32, d: 0.45 * size, type: 'square', v: 0.28 })
+}
+/** One round firework in the sky. */
+function shell(px, py, c) {
+  for (let ring = 1; ring <= 2; ring++) for (let j = 0; j < 14 * ring; j++) { const a = (j / (14 * ring)) * TAU; bit({ k: 'spark', x: px, y: py, vx: Math.cos(a) * 210 * ring + G.vx * 0.35, vy: Math.sin(a) * 210 * ring, g: 240, r: 3.4, life: rand(0.6, 1.1), c: ring > 1 ? c : '#ffffff' }) }
+  kit.noise({ d: 0.4, v: 0.3, f: 2600, to: 200 }); kit.tone({ f: 900, to: 300, d: 0.2, v: 0.08 })
+}
+const puff = (n, power) => { for (let i = 0; i < n; i++) bit({ k: 'snow', x: G.x + rand(-24, 24), y: rand(0, 10), vx: G.vx * 0.25 + rand(-140, 140), vy: rand(60, 260) * power, g: 620, r: rand(4, 11), life: rand(0.4, 0.9), c: '#fff' }) }
+const pop = (text) => { if (G.demo) return; const p = el('pop'); p.textContent = text; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go') }
+/** Every boost you catch before touching the snow again is worth more. */
+function chain(word) {
+  G.chain++
+  const pay = G.chain * 2
+  G.gold += pay
+  pop(G.chain > 1 ? `${word} ×${G.chain}` : word)
+  kit.tone({ f: kit.note(G.chain + 2, 330), to: kit.note(G.chain + 4, 330), d: 0.22, type: 'triangle', v: 0.22, at: 0.06 })
+}
+
+function fire() {
+  if (G?.mode !== 'aim') return
+  const speed = (900 + lvl('power') * 135) * (0.5 + 0.5 * G.power)
+  G.mode = 'fly'
+  G.x = PIVOT.x + Math.cos(G.angle) * BARREL; G.y = PIVOT.y + Math.sin(G.angle) * BARREL
+  G.vx = Math.cos(G.angle) * speed; G.vy = Math.sin(G.angle) * speed
+  G.rot = Math.PI / 2 - G.angle; G.spin = rand(1.5, 3)
+  G.fired = time; slack()
+  boom(G.x, G.y, 0.9)
+  shed(8, 0.02)
+  if (G.power > 0.94) pop('Perfect shot!')
+}
+function cracker() {
+  if (G?.mode !== 'fly' || G.demo || G.ammo < 1 || G.wait > 0 || G.ride > 0) return
+  G.ammo--; G.wait = 0.28; G.still = 0; G.down = false
+  G.vy = Math.max(G.vy, 0) * 0.6 + 540; G.vx += 170
+  G.spin = rand(3, 6)
+  boom(G.x - 20, G.y - 40, 0.55, ['#fff', '#7ce0ff', '#ff6fb0', '#ffe27a'])
+}
+const act = () => { if (kit.open()) return; if (G?.mode === 'aim') fire(); else cracker() }
+
+/* ---------- touching things ---------- */
+const HIT = {
+  tnt(q) { q.gone = true; boom(q.x, 40, 1.1); for (let i = 0; i < 7; i++) bit({ k: 'gift', x: q.x, y: 50, vx: rand(-120, 520), vy: rand(300, 760), g: 700, r: rand(7, 13), life: rand(1, 1.7), c: pick(BULB) }); G.vx = Math.max(G.vx, 240) + 300; G.vy = rand(600, 720); G.spin = rand(5, 9); shed(12, 0.05); chain('Kaboom!') },
+  crate(q) {
+    q.gone = true; boom(q.x, 40, 0.8, ['#fff', '#7ce0ff', '#ff6fb0', '#ffe27a', '#8cf0a0'])
+for (let i = 0; i < 6; i++) wait(0.12 + i * 0.13, () => shell(G.x + rand(-120, 520), Math.max(260, G.y + rand(-120, 320)), BULB[i % 5]))
+    G.vx = Math.max(G.vx, 200) + 180; G.vy = rand(840, 960); G.spin = rand(4, 7); shed(8, 0.03); chain('Fireworks!')
+  },
+  tramp(q) { if (G.vy > 60) return; q.hit = time; G.vy = Math.max(Math.abs(G.vy) * 1.03, 520) + 70; G.vx = Math.max(G.vx, 180) + 40; G.y = q.h + R; G.sq = 0.4; kit.tone({ f: 170, to: 620, d: 0.28, type: 'sine', v: 0.4 }); chain('Boing!') },
+  snowman(q) {
+    q.gone = true; G.gold += 5; G.vx *= 0.94; G.vy = Math.max(Math.abs(G.vy) * 0.6, 280)
+    for (let i = 0; i < 22; i++) bit({ k: 'snow', x: q.x + rand(-20, 20), y: rand(10, 90), vx: G.vx * 0.6 + rand(-180, 180), vy: rand(60, 380), g: 700, r: rand(6, 16), life: rand(0.5, 1.1), c: '#fff' })
+    bit({ k: 'hat', x: q.x, y: 100, vx: G.vx * 0.5, vy: 420, g: 600, r: 14, life: 1.5, c: '#2a1a3a' })
+    kit.noise({ d: 0.2, v: 0.45, f: 800, to: 200 }); pop('Sorry, snowman!')
+  },
+  drift(q) {
+    q.gone = true
+    if (G.star > 0) { puff(30, 2); return }
+    puff(34, 1.6); G.vx *= 0.52; G.vy = Math.abs(G.vy) * 0.3; G.spin *= 0.3; G.chain = 0
+    kit.noise({ d: 0.4, v: 0.5, f: 500, to: 120 }); pop('Snowdrift')
+  },
+  chipper(q) {
+    if (G.star > 0) { q.gone = true; boom(q.x, 50, 1.3); G.vx += 350; G.vy = 700; chain('Take that!'); return }
+    G.mode = 'over'; G.why = 'chipped'; G.over = 1.9; G.x = q.x; G.vx = G.vy = 0; q.eat = 1.5
+    kit.noise({ d: 1.5, v: 0.6, f: 2600, to: 500, type: 'bandpass', q: 3 }); kit.tone({ f: 90, to: 60, d: 1.5, type: 'sawtooth', v: 0.3 })
+  },
+  coin(q) { q.gone = true; G.gold++; G.pitch = time - (G.rang ?? 0) < 0.5 ? (G.pitch ?? 0) + 1 : 0; G.rang = time; kit.tone({ f: kit.note(G.pitch % 12, 660), d: 0.12, v: 0.13 }); for (let i = 0; i < 4; i++) bit({ k: 'spark', x: q.x, y: q.y, vx: rand(-160, 160), vy: rand(-160, 160), r: 2.5, life: 0.3, c: '#ffe27a' }) },
+  bomb(q) { q.gone = true; boom(q.x, q.y, 1); G.vx = Math.max(G.vx, 240) + 230; G.vy = Math.max(G.vy, 0) * 0.5 + 520; G.spin = rand(5, 9); shed(10, 0.04); chain('Kaboom!') },
+  cane(q) { q.gone = true; G.rocket = 1.7; kit.noise({ d: 1.7, v: 0.35, f: 500, to: 2600, type: 'bandpass' }); chain('Candy rocket!') },
+  star(q) { q.gone = true; G.star = 7; for (let i = 0; i < 5; i++) kit.tone({ f: kit.note(i * 2, 523), d: 0.2, type: 'triangle', v: 0.2, at: i * 0.07 }); chain('Star power!') },
+  deer(q) { q.gone = true; G.ride = 2.4; G.star = Math.max(G.star, 0); for (let i = 0; i < 4; i++) kit.tone({ f: 1400, d: 0.07, type: 'triangle', v: 0.14, at: i * 0.14 }); chain('Reindeer ride!') },
+  cracker(q) { q.gone = true; G.ammo++; kit.tone({ f: 500, to: 1000, d: 0.16, type: 'triangle', v: 0.25 }); pop('+1 firecracker') },
+}
+
+function move(dt) {
+  G.wait -= dt; G.star = Math.max(0, G.star - dt)
+  if (G.ride > 0) {
+    G.ride -= dt; G.vx = lerp(G.vx, Math.max(G.vx, 1050), dt * 5); G.vy = lerp(G.vy, clamp((560 - G.y) * 1.2, -160, 260), dt * 4)
+    G.rot = lerp(G.rot % TAU, 0.35, dt * 8); G.spin = 0
+    if (Math.random() < dt * 40) bit({ k: 'spark', x: G.x - 50, y: G.y - 40, vx: G.vx * 0.3, vy: rand(-90, 90), r: 3, life: 0.6, c: pick(['#ffe27a', '#fff']) })
+    if (G.ride <= 0) { G.vy = 430; G.spin = 4 }
+  } else if (G.rocket > 0) {
+    G.rocket -= dt; G.vx += 620 * dt; G.vy = lerp(G.vy, 190, dt * 5); G.rot = lerp(G.rot % TAU, 1.3, dt * 9); G.spin = 0
+    for (let i = 0; i < 2; i++) bit({ k: 'fire', x: G.x - 60, y: G.y - 14, vx: G.vx * 0.4, vy: rand(-60, 60), r: rand(9, 20), life: 0.35, c: pick(['#fff', '#ff6fb0', '#e5263c']) })
+    if (G.rocket <= 0) G.spin = 3
+  } else G.vy -= GRAV * dt
+  G.vx = Math.min(G.vx * Math.exp(-0.05 * dt), 2300); G.vy = clamp(G.vy, -1500, 1400)
+  G.x += G.vx * dt; G.y += G.vy * dt; G.rot += G.spin * dt
+  G.high = Math.max(G.high, G.y)
+
+  const pull = 40 + lvl('magnet') * 42
+  G.ice = false
+  for (const q of G.things) {
+    if (q.gone || q.x - G.x > 400 || q.x - G.x < -400) continue
+    const dx = q.x - G.x
+    if (q.air) {
+      const d = Math.hypot(dx, q.y - G.y)
+      if (q.t === 'coin' && d < pull + 60) { const s = Math.min(1, dt * 13); q.x -= dx * s; q.y += (G.y - q.y) * s }
+      if (d < q.r + R) HIT[q.t](q)
+    } else if (q.t === 'ice') { if (Math.abs(dx) < q.w) G.ice = true } else if (Math.abs(dx) < q.w + 20 && G.y - R < q.h) HIT[q.t](q)
+    if (G.mode !== 'fly') return
+  }
+
+  if (G.y <= R && G.vy <= 0) {
+    G.y = R
+    const b = lvl('bounce'), hard = -G.vy, soft = G.star > 0 || G.ice
+    if (hard > 110) {
+      G.vy = hard * (G.star > 0 ? 0.8 : 0.43 + b * 0.034)
+      if (!soft) G.vx *= 0.69 + b * 0.026
+      G.spin = clamp(G.vx / 130, 0.6, 8) * rand(0.6, 1.1)
+      if (!soft) G.chain = 0
+      G.sq = clamp(hard / 1500, 0.1, 0.42); scars.push({ x: G.x, r: clamp(hard / 14, 24, 70) }); puff(clamp(hard / 40, 5, 18), clamp(hard / 500, 0.4, 1.4)); shed(clamp(hard / 80, 2, 10), 0.035)
+      kit.noise({ d: 0.13, v: clamp(hard / 1500, 0.12, 0.5), f: 500, to: 140 }); kit.tone({ f: 150, to: 70, d: 0.12, v: 0.25 })
+    } else {
+      // Too slow to bounce, so it slides on its side.
+      G.vy = 0; G.down = true
+      if (!G.ice) G.vx -= (190 - b * 14) * dt + G.vx * 0.25 * dt
+      G.spin = 0
+      const lie = Math.round((G.rot - Math.PI / 2) / TAU) * TAU + Math.PI / 2
+      G.rot = lerp(G.rot, lie, dt * 7)
+      if (Math.random() < dt * G.vx / 14) puff(1, 0.5)
+    }
+  } else G.down = false
+
+  if (G.down && G.vx < 14) {
+    G.vx = 0; G.still += dt
+    // A last firecracker can still save the run, so wait a little longer for it.
+    if (G.still > (G.ammo ? 2.2 : 0.7)) { G.mode = 'over'; G.over = 0.5; G.why = 'stopped' }
+  } else G.still = 0
+
+  const m = G.x / M
+  if (G.zone < ZONES.length - 1 && m >= ZONES[G.zone + 1].at) {
+    G.zone++
+    pop(ZONES[G.zone].name)
+    if (G.x >= POLE) { G.gold += 250; for (let i = 0; i < 9; i++) kit.tone({ f: kit.note(i, 392), d: 0.3, type: 'triangle', v: 0.25, at: i * 0.09 }); boom(G.x, G.y, 1, ['#fff', '#ffe27a', '#8cf0a0', '#e5263c']); pop(save.pole ? 'The North Pole!' : 'You made it! The North Pole!'); save.pole = true; keep() }
+  }
+}
+
+function step(dt) {
+  time += dt
+  shake = Math.max(0, shake - dt * 2.4); flash = Math.max(0, flash - dt * 1.6)
+  if (freeze > 0) { freeze -= dt; return }
+  for (const b of bits) { b.life -= dt; b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.spin * dt; if (b.k === 'fire' || b.k === 'smoke') { b.vx *= 1 - 3 * dt; b.vy *= 1 - 2 * dt } if (b.y < 0 && b.g) { b.y = 0; b.vy = 0; b.vx *= 0.8; b.spin = 0 } }
+  bits = bits.filter((b) => b.life > 0)
+  for (const r of rings) r.t += dt * 2.6
+  rings = rings.filter((r) => r.t < 1)
+  if (!G) return
+  for (const q of later) if ((q.t -= dt) <= 0) q.fn()
+  later = later.filter((q) => q.t > 0)
+  if (scars.length > 40) scars.shift()
+  build()
+  if (G.mode === 'aim') {
+    const k = kit.axis()
+    G.angle = clamp(G.angle - k.y * dt * 0.9 + k.x * -dt * 0.9, 0.12, 1.4)
+    if (!kit.open()) { G.t = (G.t ?? 0) + dt; G.power = 0.5 - 0.5 * Math.cos(G.t * 3.6) }
+  } else if (G.mode === 'fly') { for (let i = 0; i < 2 && G.mode === 'fly'; i++) move(dt / 2) } else if (G.mode === 'over') {
+    G.over -= dt
+    if (G.why === 'chipped' && G.over > 0.4) for (let i = 0; i < 3; i++) bit({ k: 'needle', x: G.x + 78, y: 104, vx: rand(120, 420), vy: rand(160, 420), g: 520, r: rand(4, 10), life: rand(0.7, 1.5), c: pick(['#1d9a62', '#38b878', '#a86a3c', '#c98d58', '#ffc83d', '#e5263c']) })
+    if (G.over <= 0) finish()
+  }
+  // The camera leads the tree, and pulls back when it is high or quick.
+  if (G.mode !== 'aim') {
+    const quick = clamp((G.y - 200) / 1100, 0, 1) * 0.3 + clamp((G.vx - 700) / 1600, 0, 1) * 0.2
+    cam.z = lerp(cam.z, 1 - quick, dt * 2)
+    const span = view().span
+    cam.x = lerp(cam.x, G.x - span.w * 0.3, 1 - Math.exp(-dt * 9)); if (cam.x < G.x - span.w * 0.55) cam.x = G.x - span.w * 0.55
+    cam.y = lerp(cam.y, Math.max(0, G.y - span.h * 0.5), 1 - Math.exp(-dt * 8))
+  }
+  if (G.mode !== 'aim') {
+    G.sq = lerp(G.sq, 0, 1 - Math.exp(-dt * 9))
+    // The lights hang from the trunk and get dragged along.
+    rope[0].x = G.x - Math.sin(G.rot) * 50; rope[0].y = G.y - Math.cos(G.rot) * 50
+    for (let i = 1; i < rope.length; i++) { const p = rope[i], q = rope[i - 1]; p.y = Math.max(5, p.y - 210 * dt + Math.sin(time * 11 - i * 0.8) * 42 * dt); const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > 17) { p.x = q.x + (dx / d) * 17; p.y = q.y + (dy / d) * 17 } }
+  }
+  // Behind the title the tree flies by itself, forever.
+  if (G.demo) { G.ammo = 9; if (G.y < 210 && G.vy < 0) { G.vy = 560; boom(G.x - 20, G.y - 50, 0.7) } G.vx = clamp(G.vx, 620, 900); G.vy = Math.min(G.vy, 620); G.needles = 1; if (G.x > 48000) G.x = 48000 - 0.001 }
+  hud()
+}
+
+function hud() {
+  if (G.demo) return
+  const m = Math.max(0, Math.floor(G.x / M))
+  el('dist').textContent = G.mode === 'aim' ? '' : `${m.toLocaleString('en-US')} m`
+  el('sub').textContent = G.mode === 'aim' ? '' : `${Math.max(0, Math.round((G.y - R) / M))} m up${save.best ? `. Best ${save.best.toLocaleString('en-US')} m` : ''}`
+  el('trip').hidden = G.mode === 'aim'
+  el('me').style.left = `${clamp(m / 50, 0, 100)}%`
+  el('gold').textContent = (save.gold + G.gold).toLocaleString('en-US')
+}
+
+/* ---------- after the landing ---------- */
+function finish() {
+  G.mode = 'done'
+  const m = Math.floor(G.x / M), record = m > save.best, bonus = Math.floor(m / 25), won = G.gold + bonus
+  save.gold += won; save.best = Math.max(save.best, m); save.runs++
+  keep()
+  window.postHighScore?.(m)
+  el('hud').hidden = true
+  const lines = [
+    G.why === 'chipped' ? 'The tree is now mulch.' : G.needles < 0.15 ? 'What landed was mostly a stick.' : `Landed with ${Math.round(G.needles * 100)}% of its needles.`,
+    record && save.runs > 1 ? `New record! +${won} ornaments` : `+${won} ornaments. Best ${save.best.toLocaleString('en-US')} m`,
+  ]
+  const s = kit.screen({ big: `${m.toLocaleString('en-US')} m`, lines, button: 'Launch again', go: () => reset() })
+  shop(s)
+}
+function shop(s) {
+  const box = document.createElement('div')
+  box.className = 'shop'
+  const purse = document.createElement('p')
+  const paint = () => {
+    purse.textContent = `${save.gold.toLocaleString('en-US')} ornaments to spend`
+    box.innerHTML = SHOP.map((u) => { const n = lvl(u.id), full = n >= COST.length; return `<button type="button" id="buy-${u.id}" aria-disabled="${full || save.gold < COST[n]}"><b>${u.name}</b><span>${u.info}</span><i aria-label="Level ${n} of ${COST.length}">${COST.map((_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i><em>${full ? 'Full' : COST[n]}</em></button>` }).join('')
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return
+    const id = b.id.slice(4), n = lvl(id)
+    if (n >= COST.length || save.gold < COST[n]) { kit.tone({ f: 160, to: 110, d: 0.15, type: 'square', v: 0.12 }); return }
+    save.gold -= COST[n]; save.up[id] = n + 1; keep(); paint()
+    el(b.id).focus({ preventScroll: true })
+    kit.tone({ f: 520, to: 1040, d: 0.18, type: 'triangle', v: 0.25 })
+  })
+  // Space and Enter buy here, instead of starting the next launch.
+  box.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() })
+  paint()
+  s.insertBefore(box, s.lastChild); s.insertBefore(purse, box)
+}
+
+/* ---------- drawing ---------- */
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+const mix = (a, b, t) => a.map((n, i) => n + (b[i] - n) * t)
+const css = (c, a = 1) => `rgb(${c[0] | 0} ${c[1] | 0} ${c[2] | 0} / ${a})`
+for (const z of ZONES) { z.t = rgb(z.top); z.l = rgb(z.low) }
+const WHITE = [255, 255, 255], INK = [30, 14, 54]
+const hash = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s) }
+
+function view() {
+  const tall = v.h > v.w, k = Math.max(Math.min(v.w / 960, v.h / 560), tall ? v.w / 700 : 0) * cam.z, floor = v.h * (tall ? 0.72 : 0.79)
+  return { k, floor, span: { w: v.w / k, h: floor / k } }
+}
+/** The colors of the sky at some distance, blended between places. */
+function mood(m) {
+  let i = 0; while (i < ZONES.length - 1 && m >= ZONES[i + 1].at) i++
+  const a = ZONES[i], b = ZONES[i + 1]; if (!b) return { top: a.t, low: a.l }
+  const t = clamp((m - (b.at - 220)) / 220, 0, 1); return { top: mix(a.t, b.t, t), low: mix(a.l, b.l, t) }
+}
+const poly = (c, ...p) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.fill() }
+const ball = (c, a, b, r) => { x.fillStyle = c; x.beginPath(); x.arc(a, b, Math.max(0, r), 0, TAU); x.fill() }
+const oval = (c, a, b, r, s, turn = 0) => { x.fillStyle = c; x.beginPath(); x.ellipse(a, b, Math.max(0, r), Math.max(0, s), turn, 0, TAU); x.fill() }
+const box = (c, a, b, w, h, r = 0) => { x.fillStyle = c; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill() }
+const line = (c, w, ...p) => { x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke() }
+const words = (t, a, b, size, c = '#fff') => { x.fillStyle = c; x.textAlign = 'center'; x.font = `${size}px GameFont, sans-serif`; x.fillText(t, a, b) }
+function starShape(c, a, b, r, turn = 0, n = 5, inner = 0.46) { x.fillStyle = c; x.beginPath(); for (let i = 0; i < n * 2; i++) { const q = turn - Math.PI / 2 + (i * Math.PI) / n, s = i % 2 ? r * inner : r; x.lineTo(a + Math.cos(q) * s, b + Math.sin(q) * s) } x.closePath(); x.fill() }
+
+// Light: a soft round sprite per color, added on top of whatever is there.
+const lamps = {}
+function glow(c, a, b, r, power = 1) {
+  if (!lamps[c]) {
+    const s = document.createElement('canvas'); s.width = s.height = 96
+    const q = s.getContext('2d'), g = q.createRadialGradient(48, 48, 0, 48, 48, 48), h = rgb(c)
+    g.addColorStop(0, css(h, 0.95)); g.addColorStop(0.18, css(h, 0.55)); g.addColorStop(0.45, css(h, 0.17)); g.addColorStop(1, css(h, 0))
+    q.fillStyle = g; q.fillRect(0, 0, 96, 96); lamps[c] = s
+  }
+  const was = x.globalAlpha
+  x.globalCompositeOperation = 'lighter'; x.globalAlpha = was * clamp(power, 0, 1)
+  x.drawImage(lamps[c], a - r, b - r, r * 2, r * 2)
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = was
+}
+const BULB = ['#ff4d5e', '#ffd23f', '#4fc8ff', '#ff7ad0', '#5fe39a']
+const lit = (i) => 0.55 + 0.45 * Math.sin(time * 5 + i * 1.9)
+/** A string of lights that sags between two points. */
+function garland(ax, ay, bx, by, sag, n, size, seed = 0) {
+  x.strokeStyle = '#2a1746'; x.lineWidth = size * 0.35; x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + sag * 2, bx, by); x.stroke()
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, u = 1 - t, px = u * u * ax + 2 * u * t * ((ax + bx) / 2) + t * t * bx, py = u * u * ay + 2 * u * t * ((ay + by) / 2 + sag * 2) + t * t * by + size * 0.9, c = BULB[(i + seed) % 5]; glow(c, px, py, size * 5, 0.75 * lit(i + seed)); ball(c, px, py, size); ball('#fff', px - size * 0.25, py - size * 0.3, size * 0.35) }
+}
+
+function pine(px, py, h, c, light, snow) {
+  poly(c, px - h * 0.035, py, px + h * 0.035, py, px + h * 0.03, py - h * 0.2, px - h * 0.03, py - h * 0.2)
+  for (let i = 3; i >= 0; i--) {
+    const t = py - h + i * h * 0.17, b = t + h * 0.36, w = h * (0.13 + i * 0.062)
+    x.fillStyle = c; x.beginPath(); x.moveTo(px, t); x.quadraticCurveTo(px - w * 0.35, b - h * 0.1, px - w, b); x.quadraticCurveTo(px - w * 0.5, b + h * 0.035, px, b - h * 0.01); x.quadraticCurveTo(px + w * 0.5, b + h * 0.035, px + w, b); x.quadraticCurveTo(px + w * 0.35, b - h * 0.1, px, t); x.fill()
+    x.fillStyle = light; x.beginPath(); x.moveTo(px, t); x.quadraticCurveTo(px + w * 0.35, b - h * 0.1, px + w, b); x.quadraticCurveTo(px + w * 0.4, b - h * 0.02, px + w * 0.12, b - h * 0.05); x.closePath(); x.fill()
+    x.fillStyle = snow; x.beginPath(); x.moveTo(px, t - h * 0.01); x.quadraticCurveTo(px + w * 0.35, b - h * 0.11, px + w, b); x.quadraticCurveTo(px + w * 0.5, b - h * 0.075, px + w * 0.3, b - h * 0.09); x.quadraticCurveTo(px + w * 0.1, b - h * 0.13, px - w * 0.18, b - h * 0.14); x.closePath(); x.fill()
+  }
+}
+const SHOPS = ['Bakery', 'Toys', 'Cocoa', 'Books', 'Mittens', 'Fudge']
+function house(px, py, s, seed, c, sign) {
+  const w = s * (0.85 + hash(seed) * 0.35), h = s * (0.6 + hash(seed + 3) * 0.4), L = px - w / 2
+  box(c.wall, L, py - h, w, h + 6); x.fillStyle = c.shade; x.fillRect(L, py - h, w * 0.34, h + 6)
+  box(c.dark, px + w * 0.2, py - h - s * 0.56, s * 0.13, s * 0.36); box(c.snow, px + w * 0.18, py - h - s * 0.59, s * 0.17, s * 0.06, s * 0.03)
+  for (let i = 0; i < 3; i++) { const t = (time * 0.16 + i / 3 + hash(seed)) % 1; x.globalAlpha = (1 - t) * 0.3; ball(c.snow, px + w * 0.2 + s * 0.065 + Math.sin(t * 5 + seed) * s * 0.07 + t * s * 0.16, py - h - s * (0.62 + t * 0.6), s * (0.05 + t * 0.11)); x.globalAlpha = 1 }
+  poly(c.dark, px - w * 0.6, py - h + s * 0.02, px, py - h - s * 0.52, px + w * 0.6, py - h + s * 0.02)
+  x.fillStyle = c.snow; x.beginPath(); x.moveTo(px - w * 0.66, py - h + s * 0.05); x.lineTo(px, py - h - s * 0.6); x.lineTo(px + w * 0.66, py - h + s * 0.05)
+  for (let i = 0; i < 6; i++) { const a = px + w * (0.66 - i * 0.22), b = a - w * 0.22, q = (t) => py - h - s * 0.6 + Math.abs(t - px) / (w * 0.66) * s * 0.65; x.quadraticCurveTo((a + b) / 2, q((a + b) / 2) + s * 0.24, b, i === 5 ? py - h + s * 0.05 : q(b) + s * 0.1) } x.fill()
+  const n = w > s * 1.02 ? 3 : 2
+  for (let i = 0; i < n; i++) {
+    const wx = L + (w * (i + 0.5)) / n, wy = py - h * 0.72, on = hash(seed + i * 7) < 0.88
+    if (on) glow('#ffb24a', wx, wy + s * 0.12, s * 0.34, 0.6)
+    box(c.dark, wx - s * 0.105, wy - s * 0.025, s * 0.21, s * 0.27, s * 0.03); box(on ? '#ffe09a' : c.shade, wx - s * 0.08, wy, s * 0.16, s * 0.22, s * 0.02)
+    line(c.dark, s * 0.018, wx, wy, wx, wy + s * 0.22); line(c.dark, s * 0.018, wx - s * 0.08, wy + s * 0.1, wx + s * 0.08, wy + s * 0.1); box(c.snow, wx - s * 0.12, wy + s * 0.225, s * 0.24, s * 0.035, s * 0.02)
+  }
+  if (sign) { box('#b3142a', px - s * 0.34, py - h - s * 0.17, s * 0.68, s * 0.2, s * 0.05); words(SHOPS[Math.floor(hash(seed + 5) * 6)], px, py - h - s * 0.02, s * 0.145) }
+  garland(px - w * 0.62, py - h + s * 0.07, px, py - h + s * 0.05, s * 0.04, 4, s * 0.022, seed & 7); garland(px, py - h + s * 0.05, px + w * 0.62, py - h + s * 0.07, s * 0.04, 4, s * 0.022, (seed & 7) + 1)
+}
+/** One mountain with a moonlit face, a dark face and a ragged cap of snow. */
+function peak(px, base, w, h, dark, light, snow, seed) {
+  const top = base - h, r = (i) => (hash(seed + i) - 0.5) * w * 0.12
+  poly(dark, px - w, base, px - w * 0.62 + r(1), base - h * 0.42, px - w * 0.3 + r(2), base - h * 0.7, px, top, px + w * 0.28 + r(3), base - h * 0.68, px + w * 0.6 + r(4), base - h * 0.36, px + w, base)
+  poly(light, px, top, px + w * 0.28 + r(3), base - h * 0.68, px + w * 0.6 + r(4), base - h * 0.36, px + w, base, px + w * 0.2, base, px + w * 0.06 + r(5), base - h * 0.3, px + w * 0.14, base - h * 0.52, px - w * 0.04, base - h * 0.74)
+  poly(snow, px, top, px + w * 0.17, base - h * 0.81, px + w * 0.15, base - h * 0.7, px + w * 0.08, base - h * 0.77, px + w * 0.02, base - h * 0.62, px - w * 0.05, base - h * 0.76, px - w * 0.13, base - h * 0.68, px - w * 0.18, base - h * 0.81)
+}
+function cloud(px, py, s, seed, c, rim) {
+  for (const [col, o] of [[rim, -s * 0.05], [c, s * 0.03]]) { x.fillStyle = col; x.beginPath(); for (let i = 0; i < 6; i++) { const a = px + (i - 2.5) * s * 0.36, r = s * (0.24 + Math.sin(((i + 0.5) / 6) * Math.PI) * 0.26 + hash(seed + i) * 0.08); x.moveTo(a + r, py + o - r * 0.4); x.arc(a, py + o - r * 0.4, r, 0, TAU) } x.fill() }
+}
+function sleigh(px, py, s) {
+  x.save(); x.translate(px, py); x.scale(s, s); x.rotate(-0.12); const c = '#2a1746'
+  for (let i = 0; i < 4; i++) { const a = 30 + i * 21, b = Math.sin(time * 9 + i * 1.7) * 2; oval(c, a, b, 8, 3.4); line(c, 2.6, a + 6, b - 1, a + 11, b - 8, a + 15, b - 7); line(c, 1.1, a + 11, b - 9, a + 9, b - 15); line(c, 1.1, a + 12, b - 9, a + 14, b - 15); line(c, 1.3, a - 5, b + 2, a - 10, b + 9); line(c, 1.3, a + 5, b + 2, a + 9, b + 9) }
+  line(c, 0.8, 8, -3, 104, 0); poly(c, -14, -14, -9, 3, 12, 3, 17, -9, 11, -4, -4, -5); line(c, 1.5, -14, 7, 14, 7, 19, 1); ball(c, -7, -11, 7.5); ball(c, 3, -11, 4.5); ball(c, 4, -17, 3); poly(c, 1, -18, 7, -18, 0, -24)
+  x.restore()
+}
+
+function sky(V, m) {
+  const { top, low } = mood(m), high = clamp(cam.y / 2600, 0, 0.75), up = mix(top, [10, 8, 34], high), down = mix(low, top, high)
+  const g = x.createLinearGradient(0, 0, 0, V.floor); g.addColorStop(0, css(mix(up, INK, 0.25))); g.addColorStop(0.45, css(mix(up, down, 0.3))); g.addColorStop(0.8, css(mix(up, down, 0.85))); g.addColorStop(1, css(mix(down, [255, 236, 200], 0.25)))
+  x.fillStyle = g; x.fillRect(0, 0, v.w, v.h)
+  for (let i = 0; i < 110; i++) { const a = (0.2 + 0.6 * hash(i + 50)) * (0.4 + high + 0.25 * Math.sin(time * 2 + i)), px = hash(i) * v.w, py = hash(i + 200) ** 1.4 * V.floor * 0.66; x.globalAlpha = clamp(a, 0, 1); ball('#fff', px, py, 0.6 + hash(i + 90) * 1.2); if (i % 16 === 0) { line('#fff', 0.8, px - 6, py, px + 6, py); line('#fff', 0.8, px, py - 6, px, py + 6) } }
+  x.globalAlpha = 1
+  const mr = Math.min(v.w, v.h) * 0.115, mx = v.w * 0.77, my = v.h * 0.25 + Math.min(70, cam.y * 0.02)
+  glow('#ffd9b0', mx, my, mr * 4.6, 0.6); glow('#fff1d8', mx, my, mr * 2.1, 0.55); ball('#fff3dc', mx, my, mr)
+  x.save(); x.beginPath(); x.arc(mx, my, mr, 0, TAU); x.clip(); ball('rgb(240 190 170 / .4)', mx - mr * 0.42, my + mr * 0.3, mr * 1.05); ball('#fff3dc', mx + mr * 0.16, my - mr * 0.12, mr * 0.98); for (const [a, b, r] of [[-0.35, 0.15, 0.2], [0.3, -0.3, 0.13], [0.22, 0.42, 0.16], [-0.3, -0.45, 0.09], [0.6, 0.12, 0.08]]) { ball('rgb(224 172 160 / .55)', mx + a * mr, my + b * mr, r * mr); ball('rgb(250 220 196 / .8)', mx + a * mr + r * mr * 0.18, my + b * mr + r * mr * 0.18, r * mr * 0.8) } x.restore()
+  const fly = (time * 0.055) % 1; sleigh(lerp(-0.2, 1.25, fly) * v.w, my + mr * 0.3 - Math.sin(fly * 3) * mr * 0.5, mr / 78)
+  // Northern lights: curtains made of thin columns.
+  const aur = clamp((m - 3700) / 1100, 0, 1)
+  if (aur) {
+    x.globalCompositeOperation = 'lighter'
+    for (let b = 0; b < 3; b++) for (let i = 0; i < 46; i++) {
+      const t = i / 46, w = v.w / 46, y0 = v.h * (0.36 - b * 0.07) + Math.sin(t * 7 + time * 0.4 + b * 2) * v.h * 0.07, len = v.h * (0.2 + 0.12 * Math.sin(t * 19 + time * 0.8 + b)), a = 0.2 * aur * (0.6 + 0.4 * Math.sin(t * 31 - time * 1.3 + b * 3))
+      const c = [[70, 255, 170], [90, 210, 255], [200, 120, 255]][b], lg = x.createLinearGradient(0, y0 - len, 0, y0 + 14); lg.addColorStop(0, css(c, 0)); lg.addColorStop(0.8, css(c, a)); lg.addColorStop(1, css(c, 0)); x.fillStyle = lg; const l = Math.round(t * v.w * v.dpr) / v.dpr; x.fillRect(l, y0 - len, Math.round((t * v.w + w) * v.dpr) / v.dpr - l, len + 14)
+    }
+    x.globalCompositeOperation = 'source-over'
+  }
+  const u = Math.min(v.w / 1080, v.h / 600) * 0.6 + 0.4
+  const mist = (yy, h, a) => { const q = x.createLinearGradient(0, yy - h, 0, yy); q.addColorStop(0, css(mix(down, WHITE, 0.3), 0)); q.addColorStop(1, css(mix(down, WHITE, 0.3), a)); x.fillStyle = q; x.fillRect(0, yy - h, v.w, h + 2) }
+  // Two mountain ranges.
+  for (const [p, gap, tall, tone, seed] of [[0.035, 190, 300, 0.22, 5], [0.075, 240, 210, 0.42, 60]]) {
+    const off = cam.x * p, yy = V.floor + cam.y * p * V.k * 0.6 - 30 * u, c = mix(down, up, tone)
+    for (let i = Math.floor(off / gap) - 2; i <= (off + v.w / u) / gap + 2; i++) { const h = tall * (0.55 + hash(i + seed) * 0.6); peak((i * gap + hash(i + seed + 9) * 90 - off) * u, yy, (150 + h * 0.5) * u, h * u, css(c), css(mix(c, mix(down, WHITE, 0.35), 0.42)), css(mix(c, WHITE, 0.72)), i * 3 + seed) }
+    mist(yy + 4, 130 * u, 0.55); x.fillStyle = css(mix(down, WHITE, 0.3), 0.55); x.fillRect(0, yy + 3, v.w, v.h - yy)
+  }
+  // Rolling hills with whatever grows or lives there.
+  for (const [p, base, tone, gap, size, seed] of [[0.16, 66, 0.4, 86, 70, 31], [0.32, 26, 0.62, 132, 122, 77]]) {
+    const off = cam.x * p, yy = V.floor + cam.y * p * V.k * 0.8, hill = (w) => base + Math.sin(w / 210 + seed) * 17 + Math.sin(w / 83 + seed) * 6
+    const c = mix(down, up, tone), dark = mix(c, INK, 0.55)
+    const tones = { wall: css(mix(c, [150, 40, 70], 0.55)), shade: css(mix(c, [70, 14, 60], 0.6)), dark: css(dark), snow: css(mix(c, WHITE, 0.72)) }, leaf = css(mix(dark, [18, 86, 82], 0.5)), leafLit = css(mix(c, [40, 140, 120], 0.5))
+    x.fillStyle = css(mix(c, WHITE, 0.42)); x.beginPath(); x.moveTo(0, v.h); for (let s = 0; s <= 40; s++) { const sx = (s / 40) * v.w; x.lineTo(sx, yy - hill(sx / u + off) * u) } x.lineTo(v.w, v.h); x.fill()
+    for (let i = Math.floor(off / gap) - 2; i <= (off + v.w / u) / gap + 2; i++) {
+      const w = i * gap + hash(i + seed) * gap * 0.5, place = w / p / M, h = hash(i * 3 + seed), px = (w - off) * u, py = yy - (hill(w) - 8) * u
+      const town = place < 0 ? 0.2 : place < 500 ? 0.34 : place < 1200 ? 0.85 : place < 2200 ? 0.03 : place < 5000 ? 0.07 : 0.5
+      if (h < town) house(px, py, size * u * 0.92, i + seed, tones, size > 100 && place > 480 && place < 1250)
+      else if (h < (place > 2200 && place < 3500 ? 0.55 : 0.96)) { const ph = size * u * (0.85 + hash(i + seed + 1) * 0.8); if (hash(i + 8) < 0.6) pine(px + size * 0.42 * u, py - 3, ph * 0.72, leaf, leafLit, tones.snow); pine(px, py + 3, ph, leaf, leafLit, tones.snow) }
+    }
+    mist(yy - base * u * 0.2, 60 * u, 0.26)
+  }
+  return { up, down, u }
+}
+
+/** Lamp posts, giant canes, crags and huts that slide by just behind the runway. */
+function scenery(V, { up, down }) {
+  const p = 0.62, gap = 330, k = V.k, off = cam.x * p, yy = V.floor + cam.y * k, c = mix(down, up, 0.75), dark = css(mix(c, INK, 0.6))
+  if (yy > v.h + 340 * k) return
+  for (let i = Math.floor(off / gap) - 1; i <= (off + V.span.w) / gap + 1; i++) {
+    const place = (i * gap) / p / M, px = (i * gap - off) * k, h = hash(i + 400)
+    x.save(); x.translate(px, yy); x.scale(k, k)
+    if (place > -100 && place < 1200) {
+      line(dark, 9, 0, 0, 0, -218); box(dark, -13, -14, 26, 14, 3); poly(dark, -15, -218, 15, -218, 20, -262, -20, -262); box('#ffe6a8', -13, -258, 26, 36, 3); poly(css(mix(c, WHITE, 0.8)), -26, -260, 0, -284, 26, -260); glow('#ffc068', 0, -240, 120, 0.75)
+      garland(4, -208, gap - 4, -208, 32, 9, 4.6, i & 3); x.save(); x.translate(0, -186); ball('#107847', 0, 0, 19); ball(css(mix(c, INK, 0.2)), 0, 0, 9); poly('#e5263c', 0, 14, -13, 8, -13, 24); poly('#e5263c', 0, 14, 13, 8, 13, 24); ball('#ff7f8a', 0, 15, 4.5); x.restore()
+    } else if (place >= 1200 && place < 2200) { const s = 210 + h * 170; pine(0, 5, s, css(mix(c, [6, 48, 56], 0.75)), css(mix(c, [30, 118, 104], 0.7)), css(mix(c, WHITE, 0.72))); if (h > 0.55) pine(110, 5, s * 0.66, css(mix(c, [6, 48, 56], 0.75)), css(mix(c, [30, 118, 104], 0.7)), css(mix(c, WHITE, 0.72))) }
+    else if (place >= 2200 && place < 3500) {
+      if (h < 0.4) { box('#a33a4c', -48, -92, 96, 92, 4); box('#7a2440', -48, -92, 30, 92, 4); poly('#fff', -62, -88, 0, -140, 62, -88); box('#ffe09a', 0, -66, 26, 26, 2); glow('#ffb24a', 13, -53, 70, 0.8); line('#7b4a30', 4, 60, 0, 104, -96); line('#fff', 1.2, 104, -96, 116, 0) }
+      else { const s = 0.7 + h * 0.8; poly('#6fbbe0', -96 * s, 2, -58 * s, -96 * s, -14 * s, -150 * s, 34 * s, -88 * s, 92 * s, 2); poly('#c9f0ff', -14 * s, -150 * s, 34 * s, -88 * s, 92 * s, 2, 22 * s, 2, -4 * s, -70 * s); poly('#9ad8f2', -58 * s, -96 * s, -14 * s, -150 * s, -4 * s, -70 * s, -40 * s, -40 * s) }
+    } else if (place >= 3500 && place < 5000) peak(0, 5, 150 + h * 70, 170 + h * 190, css(mix(c, INK, 0.35)), css(mix(c, WHITE, 0.2)), css(mix(c, WHITE, 0.85)), i)
+    else if (place >= 5000) { x.lineCap = 'round'; for (const [col, w, d] of [['#8e0f25', 27, []], ['#fff', 22, []], ['#e5263c', 22, [20, 24]]]) { x.strokeStyle = col; x.lineWidth = w; x.lineCap = d.length ? 'butt' : 'round'; x.setLineDash(d); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -190); x.arc(42, -190, 42, Math.PI, 0.1); x.stroke() } x.setLineDash([]); garland(0, -176, gap, -176, 34, 9, 4.6, i & 3) }
+    x.restore()
+  }
+}
+/** Gnomes and penguins who came to watch. They jump when the tree goes over. */
+function crowd(X, Y, k) {
+  const gap = 240
+  for (let i = Math.max(1, Math.floor(cam.x / gap) - 1); i <= (cam.x + v.w / k) / gap + 1; i++) {
+    if (hash(i + 900) > 0.5) continue
+    const n = 1 + Math.floor(hash(i + 20) * 3)
+    for (let j = 0; j < n; j++) {
+      const wx = i * gap + j * 30 + hash(i + j) * 12, near = G && G.mode !== 'aim' && Math.abs(G.x - wx) < 430, hop = near ? Math.abs(Math.sin(time * 9 + j * 1.3 + i)) * 24 : 0, s = 0.86 + hash(i * 7 + j) * 0.3
+      x.save(); x.translate(X(wx), Y(0)); x.scale(k * s, k * s); oval('rgb(50 24 90 / .22)', 0, 2, 17, 4); x.translate(0, -hop)
+      const arm = near ? -30 : -14
+      if (wx / M > 2200 && wx / M < 5000) { oval('#ff9d2e', -7, -1, 7, 3); oval('#ff9d2e', 7, -1, 7, 3); line('#241a48', 7, -13, -22, -21, arm); line('#241a48', 7, 13, -22, 21, arm); oval('#241a48', 0, -23, 15, 23); oval('#fff', 2, -18, 10, 16); ball('#241a48', 0, -40, 12); ball('#fff', -1, -41, 4); ball('#fff', 7, -41, 4); ball('#1a1030', 0, -41, 2); ball('#1a1030', 8, -41, 2); poly('#ff9d2e', 1, -38, 13, -36, 1, -33); box(BULB[(i + j) % 5], -12, -32, 25, 6, 3) } else {
+        const c = [['#e5263c', '#a81230'], ['#1fa3e0', '#12689c'], ['#1f9f60', '#0c6a3f'], ['#ffb52e', '#d0801a']][(i + j) % 4]
+        line(c[1], 7, -10, -16, -18, arm); line(c[1], 7, 10, -16, 18, arm); ball('#f7c6a0', -19, arm - 2, 4); ball('#f7c6a0', 19, arm - 2, 4)
+        x.fillStyle = c[1]; x.beginPath(); x.roundRect(-14, -26, 28, 26, [12, 12, 4, 4]); x.fill()
+        x.fillStyle = '#fff'; x.beginPath(); x.moveTo(-12, -28); x.quadraticCurveTo(-10, -4, 0, -2); x.quadraticCurveTo(10, -4, 12, -28); x.fill(); ball('#f7a98a', 0, -27, 5)
+        x.fillStyle = c[0]; x.beginPath(); x.moveTo(-16, -28); x.quadraticCurveTo(-6, -40, 4 + Math.sin(time * 3 + i) * 3, -66); x.quadraticCurveTo(8, -42, 16, -28); x.quadraticCurveTo(0, -34, -16, -28); x.fill(); ball('#fff', 4 + Math.sin(time * 3 + i) * 3, -66, 4)
+      }
+      x.restore()
+    }
+  }
+}
+
+const ORDER = Array.from({ length: 21 }, (_, i) => (i * 8 + 3) % 21)
+/** The hero. Its needles are 21 wedges that vanish one by one as it takes a beating. */
+function tree(face = 'fly') {
+  const lost = Math.round((1 - G.needles) * 21), INKED = '#0a3b33'
+  line('#4a2618', 15, 0, 52, 0, 10); line('#7a4630', 11, 0, 52, 0, 10); line('#6b3f2a', 6, 0, 10, 0, -50); line('#a56a48', 3, 3, 50, 3, 14); oval('#e0b080', 0, 56, 5.500, 2.500)
+  for (let t = 2; t >= 0; t--) {
+    const top = -58 + t * 21, bot = -14 + t * 25, w = 28 + t * 10.5
+    const wedge = (i, grow) => { const a = -w + (w * 2 * i) / 7, b = -w + (w * 2 * (i + 1)) / 7, mid = (a + b) / 2, dip = bot - (mid / w) ** 2 * 8; x.beginPath(); x.moveTo(0, top - grow); x.quadraticCurveTo(a * 0.42, top + (dip - top) * 0.62, a - 1 - grow * Math.sign(3 - i) * (i !== 3), dip - 4); x.quadraticCurveTo(mid, dip + 15 + grow * 2, b + 1 + grow * Math.sign(i - 3) * (i !== 3), dip - 4); x.quadraticCurveTo(b * 0.42, top + (dip - top) * 0.62, 0, top - grow); return [mid, dip] }
+    for (let i = 0; i < 7; i++) { const mid = -w + (w * 2 * (i + 0.5)) / 7; line('#7a4630', 2.8, 0, top + 22, mid * 0.94, bot - (mid / w) ** 2 * 8 - 3) }
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 7; i++) {
+      if (ORDER[t * 7 + i] < lost) continue
+      if (!pass) { x.fillStyle = INKED; wedge(i, 2.6); x.fill(); continue }
+      x.fillStyle = ['#0c6b48', '#107b50', '#159058', '#1ea663', '#2bba6e', '#3fcd7c', '#58dc8c'][i]
+      const [mid, dip] = wedge(i, 0); x.fill()
+      x.strokeStyle = 'rgb(255 255 255 / .2)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(mid * 0.4, top + (dip - top) * 0.55); x.lineTo(mid * 0.86, dip - 1); x.stroke()
+      oval('#f2fbff', mid * 0.98, dip + 1.6, w / 8.5, 2.7, (mid / w) * -0.45)
+    }
+    for (let i = 0; i < 5; i++) { const q = -0.74 + i * 0.37, lx = q * w, ly = bot - 9 - q * q * 8 + (i % 2) * 3, c = BULB[(i + t * 2) % 5]; if (ORDER[(i * 4 + t) % 21] < lost - 6) continue; glow(c, lx, ly, 14, 0.8 * lit(i + t * 2)); ball(c, lx, ly, 3.9); ball('#fff', lx - 1.1, ly - 1.3, 1.3) }
+  }
+  glow('#ffd23f', 0, -62, 40, 0.75); starShape('#a85d08', 0, -61, 17.500); starShape('#ffc21f', 0, -62, 15); starShape('#fff0a0', 1, -63, 8.500)
+  if (face === 'dead') { for (const s of [-1, 1]) { line('#0a3b33', 7, s * 11 - 5, -9, s * 11 + 5, 1); line('#0a3b33', 7, s * 11 + 5, -9, s * 11 - 5, 1); line('#fff', 3.400, s * 11 - 5, -9, s * 11 + 5, 1); line('#fff', 3.400, s * 11 + 5, -9, s * 11 - 5, 1) } line('#5a1024', 4, -8, 15, -3, 11, 3, 15, 8, 11); return }
+  const fall = face === 'fly' && G.vy < -260, joy = face === 'fly' && (G.star > 0 || G.rocket > 0 || G.ride > 0 || G.vy > 420), blink = Math.sin(time * 1.7) > 0.985
+  for (const s of [-1, 1]) {
+    ball(INKED, s * 11, -4, 11.500)
+    if (blink) { ball('#1ea663', s * 11, -4, 9.800); line(INKED, 3, s * 11 - 6, -2, s * 11, 1, s * 11 + 6, -2); continue }
+    ball('#fff', s * 11, -4, 9.800); ball('#2a1230', s * 11 + (face === 'aim' ? 0 : 2.500), -4 + (face === 'aim' ? -3.500 : fall ? 2 : 0), fall ? 2.800 : 5.200); ball('#fff', s * 11 + 0.500, -7, 2)
+    line(INKED, 3.200, s * 6, fall ? -20 : -17, s * 17, fall || face === 'aim' ? -15 : -19)
+  }
+  glow('#ff6f8a', -20, 8, 9, 0.5); glow('#ff6f8a', 20, 8, 9, 0.5)
+  x.fillStyle = '#5a1024'; x.beginPath()
+  if (face === 'aim') { line('#5a1024', 3.500, -7, 13, -3, 10.500, 1, 13, 5, 10.500, 8, 13); return }
+  if (joy) { x.moveTo(-11, 8); x.quadraticCurveTo(0, 12, 11, 8); x.quadraticCurveTo(9, 23, 0, 23); x.quadraticCurveTo(-9, 23, -11, 8); x.fill(); oval('#ff6f8a', 0, 20, 5, 3); line('#fff', 2.400, -8, 10.500, 8, 10.500) } else { x.ellipse(0, 15, fall ? 7 : 6, fall ? 9 : 6, 0, 0, TAU); x.fill(); oval('#ff6f8a', 0, fall ? 20 : 18, 4, 2.500) }
+}
+
+function cannon() {
+  glow('#ff9d86', -120, -120, 260, 0.35)
+  pine(-236, 4, 200, '#0c4a48', '#1d7a68', '#f2ecff'); pine(-20 - 150, 2, 120, '#0f5650', '#25907a', '#f2ecff')
+  box('#5a3324', -198, -152, 10, 152); box('#5a3324', -98, -152, 10, 152); box('#7a1024', -218, -192, 154, 62, 9); box('#d6263e', -218, -194, 154, 56, 9); box('#ff5d6c', -212, -190, 142, 5, 3); words('Fresh trees', -141, -155, 28)
+  x.fillStyle = '#fff'; x.beginPath(); x.moveTo(-222, -190); for (let i = 0; i < 8; i++) x.quadraticCurveTo(-212 + i * 20.300, -178 - (i % 2) * 5, -202 + i * 20.300, -189); x.lineTo(-62, -197); x.quadraticCurveTo(-141, -210, -222, -197); x.fill(); garland(-218, -138, -64, -138, 9, 8, 4, 2)
+  // An elf with fingers in both ears.
+  const fear = G.mode === 'aim' ? Math.sin(time * 26) * G.power * 1.6 : 0
+  x.save(); x.translate(-80 + fear, 0); x.scale(1.12, 1.12); oval('rgb(50 24 90 / .25)', 0, 2, 24, 5)
+  box('#2a1a3a', -14, -9, 14, 9, 4); box('#2a1a3a', 2, -9, 14, 9, 4); for (const a of [-9, 3]) { box('#fff', a, -22, 7, 15); box('#e5263c', a, -18, 7, 4); box('#e5263c', a, -11, 7, 3) }
+  poly('#1f9f60', -11, -54, 11, -54, 18, -16, -18, -16); poly('#13794a', -11, -54, -2, -54, -6, -16, -18, -16); box('#7a1024', -16, -33, 32, 7); box('#ffd84a', -5, -34, 10, 9, 2)
+  poly('#f0b48c', -13, -64, -28, -73, -13, -74); poly('#f0b48c', 13, -64, 28, -73, 13, -74); ball('#f7c6a0', 0, -66, 15); ball('#ff9a8a', -9, -60, 3); ball('#ff9a8a', 9, -60, 3)
+  x.fillStyle = '#d6263e'; x.beginPath(); x.moveTo(-16, -73); x.quadraticCurveTo(-8, -98, 16, -106); x.quadraticCurveTo(12, -90, 16, -73); x.fill(); box('#fff', -18, -78, 36, 9, 4.500); ball('#fff', 17, -106, 6)
+  line('#1f9f60', 8, -11, -48, -24, -56, -15, -65); line('#1f9f60', 8, 11, -48, 24, -56, 15, -65); ball('#f7c6a0', -15, -66, 4.500); ball('#f7c6a0', 15, -66, 4.500)
+  line('#2a1a3a', 2.200, -8, -65, -5, -67, -2, -65); line('#2a1a3a', 2.200, 2, -65, 5, -67, 8, -65); line('#7a1024', 2, -4, -57, 4, -57); x.restore()
+  oval('rgb(50 24 90 / .3)', 10, 4, 92, 9)
+  // Barrel with the tree inside it.
+  const kick = G.fired ? Math.max(0, 0.35 - (time - G.fired)) * 90 : 0, tremble = G.mode === 'aim' ? Math.sin(time * 60) * G.power * 1.2 : 0
+  x.save(); x.translate(0, -PIVOT.y); x.rotate(-G.angle); x.translate(-kick, tremble)
+  if (G.mode === 'aim') { x.save(); x.translate(BARREL - 2, 0); x.rotate(Math.PI / 2); x.beginPath(); x.rect(-80, -100, 160, 104); x.clip(); tree('aim'); x.restore() }
+  const tube = () => { x.beginPath(); x.moveTo(-40, -38); x.quadraticCurveTo(-68, 0, -40, 38); x.lineTo(BARREL, 31); x.lineTo(BARREL, -31); x.closePath() }
+  tube(); x.strokeStyle = '#4a1030'; x.lineWidth = 6; x.stroke(); x.fillStyle = '#fff'; x.fill()
+  x.save(); tube(); x.clip(); for (let i = -2; i < 6; i++) poly('#e5263c', i * 38, -42, i * 38 + 20, -42, i * 38 - 6, 42, i * 38 - 26, 42); const bg = x.createLinearGradient(0, -38, 0, 38); bg.addColorStop(0, 'rgb(255 255 255 / .1)'); bg.addColorStop(0.2, 'rgb(255 255 255 / .6)'); bg.addColorStop(0.36, 'rgb(255 255 255 / 0)'); bg.addColorStop(0.55, 'rgb(60 10 80 / 0)'); bg.addColorStop(1, 'rgb(60 10 80 / .6)'); x.fillStyle = bg; x.fillRect(-70, -42, 220, 84); x.restore()
+  for (const [a, w, h] of [[BARREL - 12, 22, 78], [18, 13, 74]]) { const g = x.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#ffc21f'); g.addColorStop(0.22, '#fff3b0'); g.addColorStop(0.5, '#ffc21f'); g.addColorStop(1, '#a85d08'); box('#4a1030', a - 2, -h / 2 - 2, w + 4, h + 4, 6); box(g, a, -h / 2, w, h, 5) }
+  ball('#a85d08', -58, 0, 11); ball('#ffc21f', -59, -2, 8.500); if (G.mode === 'aim') { line('#c9b38a', 3, -40, -36, -48, -50, -40, -58); glow('#ffb24a', -40, -58, 44, 0.9); starShape('#fff3c4', -40, -58, 9 + rand(0, 4), time * 9, 6, 0.4) }
+  x.restore()
+  poly('#4a2618', -62, -8, 48, -8, 24, -74, -22, -74); poly('#7a4630', -40, -14, 36, -14, 18, -68, -16, -68)
+  for (const [r, c] of [[46, '#3a1c14'], [41, '#a86a48'], [31, '#5a3324']]) ball(c, -4, -45, r)
+  for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4 - kick * 0.02, c = Math.cos(a) * 34, s = Math.sin(a) * 34; line('#c98a60', 7, -4 - c, -45 - s, -4 + c, -45 + s) }
+  ball('#a85d08', -4, -45, 12); ball('#ffc21f', -5, -46.500, 9); ball('#fff3b0', -7, -49, 3)
+  if (G.mode === 'aim' && !G.demo) {
+    // Power gauge, wrapped around the muzzle side.
+    const from = -1.5, to = -0.05, r = 226
+    x.lineCap = 'round'; x.strokeStyle = 'rgb(36 14 60 / .75)'; x.lineWidth = 30; x.beginPath(); x.arc(0, -PIVOT.y, r, from, to); x.stroke(); x.lineCap = 'butt'
+    for (let i = 0; i < 16; i++) { const a = to + ((from - to) * i) / 16, on = i / 16 < G.power, c = i < 7 ? '#ffd23f' : i < 13 ? '#ff8a3d' : '#ff3d55'; x.strokeStyle = on ? c : 'rgb(255 255 255 / .16)'; x.lineWidth = 17; x.beginPath(); x.arc(0, -PIVOT.y, r, a - 0.072, a); x.stroke(); if (on) glow(c, Math.cos(a - 0.036) * r, -PIVOT.y + Math.sin(a - 0.036) * r, 34, 0.5) }
+    for (let i = 0; i < 9; i++) { const d = 262 + ((i * 24 + time * 60) % 216); x.globalAlpha = 1 - (d - 262) / 216; ball('#fff', Math.cos(G.angle) * d, -PIVOT.y - Math.sin(G.angle) * d, 4.500) } x.globalAlpha = 1
+  }
+}
+
+const cracked = (a, b, s, on = true) => { x.save(); x.translate(a, b); x.scale(s, s); x.rotate(0.25); x.globalAlpha = on ? 1 : 0.28; line('#c9b38a', 2.5, 0, -16, 3, -23, 8, -24); if (on) { glow('#ffb24a', 8, -24, 17, lit(a)); ball('#fff3c4', 8, -24, 3.500) } box('#5a0c1c', -10, -18, 20, 38, 4); box('#e5263c', -8, -16, 16, 34, 3); box('#ffd84a', -8, -6, 16, 6); box('#ffd84a', -8, 8, 16, 4); box('rgb(255 255 255 / .5)', -5, -15, 4, 32, 2); x.restore() }
+const DRAW = {
+  tnt() { oval('rgb(50 24 90 / .3)', 0, 3, 46, 6); box('#4a0a1c', -38, -63, 76, 63, 7); for (const i of [-1, 0, 1]) { box('#e5263c', i * 23 - 11, -60, 22, 57, 5); box('#ff7f8a', i * 23 - 7, -58, 5, 53, 2); box('#8e0f25', i * 23 + 5, -58, 6, 53, 2) } box('#4a0a1c', -40, -45, 80, 28, 3); box('#fff', -39, -43, 78, 24, 2); words('TNT', 0, -23, 23, '#3a1220'); line('#c9b38a', 3.500, 0, -62, 4, -74, 14, -77); glow('#ffb24a', 14, -77, 46 + Math.sin(time * 20) * 6, 0.95); starShape('#fff3c4', 14, -77, 8 + Math.sin(time * 31) * 3, time * 8, 6, 0.4) },
+  crate() { oval('rgb(50 24 90 / .3)', 0, 3, 48, 6); for (const [i, c] of [[-21, '#4fc8ff'], [0, '#ff7ad0'], [21, '#ffd23f']]) { box('#3a1c30', i - 9.500, -81, 19, 44, 3); box(c, i - 7.500, -79, 15, 42, 2); box('rgb(255 255 255 / .5)', i - 4, -79, 4, 42); poly('#3a1c30', i - 14, -78, i, -99, i + 14, -78); poly('#fff', i - 10, -80, i, -95, i + 10, -80); glow(c, i, -84, 26, lit(i)) } box('#3a1c14', -41, -50, 82, 50, 5); for (let j = 0; j < 3; j++) { box('#a86a48', -38, -47 + j * 15.500, 76, 13.500, 2); box('#c98a60', -38, -47 + j * 15.500, 76, 3.500, 2) } box('#7a4630', -38, -47, 9, 45); box('#7a4630', 29, -47, 9, 45); starShape('#7a4208', 0, -23, 18); starShape('#ffd84a', 0, -24, 14.500) },
+  tramp(q) { const s = Math.max(0, 0.45 - (time - (q.hit ?? -9))) * 70 * Math.sin((time - (q.hit ?? 0)) * 30); oval('rgb(50 24 90 / .3)', 0, 3, 62, 6); for (const [a, b] of [[-46, -54], [46, 54], [-14, -19], [14, 19]]) line('#4b3d78', 7, a, -34, b, 0); oval('#16305c', 0, -37, 60, 15); oval('#4fc8ff', 0, -39, 57, 13.500); oval('#fff', -2, -41, 54, 11); oval('#4fc8ff', 0, -39, 51, 10.500); oval('#241a48', 0, -38 + s * 0.4, 45, 8); x.globalAlpha = 0.5 + 0.5 * Math.sin(time * 6); poly('#fff', -9, -66, 0, -77, 9, -66, 0, -70); poly('#fff', -9, -80, 0, -91, 9, -80, 0, -84); x.globalAlpha = 1 },
+  snowman() { oval('rgb(50 24 90 / .3)', 0, 3, 40, 6); line('#5a3324', 4.500, -18, -50, -44, -68, -52, -64); line('#5a3324', 4.500, 18, -50, 44, -66, 48, -74); for (const [a, r] of [[-27, 30], [-68, 21.500]]) { ball('#8f8fd0', 0, a, r + 1.500); ball('#c3c6f2', 0, a, r); ball('#fff', r * 0.14, a - r * 0.1, r * 0.86) } for (const a of [-20, -32]) ball('#2a1a3a', 3, a, 3); box('#13794a', -19, -57, 38, 10, 5); box('#1f9f60', 5, -54, 11, 24, 4); ball('#2a1a3a', -8, -73, 3.200); ball('#2a1a3a', 7, -73, 3.200); poly('#ff8a3d', 0, -70, 0, -63, -24, -65); for (let i = 0; i < 4; i++) ball('#2a1a3a', -7 + i * 5, -58.500 + (i % 3 ? 1.500 : 0), 1.400); box('#2a1a3a', -23, -91, 46, 7, 3); box('#2a1a3a', -15, -119, 30, 30, 3); box('#e5263c', -15, -99, 30, 8); oval('#fff', 0, -119, 14, 3.500) },
+  ice(q) { oval('#e8f6ff', 0, 10, q.w + 7, 17); oval('#3f9fcc', 0, 10, q.w, 14); oval('#8fdcf5', 0, 8, q.w - 6, 11); x.globalAlpha = 0.55; oval('#fff3dc', q.w * 0.3, 8, q.w * 0.3, 4); x.globalAlpha = 1; line('#fff', 2.500, -q.w * 0.6, 5, -q.w * 0.2, 5); line('#fff', 2, -q.w * 0.45, 11, -q.w * 0.2, 11); line('#fff', 2.500, q.w * 0.1, 13, q.w * 0.5, 12) },
+  drift(q) { oval('rgb(50 24 90 / .22)', 0, 3, q.w + 22, 7); x.fillStyle = '#9d98d8'; x.beginPath(); x.moveTo(-q.w - 14, 3); x.bezierCurveTo(-64, -4, -44, -70, 0, -66); x.bezierCurveTo(40, -66, 54, -18, q.w + 16, 3); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(q.w + 16, 3); x.bezierCurveTo(54, -18, 40, -66, 0, -66); x.bezierCurveTo(-26, -66, -6, -34, -24, -20); x.bezierCurveTo(-34, -10, -20, 0, -30, 3); x.fill(); line('#7a4630', 5, 24, -44, 34, -88); poly('#e5263c', 33, -90, 66, -76, 30, -66); words('!', 43, -71, 19) },
+  chipper(q) {
+    const j = q.eat ? rand(-3, 3) : Math.sin(time * 50) * 0.7; oval('rgb(50 24 90 / .35)', 0, 3, 84, 8); x.save(); x.translate(j, j)
+    poly('#4a2408', -88, -102, -20, -76, -20, -22, -88, -6); poly('#ff9d1f', -84, -97, -22, -72, -22, -27, -84, -12); poly('#3a0a20', -84, -97, -70, -86, -70, -20, -84, -12)
+    for (let i = 0; i < 5; i++) poly('#fff', -72, -84 + i * 13, -54 + Math.sin(time * 30 + i) * 4, -77 + i * 13, -72, -70 + i * 13)
+    box('#4a2408', -35, -87, 84, 72, 8); box('#ffb52e', -32, -84, 78, 66, 6); box('#ffd98a', -32, -84, 78, 9, 5); box('#d0801a', -32, -34, 78, 16, 4); poly('#4a2408', 16, -84, 44, -84, 84, -124, 66, -136); poly('#ff9d1f', 21, -84, 40, -84, 78, -122, 68, -130); box('#2a1a3a', 60, -136, 28, 19, 4)
+    // The machine looks pleased to see you.
+    for (const e of [-14, 18]) { ball('#fff', e, -62, 11); ball('#2a1230', e - 4, -61, 5); line('#4a2408', 5, e - 11, e < 0 ? -78 : -70, e + 11, e < 0 ? -70 : -78) } line('#4a2408', 4, -18, -43, -8, -38, 10, -38, 22, -43); for (let i = 0; i < 4; i++) poly('#fff', -12 + i * 8, -40, -4 + i * 8, -40, -8 + i * 8, -33)
+    for (const w of [-14, 30]) { ball('#1a1030', w, -14, 16); ball('#6f62a0', w, -14, 8); ball('#c9c0e8', w - 1, -15, 4) } glow('#ff3d55', 42, -92, 40, lit(0)); ball('#ff3d55', 42, -90, 6); x.restore()
+  },
+  coin(q) { const c = [['#ffd23f', '#b86a08'], ['#ff5a6e', '#8e0f25'], ['#4fc8ff', '#12578c']][q.c], b = Math.sin(time * 4 + q.x * 0.01) * 3; glow(c[0], 0, b, 34, 0.55); ball(c[1], 0, b, 16); ball(c[0], 1, b - 1, 13); ball('rgb(255 255 255 / .3)', 3, b - 3, 9); ball('#fff', 5, b - 6, 3.600); box('#7a4208', -6, b - 22, 12, 9, 2); box('#ffe9b0', -4.500, b - 20.500, 9, 6, 1.500) },
+  bomb(q) { x.translate(0, Math.sin(time * 2 + q.s) * 6); x.rotate(Math.sin(time * 1.4 + q.s) * 0.08); line('#ffe9d0', 2, 0, -30, 0, -2); oval('#6a0c20', 0, -58, 29, 33); oval('#e5263c', 0, -58, 26.500, 30.500); oval('#ff5a6e', 4, -62, 20, 23); oval('rgb(255 255 255 / .75)', 10, -74, 5, 8, 0.5); poly('#6a0c20', -6, -22, 6, -22, 0, -31); for (const i of [-13, 0, 13]) { box('#4a0a1c', i - 8, -6, 16, 40, 4); box('#e5263c', i - 6, -4, 12, 36, 3); box('#ff9aa4', i - 3, -4, 4, 36) } box('#241a48', -23, 5, 46, 13, 3); glow('#5fe39a', 0, 11.500, 26, lit(q.s)); ball('#5fe39a', 0, 11.500, 4) },
+  cane(q) { x.rotate(1.1 + Math.sin(time * 2 + q.s) * 0.1); glow('#ff7ad0', 0, 0, 78, 0.6); for (const [c, w, d] of [['#6a0c20', 21, []], ['#fff', 16, []], ['#e5263c', 16, [9, 11]]]) { x.strokeStyle = c; x.lineWidth = w; x.lineCap = d.length ? 'butt' : 'round'; x.setLineDash(d); x.beginPath(); x.moveTo(-7, 28); x.lineTo(-7, -12); x.arc(7, -12, 14, Math.PI, 0); x.stroke() } x.setLineDash([]); poly('#4fc8ff', -16, 14, -30, 36, -16, 32); poly('#4fc8ff', 2, 14, 16, 36, 2, 32); poly('#ff8a3d', -15, 36, 1, 36, -7, 62 + Math.sin(time * 30) * 7); poly('#fff3c4', -11, 36, -3, 36, -7, 48 + Math.sin(time * 34) * 4) },
+  star(q) { const w = Math.sin(time * 2 + q.s) * 0.25; glow('#ffd23f', 0, 0, 105 + Math.sin(time * 5) * 10, 0.85); x.globalAlpha = 0.3; starShape('#fff3c4', 0, 0, 62, time * 0.6, 8, 0.25); x.globalAlpha = 1; starShape('#8a4a06', 0, 1, 37, w); starShape('#ffc21f', 0, 0, 32, w); starShape('#fff0a0', 1, -1, 19, w); ball('#4a2408', -6, -1, 2.600); ball('#4a2408', 7, -1, 2.600); line('#4a2408', 2, -3, 5, 0.500, 7, 4, 5) },
+  deer() { glow('#ffd23f', 0, 0, 90, 0.4); deer() },
+  cracker(q) { glow('#ff8a3d', 0, 0, 62, 0.7); cracked(0, Math.sin(time * 3 + q.s) * 4, 1.3) },
+}
+function deer() {
+  const f = Math.sin(time * 13), o = '#4a2318'
+  for (const [c, w] of [[o, 12], ['#8a4a2e', 7.500]]) for (const [a, s] of [[-26, f], [-17, -f], [22, -f], [31, f]]) line(c, w, a, 8, a + s * 12, 25, a + s * 19 - 5, 40)
+  for (const s of [f, -f]) ball('#2a1230', -26 + s * 19 - 5, 41, 4.500)
+  for (const [c, g] of [[o, 3], ['#b8703f', 0]]) { oval(c, 0, 0, 43 + g, 19 + g, -0.06); poly(c, 20 - g, -8, 36 - g, -50 - g, 54 + g, -40, 42 + g, 10); oval(c, 56, -46, 20 + g, 12 + g, 0.2); oval(c, 37, -55, 10 + g * 0.7, 4.500 + g * 0.7, 0.5) }
+  oval('#dba877', 0, 8, 32, 9); oval('#e8bd90', 65, -42, 9, 7)
+  for (const [c, w] of [[o, 7], ['#f0dcb4', 4]]) { line(c, w, 46, -56, 38, -78, 25, -88); line(c, w, 39, -76, 47, -92); line(c, w, 53, -57, 56, -80, 69, -90); line(c, w, 56, -78, 51, -93) }
+  glow('#ff2b45', 76, -45, 46, 0.6 + 0.4 * Math.sin(time * 8)); ball('#8e0f25', 76, -45, 8.500); ball('#ff3d55', 77, -46, 7); ball('#fff', 79, -49, 2.200); ball('#fff', 58, -51, 5); ball('#2a1230', 59.500, -51, 3.200); poly('#fff', -40, -6, -58, -17, -43, 4)
+  box('#e5263c', -16, -20, 34, 12, 4); box('#ffd23f', -16, -11, 34, 4, 2); line('#ffd23f', 6, 31, -20, 48, -12); ball('#fff0a0', 41, -11, 5)
+}
+
+function draw() {
+  const V = view(), { k, floor } = V, m = (cam.x + V.span.w * 0.3) / M
+  x.save()
+  if (shake) { x.translate(v.w / 2 + rand(-1, 1) * shake * 11, v.h / 2 + rand(-1, 1) * shake * 11); x.rotate(rand(-1, 1) * shake * 0.007); x.scale(1 + shake * 0.045, 1 + shake * 0.045); x.translate(-v.w / 2, -v.h / 2) }
+  const S = sky(V, m), { up, down } = S
+  const X = (a) => (a - cam.x) * k, Y = (b) => floor - (b - cam.y) * k
+  const at = (a, b, fn, s = 1) => { x.save(); x.translate(X(a), Y(b)); x.scale(k * s, k * s); fn(); x.restore() }
+  // Clouds up high, so that height feels like height.
+  for (let i = Math.floor((cam.x * 0.7) / 620) - 1; i <= (cam.x * 0.7 + V.span.w) / 620 + 1; i++) { const cy = 720 + hash(i + 77) * 1500, px = (i * 620 + hash(i + 5) * 300 - cam.x * 0.7) * k, py = floor - (cy - cam.y) * k; if (py > -160 * k && py < v.h + 200) { x.globalAlpha = 0.85; cloud(px, py, (170 + hash(i) * 130) * k, i, css(mix(up, down, 0.55)), css(mix(down, WHITE, 0.55))); x.globalAlpha = 1 } }
+  scenery(V, S)
+  const gy = Y(0)
+  if (gy < v.h + 20) {
+    const g = x.createLinearGradient(0, gy, 0, v.h + 20); g.addColorStop(0, css(mix(WHITE, down, 0.06))); g.addColorStop(0.35, css(mix(mix(WHITE, down, 0.24), up, 0.1))); g.addColorStop(1, css(mix(mix(WHITE, down, 0.3), up, 0.55)))
+    x.fillStyle = g; x.beginPath(); x.moveTo(-20, v.h + 40); for (let i = -1; i <= 41; i++) { const px = (i / 40) * v.w, wx = px / k + cam.x; x.lineTo(px, gy - (3 + Math.sin(wx / 46) * 2 + Math.sin(wx / 19) * 1.2) * k) } x.lineTo(v.w + 20, v.h + 40); x.fill()
+    for (let i = Math.floor(cam.x / 190) - 2; i < (cam.x + V.span.w) / 190 + 1; i++) { const a = X(i * 190 + hash(i) * 120), b = gy + (24 + hash(i + 40) * 90) * k, w = (50 + hash(i + 7) * 80) * k; x.strokeStyle = css(mix(up, down, 0.5), 0.2); x.lineWidth = 5 * k; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + w, b - 13 * k, a + w * 2, b); x.stroke(); x.strokeStyle = 'rgb(255 255 255 / .55)'; x.lineWidth = 3 * k; x.beginPath(); x.moveTo(a + 4 * k, b - 4 * k); x.quadraticCurveTo(a + w, b - 17 * k, a + w * 2, b - 4 * k); x.stroke() }
+    for (let i = Math.floor(cam.x / 34); i < (cam.x + V.span.w) / 34 + 1; i++) { const tw = Math.sin(time * 3 + i * 2.4); if (tw > 0.35) starShape(`rgb(255 255 255 / ${tw})`, X(i * 34 + hash(i) * 30), gy + (8 + hash(i + 3) * 115) * k, 4.5 * tw * k, 0, 4, 0.22) }
+    for (const s of scars) { const px = X(s.x); if (px > -200 && px < v.w + 200) { oval('rgb(70 40 120 / .3)', px, gy + 9 * k, s.r * k, s.r * 0.17 * k); if (s.hot) oval('rgb(40 14 50 / .5)', px, gy + 9 * k, s.r * 0.72 * k, s.r * 0.11 * k); x.strokeStyle = 'rgb(255 255 255 / .8)'; x.lineWidth = 3 * k; x.beginPath(); x.ellipse(px, gy + 10 * k, s.r * k, s.r * 0.17 * k, 0, 0.2, Math.PI - 0.2); x.stroke() } }
+    crowd(X, Y, k)
+    for (let i = Math.max(1, Math.floor(cam.x / 1000)); i <= (cam.x + V.span.w) / 1000 + 1; i++) at(i * 1000, 0, () => { box('#6a0c20', -7, -96, 14, 98, 4); box('#fff', -5, -94, 10, 96, 3); for (let j = 0; j < 5; j++) poly('#e5263c', -5, -86 + j * 19, 5, -92 + j * 19, 5, -82 + j * 19, -5, -76 + j * 19); box('#241046', -46, -134, 92, 42, 10); box('#5a3aa8', -43, -131, 86, 36, 8); words(`${(i * 100).toLocaleString('en-US')} m`, 0, -105, 24); oval('#fff', 0, -133, 44, 5) }, 0.92)
+    if (save.best > 20 && !G?.demo) at(save.best * M, 0, () => { line('#4a2618', 9, 0, 0, 0, -170); line('#c98a60', 5, 0, 0, 0, -170); ball('#ffd23f', 0, -173, 7); const f = Math.sin(time * 5) * 6; x.fillStyle = '#1f9f60'; x.beginPath(); x.moveTo(0, -168); x.quadraticCurveTo(46, -180 + f, 96, -164); x.lineTo(80, -142); x.lineTo(96, -120); x.quadraticCurveTo(46, -134 + f, 0, -122); x.fill(); words('Best', 42, -137 + f / 3, 25) })
+    if (X(POLE) < v.w + 700 && X(POLE) > -700) at(POLE + 80, 0, () => {
+      glow('#ffd23f', 0, -330, 300, 0.8)
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = s * (120 + i * 74), h = 46 + hash(i + s + 4) * 40, c = ['#e5263c', '#1fa3e0', '#1f9f60'][(i + (s > 0 ? 1 : 0)) % 3]; box(c, a - 32, -h, 64, h, 4); box('rgb(40 10 60 / .22)', a - 32, -h, 20, h, 4); box('#ffd23f', a - 6, -h, 12, h); oval('#ffd23f', a - 10, -h - 6, 12, 6, 0.5); oval('#ffd23f', a + 10, -h - 6, 12, 6, -0.5) }
+      box('#6a0c20', -21, -306, 42, 306, 8); box('#fff', -18, -304, 36, 304, 6); x.save(); x.beginPath(); x.rect(-18, -304, 36, 304); x.clip(); for (let i = 0; i < 9; i++) poly('#e5263c', -19, -290 + i * 38, 19, -308 + i * 38, 19, -288 + i * 38, -19, -270 + i * 38); x.fillStyle = 'rgb(60 10 80 / .2)'; x.fillRect(-18, -304, 12, 304); x.restore(); ball('#8a4a06', 0, -326, 32); ball('#ffc21f', 0, -327, 29); ball('#fff0a0', 6, -334, 14)
+      box('#3a1c14', -96, -232, 192, 58, 9); box('#a86a48', -92, -228, 184, 50, 7); words('North Pole', 0, -191, 34); oval('#fff', 0, -231, 92, 7)
+    })
+  }
+  if (G?.demo) logo()
+  if (G) {
+    if (X(300) > 0 && !G.demo) at(0, 0, cannon)
+    const seen = G.things.filter((q) => X(q.x) > -260 * k && X(q.x) < v.w + 260 * k)
+    for (const q of seen) if (q.t === 'ice') at(q.x, 0, () => DRAW.ice(q))
+    const flying = G.mode !== 'aim' && G.why !== 'chipped'
+    // Its shadow on the snow shows where the tree is.
+    if (flying && gy < v.h + 40) oval(`rgb(50 24 90 / ${clamp(0.42 - G.y / 3600, 0.1, 0.42)})`, X(G.x), gy + 6 * k, clamp(66 - G.y / 40, 24, 66) * k, 8 * k)
+    for (const q of seen) if (q.t !== 'ice') at(q.x, q.y, () => DRAW[q.t](q))
+    for (const b of bits) if (b.k === 'smoke') part(b, X, Y, k)
+    if (flying) {
+      // The string of lights it tore off the lot.
+      x.strokeStyle = '#0f4a3a'; x.lineWidth = 2.6 * k; x.lineJoin = 'round'; x.beginPath(); for (const p of rope) x.lineTo(X(p.x), Y(p.y)); x.stroke()
+      rope.forEach((p, i) => { if (!i) return; const c = BULB[i % 5]; glow(c, X(p.x), Y(p.y), 30 * k, lit(i)); ball(c, X(p.x), Y(p.y), 5.5 * k); ball('#fff', X(p.x) + 1.4 * k, Y(p.y) - 1.8 * k, 1.8 * k) })
+      const n = Math.hypot(G.vx, G.vy) || 1, cx = G.vx / n, cy = G.vy / n
+      if (n > 1050) { x.globalAlpha = clamp((n - 1050) / 1800, 0, 0.6); for (let i = 0; i < 7; i++) { const o = (i - 3) * 19, l = 90 + hash(i + Math.floor(time * 20)) * 190; line('#fff', 3.4 * k, X(G.x - cx * 70 - cy * o), Y(G.y - cy * 70 + cx * o), X(G.x - cx * (70 + l) - cy * o), Y(G.y - cy * (70 + l) + cx * o)) } x.globalAlpha = 1 }
+      if (G.star > 0) { const a = G.star < 1.5 && Math.floor(time * 6) % 2 ? 0.3 : 0.95; at(G.x, G.y, () => { glow('#ffd23f', 0, 0, 170 + Math.sin(time * 12) * 12, a); x.globalAlpha = 0.35 * a; starShape('#fff3c4', 0, 0, 118, time * 1.5, 9, 0.35); x.globalAlpha = 1 }) } else glow('#ffd9b0', X(G.x), Y(G.y), 120 * k, 0.28)
+      if (G.ride > 0) at(G.x, G.y - 56, () => { x.scale(1.35, 1.35); deer() })
+      at(G.x, G.y, () => { x.scale(1.18 * (1 + G.sq), 1.18 * (1 - G.sq)); x.rotate(G.rot); if (G.rocket > 0) { x.save(); x.translate(30, 20); DRAW.cane({ s: 0 }); x.restore() } tree(G.mode === 'over' || G.mode === 'done' ? 'dead' : 'fly') })
+    }
+  }
+  for (const r of rings) {
+    const px = X(r.x), py = Y(r.y), e = 1 - (1 - r.t) ** 3
+    if (r.t < 0.34) { const a = 1 - r.t / 0.34; x.globalAlpha = a; glow('#ff8a3d', px, py, r.to * 2.3 * k, 1); starShape('#ff7a2f', px, py, r.to * (0.55 + e * 0.6) * k, r.a, 11, 0.55); starShape('#ffd23f', px, py, r.to * (0.42 + e * 0.45) * k, r.a + 0.2, 11, 0.55); starShape('#fff', px, py, r.to * (0.25 + e * 0.3) * k, r.a, 9, 0.6); x.globalAlpha = 1 }
+    x.globalAlpha = (1 - r.t) * 0.75; x.strokeStyle = '#fff'; x.lineWidth = (1 - r.t) * 18 * k; x.beginPath(); x.arc(px, py, lerp(r.r, r.to * 1.5, e) * k, 0, TAU); x.stroke()
+    if (r.y < 120) { x.lineWidth = (1 - r.t) * 12 * k; x.beginPath(); x.ellipse(px, gy + 6 * k, r.to * 2.2 * e * k, r.to * 0.3 * e * k, 0, 0, TAU); x.stroke() } x.globalAlpha = 1
+  }
+  for (const b of bits) if (b.k !== 'smoke') part(b, X, Y, k)
+  // Dark drifts and berries right in front of the lens.
+  const near = floor + cam.y * k * 1.3 + (v.h - floor) * 0.72
+  if (near < v.h + 60) {
+    const p = 1.45, off = cam.x * p, c = css(mix(up, INK, 0.45))
+    x.fillStyle = c; x.beginPath(); x.moveTo(0, v.h + 30); for (let i = 0; i <= 40; i++) { const sx = (i / 40) * v.w, w = sx / k + off; x.lineTo(sx, near + (14 - Math.sin(w / 170) * 15 - Math.sin(w / 61) * 5) * k) } x.lineTo(v.w, v.h + 30); x.fill()
+    for (let i = Math.floor(off / 520) - 1; i <= (off + V.span.w) / 520 + 1; i++) { const px = (i * 520 + hash(i + 60) * 260 - off) * k, s = k * (0.5 + hash(i) * 0.3); for (const [a, b, w] of [[-34, -8, -0.5], [34, -8, 0.5], [-20, -30, 0.7], [22, -32, -0.7], [0, -14, 0]]) oval(c, px + a * s, near + b * s, 30 * s, 12 * s, w)
+      for (const [a, b] of [[-9, -22], [9, -24], [0, -38]]) { glow('#ff4d5e', px + a * s, near + b * s, 24 * s, 0.5); ball('#8e0f25', px + a * s, near + b * s, 9.500 * s); ball('#ff4d5e', px + (a + 1) * s, near + (b - 1) * s, 7.500 * s); ball('#fff', px + (a + 3) * s, near + (b - 4) * s, 2 * s) } }
+  }
+  // Falling snow, in three depths, and heavier in the pass.
+  const storm = m > 3300 && m < 5000, flakes = storm ? 190 : 90
+  for (let i = 0; i < flakes; i++) { const z = 0.35 + hash(i) ** 2 * 1.5, w = v.w + 60, sx = (((hash(i + 300) * w + Math.sin(time + i) * 14 - cam.x * k * z * 0.6 - time * (storm ? 210 : 20) * z) % w) + w) % w - 30, h = v.h + 40, sy = (((hash(i + 700) * h + time * 46 * z + cam.y * k * z * 0.6) % h) + h) % h - 20; if (z > 1.45) glow('#ffffff', sx, sy, z * 6, 0.55); else { x.globalAlpha = 0.35 + z * 0.4; ball('#fff', sx, sy, z * 2.2) } }
+  x.globalAlpha = 1
+  x.restore()
+  const vg = x.createRadialGradient(v.w / 2, v.h * 0.48, Math.min(v.w, v.h) * 0.45, v.w / 2, v.h * 0.5, Math.hypot(v.w, v.h) * 0.6); vg.addColorStop(0, 'rgb(20 6 44 / 0)'); vg.addColorStop(1, 'rgb(20 6 44 / .42)'); x.fillStyle = vg; x.fillRect(0, 0, v.w, v.h)
+  if (flash > 0) { x.fillStyle = `rgb(255 226 170 / ${flash})`; x.fillRect(0, 0, v.w, v.h) }
+  if (G?.demo) return
+  if (G && !kit.open()) {
+    if (G.mode !== 'done') for (let i = 0; i < Math.max(G.ammo, 2 + lvl('ammo')); i++) cracked(32 + i * 31, v.h - 36, 1.2, i < G.ammo)
+    const tip = G.mode === 'aim' ? (touch ? 'Drag to aim, let go to fire' : 'Aim with the mouse or arrows. Click or press Space to fire') : G.mode === 'fly' && save.runs < 2 && G.ammo > 0 && G.x < 9000 ? (touch ? 'Tap for a firecracker boost' : 'Click or press Space for a firecracker boost') : ''
+    if (tip) { const s = clamp(Math.min(v.w / 34, v.h / 26), 14, 20); x.font = `700 ${s}px system-ui, sans-serif`; x.textAlign = 'center'; const w = x.measureText(tip).width + 36, ty = v.h - (v.w < 640 ? 88 : v.h < 480 ? 24 : 36); box('rgb(30 12 56 / .86)', v.w / 2 - w / 2, ty - s * 1.1, w, s * 2.2, s * 1.1); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(tip, v.w / 2, ty + 1); x.textBaseline = 'alphabetic' }
+  }
+}
+function part(b, X, Y, k) {
+  const t = clamp(b.life / b.max, 0, 1), px = X(b.x), py = Y(b.y)
+  if (px < -90 || px > v.w + 90 || py < -90 || py > v.h + 90) return
+  if (b.k === 'fire') { const r = b.r * k * (0.4 + t * 0.8); x.globalAlpha = Math.min(1, t * 2.4); glow(b.c, px, py, r * 2.6, 0.55); ball(t > 0.75 ? '#fff8dc' : t > 0.35 ? b.c : '#8e1a3a', px, py, r); if (t > 0.45) { ball('rgb(255 236 170 / .45)', px + r * 0.2, py - r * 0.22, r * 0.72); ball('rgb(255 250 225 / .7)', px + r * 0.32, py - r * 0.34, r * 0.38) } }
+  else if (b.k === 'smoke') { const r = b.r * k * (1.8 - t); x.globalAlpha = t * 0.55; ball('#3a2258', px, py, r); ball('#7a5a98', px + r * 0.2, py - r * 0.24, r * 0.68) }
+  else if (b.k === 'spark') { x.globalAlpha = t; const s = rgb(b.c); line(css(s), b.r * k, px, py, px - b.vx * 0.045 * k, py + b.vy * 0.045 * k); glow(b.c, px, py, b.r * 5 * k, 0.8); ball('#fff', px, py, b.r * 0.6 * k) }
+  else if (b.k === 'snow') { x.globalAlpha = Math.min(1, t * 2); ball(b.c, px, py, b.r * k * (0.4 + t * 0.7)) }
+  else { x.globalAlpha = Math.min(1, t * 3); x.save(); x.translate(px, py); x.rotate(b.a); x.scale(k, k); if (b.k === 'hat') { box(b.c, -23, 0, 46, 7, 3); box(b.c, -15, -28, 30, 30, 3); box('#e5263c', -15, -8, 30, 8) } else if (b.k === 'gift') { box(b.c, -b.r, -b.r, b.r * 2, b.r * 2, 2); box('#fff', -b.r * 0.25, -b.r, b.r * 0.5, b.r * 2); box('#fff', -b.r, -b.r * 0.25, b.r * 2, b.r * 0.5) } else oval(b.c, 0, 0, b.r * 0.8, 2); x.restore() }
+  x.globalAlpha = 1
+}
+
+/* ---------- the logo: letters with snow on their heads ---------- */
+let letters = null
+document.fonts.load('40px GameFont').then(() => {
+  const cut = (ch, a, b, under) => {
+    const E = 200, W = 260, make = () => Object.assign(document.createElement('canvas'), { width: W, height: W }), A = make(), q = A.getContext('2d'), B = make(), p = B.getContext('2d')
+    for (const o of [q, p]) { o.font = `${E}px GameFont, sans-serif`; o.textAlign = 'center'; o.lineJoin = 'round' }
+    const box = q.measureText(ch), y = 196, top = y - box.actualBoundingBoxAscent, h = box.actualBoundingBoxAscent
+    const g = q.createLinearGradient(0, top, 0, y); g.addColorStop(0, a); g.addColorStop(1, b)
+    q.fillStyle = g; q.fillText(ch, W / 2, y); q.globalCompositeOperation = 'source-atop'
+    q.fillStyle = 'rgb(255 255 255 / .28)'; q.fillRect(0, top + h * 0.28, W, h * 0.12)
+    const snow = (c, d) => { q.fillStyle = c; q.beginPath(); q.moveTo(0, 0); q.lineTo(W, 0); q.lineTo(W, top + h * 0.2); for (let i = 9; i >= 0; i--) { const e = (i * W) / 9; q.quadraticCurveTo(e + W / 18, top + h * (0.24 + 0.16 * hash(i + ch.charCodeAt(0))) + d, e, top + h * 0.17 + d) } q.fill() }
+    snow('#9fa4e6', 7); snow('#fff', 0)
+    const O = make(), z = O.getContext('2d'); Object.assign(z, { font: `${E}px GameFont, sans-serif`, textAlign: 'center', lineJoin: 'round', strokeStyle: '#25103f', lineWidth: 26 }); for (let d = 0; d <= 16; d += 4) z.strokeText(ch, W / 2, y + d)
+    p.fillStyle = under; for (let d = 14; d > 0; d -= 2) p.fillText(ch, W / 2, y + d)
+    p.globalCompositeOperation = 'source-over'
+    p.drawImage(A, 0, 0)
+    return { o: O, s: B, w: box.width / E }
+  }
+  letters = [[...'O Tannen'].map((c) => cut(c, '#ff5a6e', '#d6163a', '#7a0a26')), [...'BOOM!'].map((c) => cut(c, '#ffe066', '#ff9d1f', '#a8480a'))]
+})
+function logo() {
+  if (!letters) return
+  const tall = v.h > v.w, wide = letters.map((l) => l.reduce((s, c) => s + c.w * 0.97, 0)), S = Math.min((v.w * 0.86) / wide[0], v.h * (tall ? 0.16 : 0.235)), sizes = [S, Math.min(S * 1.42, (v.w * 0.92) / wide[1])]
+  const base = v.h * (tall ? 0.15 : 0.07) + sizes[0] * 0.8
+  glow('#ff8a3d', v.w / 2, base + S * 0.3, S * 3.4, 0.5)
+  for (const layer of ['o', 's']) letters.forEach((l, row) => {
+    const e = sizes[row], y = base + row * sizes[1] * 0.83; let px = v.w / 2 - (wide[row] * e) / 2
+    l.forEach((c, i) => { const mid = (i - (l.length - 1) / 2) / l.length, b = calm ? 0 : Math.sin(time * 2.4 + i * 0.7 + row) * e * 0.025, d = e * 1.3; x.save(); x.translate(px + c.w * e * 0.485, y + b + mid * mid * e * (row ? -0.2 : 0.42)); x.rotate(mid * (row ? -0.12 : 0.24) + (calm ? 0 : Math.sin(time * 1.9 + i) * 0.02)); x.drawImage(c[layer], -d / 2, -d * (196 / 260), d, d); x.restore(); px += c.w * 0.97 * e })
+  })
+}
+
+/* ---------- music: a music-box waltz on the old folk tune ---------- */
+const TUNE = (() => {
+  const a = [[0, 0.5], [5, 0.75], [5, 0.25], [5, 1.5], [7, 0.5], [9, 0.75], [9, 0.25], [9, 1.5], [9, 0.5], [7, 0.5], [9, 0.5], [10, 1], [4, 1], [7, 1], [5, 1.5]]
+  const b = [[12, 0.5], [12, 0.5], [9, 0.5], [14, 1.5], [12, 0.5], [12, 0.75], [10, 0.25], [10, 1.5], [10, 0.5], [10, 0.5], [7, 0.5], [12, 1.5], [10, 0.5], [10, 0.75], [9, 0.25], [9, 1.5]]
+  return [...a, ...a, ...b, ...a]
+})()
+// One chord per bar: low note, then the two that answer it.
+const OOM = [5, 5, 0, 5, 5, 5, 0, 5, 5, 0, 0, 5, 5, 5, 0, 5]
+const TEMPO = 0.33, HZ = (n) => 261.63 * 2 ** (n / 12)
+let songAt = 0, songI = 0, bar = 0, barAt = 0
+function music() {
+  const a = kit.audio()
+  if (!a || a.ac.state !== 'running') return
+  const now = a.ac.currentTime
+  if (now > songAt + 1) { songAt = now + 0.1; songI = 0; bar = 0; barAt = songAt + 0.5 * TEMPO }
+  while (songAt < now + 0.25) { const [n, beats] = TUNE[songI]; kit.tone({ f: HZ(n + 12), d: beats * TEMPO + 0.25, type: 'triangle', v: 0.075, at: songAt - now }); kit.tone({ f: HZ(n + 24), d: 0.18, v: 0.035, at: songAt - now }); songAt += beats * TEMPO; songI = (songI + 1) % TUNE.length }
+  while (barAt < now + 0.25) { const r = OOM[bar % 16]; kit.tone({ f: HZ(r - 24), d: 0.3, type: 'triangle', v: 0.14, at: barAt - now }); for (const t of [1, 2]) for (const n of r ? [9, 12] : [7, 10]) kit.tone({ f: HZ(n - 12), d: 0.14, type: 'triangle', v: 0.04, at: barAt - now + t * TEMPO }); barAt += 3 * TEMPO; bar++ }
+}
+setInterval(music, 90)
+
+/* ---------- input ---------- */
+let aiming = false
+const aim = (e) => { if (G?.mode !== 'aim' || kit.open()) return; const V = view(), dx = e.clientX - (PIVOT.x - cam.x) * V.k, dy = V.floor - (PIVOT.y - cam.y) * V.k - e.clientY; G.angle = clamp(Math.atan2(dy, Math.max(1, dx)), 0.12, 1.4) }
+v.c.addEventListener('pointerdown', (e) => { if (kit.open()) return; if (G?.mode === 'aim') { aiming = true; aim(e) } else cracker() })
+addEventListener('pointermove', aim)
+addEventListener('pointerup', (e) => { if (aiming) { aiming = false; aim(e); act() } })
+addEventListener('pointercancel', () => { aiming = false })
+addEventListener('keydown', (e) => { if (!e.repeat && !kit.open() && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); act() } })
+
+// A phone that cannot keep up gets a slightly softer picture instead of a slower game.
+let slow = 0, before = 0
+const pace = () => {
+  const now = performance.now(), gap = now - before; before = now
+  slow = gap > 23 && gap < 200 ? slow + 1 : Math.max(0, slow - 0.5)
+  if (slow > 45 && v.dpr > 0.8) { slow = 0; v.dpr = Math.max(0.8, v.dpr * 0.8); v.c.width = Math.round(v.w * v.dpr); v.c.height = Math.round(v.h * v.dpr); x.setTransform(v.dpr, 0, 0, v.dpr, 0, 0) }
+}
+kit.loop(step, () => { pace(); draw() })
+reset(true)
+kit.screen({ title: 'O Tannenboom', lines: ['One Christmas tree. One cannon. 5,000 meters to the North Pole.', 'Hit anything that explodes to keep flying. Stay out of the wood chipper.'], button: 'Load the cannon', go: () => reset() }).classList.add('poster')
+</script>
+</body>
+</html>
