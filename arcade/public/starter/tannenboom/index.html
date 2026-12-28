@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>O Tannenboom</title>
-<meta name="claude:search" content="A Christmas tree launch game. Aim a candy-striped cannon, fire a tree with a worried face, and keep it flying off dynamite, fireworks, trampolines, reindeer and rockets, all the way to the North Pole. Spend the ornaments you collect on upgrades. Side-scrolling cannon distance game on a snowy evening, with a trailing string of lights and a cheering crowd.">
+<meta name="claude:search" content="A Christmas tree launch game. Aim a candy-striped cannon, fire a wide-eyed tree, then glide, slam and set off firecrackers to keep it flying toward the North Pole. Ornaments are worth more the higher you go, with cloud staircases, wreaths, comets and giant baubles in the sky. Has upgrades, goals and trees to unlock. Side-scrolling cannon distance game on a snowy evening.">
 <style>
 @font-face { font-family: GameFont; src: url(font.woff2); }
 :root { --bg: #33245f; --title: #fff; --btn: #e5263c; --btn-fg: #fff; --veil: rgb(38 20 66 / .58); }
@@ -14,7 +14,7 @@
 #sub { position: absolute; left: 20px; top: calc(20px + clamp(34px, 8vmin, 68px)); font: 700 15px/1.45 system-ui, sans-serif; }
 #gold { position: absolute; top: 18px; right: 18px; font-size: clamp(22px, 4.6vmin, 36px); }
 #gold::before { content: ''; display: inline-block; width: .72em; height: .72em; border-radius: 50%; margin-right: .3em; background: radial-gradient(circle at 35% 30%, #fff3c4 0 12%, #ffc83d 30%, #d98a12); }
-#pop { position: absolute; top: 25%; left: 0; right: 0; text-align: center; font-size: clamp(26px, 7vmin, 58px); opacity: 0; }
+#pop { position: absolute; top: 28%; left: 16px; right: 16px; text-wrap: balance; -webkit-text-stroke: 7px #2a1746; paint-order: stroke fill; text-align: center; font-size: clamp(26px, 7vmin, 58px); opacity: 0; }
 #pop.go { animation: pop 1.1s ease-out; }
 @keyframes pop { 0% { opacity: 0; transform: scale(.5) } 14% { opacity: 1; transform: scale(1.1) } 24%, 66% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-22px) } }
 @media (prefers-reduced-motion: reduce) { @keyframes pop { 0%, 80% { opacity: 1 } 100% { opacity: 0 } } }
@@ -27,19 +27,38 @@ body .scr.poster { justify-content: flex-end; background: linear-gradient(transp
 body .poster h1 { position: absolute; top: 0; opacity: 0; pointer-events: none; }
 body .poster button { margin-top: 8px; }
 body .scr button { box-shadow: 0 5px 0 #8e0f25, 0 9px 22px rgb(30 0 40 / .45); } body .scr .shop button { box-shadow: 0 4px 0 rgb(40 16 70 / .5); }
+#goals { position: absolute; top: 16px; left: 16px; margin: 0; padding: 0; list-style: none; font: 700 14px/1.3 system-ui, sans-serif; text-shadow: none; }
+#goals[hidden], #acts[hidden] { display: none; }
+#goals li { width: fit-content; margin-bottom: 5px; padding: 5px 11px; border-radius: 9px; background: rgb(30 12 56 / .72); } #goals b { color: #ffd23f; }
+#goal { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 9px 16px; border-radius: 12px; background: #fff; color: #3a1d4d; font: 700 15px/1.3 system-ui, sans-serif; text-align: center; text-shadow: none; opacity: 0; } #goal.go { animation: goal 2.6s; }
+@keyframes goal { 0% { opacity: 0 } 8%, 80% { opacity: 1 } 100% { opacity: 0 } }
+#acts { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: 10px; display: flex; gap: 10px; }
+#acts button { position: relative; width: 58px; height: 58px; padding: 7px; border: 0; border-radius: 50%; background: conic-gradient(#ffd23f calc(var(--n, 1) * 360deg), rgb(255 255 255 / .2) 0); pointer-events: auto; cursor: pointer; touch-action: none; }
+#acts button::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #35195c; } #acts svg { position: relative; display: block; width: 100%; height: 100%; }
+#acts b { position: absolute; right: -3px; top: -5px; min-width: 24px; padding: 4px 5px; border-radius: 12px; background: #fff; color: #3a1d4d; font: 400 16px/1 GameFont, sans-serif; text-shadow: none; }
+#acts .off svg { opacity: .35; }
+.rack { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+body .scr .rack button { display: flex; align-items: center; gap: 7px; min-height: 40px; margin: 0; padding: 6px 12px; border-radius: 20px; background: rgb(255 255 255 / .16); color: #fff; font: 600 13px/1 system-ui, sans-serif; box-shadow: none; }
+.rack button[aria-pressed=true] { outline: 3px solid #ffd23f; } .rack button[aria-disabled=true] { opacity: .6; cursor: default; }
+.rack i { width: 18px; height: 20px; clip-path: polygon(50% 0, 100% 100%, 0 100%); } .rack [aria-disabled=true] i { filter: grayscale(1) brightness(.7); }
+body .scr > button:last-child { position: sticky; bottom: 4px; flex: none; }
+@media (max-height: 480px) { #goal { top: 48px; } .rack { display: none; } }
+@media (max-width: 640px) { #goal { top: 144px; } }
+body .scr:not(.poster) { gap: 8px; }
 body .scr { overflow-y: auto; justify-content: safe center; text-shadow: 0 2px 0 rgb(30 12 50 / .4); }
-.shop { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(100%, 860px); }
-.scr .shop button { flex: 1 1 146px; max-width: 200px; min-height: 44px; margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff; color: #3a1d4d; font: 600 13px/1.3 system-ui, sans-serif; text-align: left; text-shadow: none; }
-.scr .shop b { display: block; font: 400 17px/1.15 GameFont, sans-serif; }
-.scr .shop i { display: flex; gap: 3px; margin: 6px 0; } .scr .shop i u { flex: 1; height: 6px; border-radius: 3px; background: #ddd3e6; } .scr .shop i u.on { background: #16935a; }
-.scr .shop em { font: 400 16px/1 GameFont, sans-serif; color: #b3142a; }
+.shop { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(100%, 780px); }
+.scr .shop button { flex: 1 1 22%; max-width: 200px; min-height: 44px; margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff; color: #3a1d4d; font: 600 13px/1.3 system-ui, sans-serif; text-align: left; text-shadow: none; }
+.scr .shop button { position: relative; } .scr .shop b { display: block; padding-right: 38px; font: 400 17px/1.15 GameFont, sans-serif; }
+.scr .shop i { display: flex; gap: 3px; margin: 7px 0 2px; } .scr .shop i u { flex: 1; height: 6px; border-radius: 3px; background: #ddd3e6; } .scr .shop i u.on { background: #16935a; }
+.scr .shop em { position: absolute; top: 11px; right: 12px; font: 400 16px/1 GameFont, sans-serif; color: #b3142a; }
 .scr .shop button[aria-disabled=true] { background: #cfc3dc; cursor: default; filter: none; transform: none; } .scr .shop button[aria-disabled=true] em { color: #5c4a70; }
 @media (max-width: 560px) { .scr .shop button { flex-basis: 40%; max-width: none; } }
-@media (max-height: 480px) { body .scr { gap: 7px; padding: 10px; } body .scr .big { font-size: 40px; } .scr .shop button span { display: none; } .scr .shop button { flex-basis: 110px; padding: 7px 10px; } }
+@media (max-height: 480px) { body .scr { gap: 7px; padding: 10px; } body .scr .big { font-size: 40px; } .scr .shop button span { display: none; } .scr .shop button { flex-basis: 22%; padding: 7px 10px; } }
 </style>
 </head>
 <body>
-<div id="hud" hidden><div id="dist"></div><div id="sub"></div><div id="gold"></div><div id="trip"><i id="me"></i></div><div id="pop" role="status"></div></div>
+<div id="hud" hidden><div id="dist"></div><div id="sub"></div><div id="gold"></div><div id="trip"><i id="me"></i></div><div id="goal" role="status"></div><ul id="goals" aria-label="Goals"></ul>
+<div id="acts" hidden><button type="button" tabindex="-1" id="a-pop" aria-label="Firecracker"><svg viewBox="0 0 40 40"><path d="M20 14c0-5 3-7 7-7" stroke="#ffe9b0" stroke-width="2.500" fill="none"/><circle cx="28" cy="7" r="4" fill="#ffd23f"/><rect x="13" y="14" width="14" height="22" rx="3" fill="#e5263c"/><path d="M13 20h14v4H13zM13 29h14v3H13z" fill="#ffd23f"/></svg><b></b></button><button type="button" tabindex="-1" id="a-wing" aria-label="Glide"><svg viewBox="0 0 40 40"><path d="M20 26C15 12 7 9 2 13c1 5 4 5 6 6 0 4 3 5 5 5 1 4 5 5 7 2Zm0 0c5-14 13-17 18-13-1 5-4 5-6 6 0 4-3 5-5 5-1 4-5 5-7 2Z" fill="#ffd23f"/></svg></button><button type="button" tabindex="-1" id="a-slam" aria-label="Slam"><svg viewBox="0 0 40 40"><path d="M13 3l7 10 7-10 1 16H12z" fill="#ff8a3d"/><circle cx="20" cy="25" r="11" fill="#e5263c"/><path d="M14 23l6 7 6-7" stroke="#fff" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="pop" role="status"></div></div>
 <script src="kit.js"></script>
 <script>
 const { rand, clamp, lerp, pick, TAU } = kit
@@ -66,24 +85,53 @@ const SHOP = [
   { id: 'ammo', name: 'Firecrackers', info: '+1 boost per flight' },
   { id: 'bounce', name: 'Springy trunk', info: 'Bouncier landings' },
   { id: 'magnet', name: 'Magnet', info: 'Pulls ornaments closer' },
-  { id: 'luck', name: 'The nice list', info: 'More boosts, less danger' },
+  { id: 'luck', name: 'The nice list', info: 'Safer, more boosts' },
+  { id: 'wings', name: 'Tinsel wings', info: 'Glide for longer' },
+  { id: 'slam', name: 'Meteor slam', info: 'More speed per slam' },
+  { id: 'wrap', name: 'Bubble wrap', info: 'Start with a shield', max: 3 },
 ]
-const save = { gold: 0, best: 0, runs: 0, pole: false, up: {}, ...kit.load('tannenboom', {}) }
+const maxed = (u) => u.max ?? COST.length
+
+/* ---------- height pays: the higher you are, the more every ornament is worth ---------- */
+const BANDS = [{ y: 0, x: 1, c: '#ffd23f' }, { y: 600, x: 2, c: '#7fe3ff', name: 'Above the rooftops' }, { y: 1400, x: 3, c: '#ff8ad0', name: 'Over the clouds' }, { y: 2150, x: 5, c: '#c9a0ff', name: 'Outer space' }]
+const band = (y) => { let i = 0; while (i < BANDS.length - 1 && y >= BANDS[i + 1].y) i++; return i }
+const pay = (n) => { const got = n * BANDS[band(G.y)].x; G.gold += got; return got }
+
+/* ---------- goals: three at a time, and new trees for finishing them ---------- */
+const GOALS = [
+  ['far', 300, 'Travel 300 m'], ['up', 60, 'Fly 60 m up'], ['boom', 2, 'Set off 2 explosions'], ['slam', 1, 'Do a meteor slam'], ['cloud', 1, 'Bounce on a cloud'], ['hoop', 2, 'Fly through 2 wreaths'],
+  ['gold', 60, 'Earn 60 ornaments in one flight'], ['up', 150, 'Fly 150 m up'], ['far', 1000, 'Travel 1,000 m'], ['chain', 5, 'Chain 5 boosts without landing'], ['drop', 100, 'Slam from 100 m up'], ['deer', 1, 'Ride a reindeer'],
+  ['cloud', 4, 'Bounce on 4 clouds'], ['gun', 1, 'Land in a second cannon'], ['up', 215, 'Reach outer space'], ['far', 2200, 'Reach the frozen lakes'], ['sleigh', 1, 'Bump into the big sleigh'], ['hoop', 8, 'Fly through 8 wreaths'],
+  ['planet', 1, 'Bounce off a giant bauble'], ['chain', 10, 'Chain 10 boosts without landing'], ['drop', 180, 'Slam from 180 m up'], ['gold', 500, 'Earn 500 ornaments in one flight'], ['comet', 1, 'Catch a comet'], ['far', 5000, 'Reach the North Pole'], ['far', 8000, 'Travel 8,000 m'],
+]
+const prize = (i) => 20 + i * 12
+const goals = () => GOALS.map((g, i) => [...g, i]).filter((g) => !save.done.includes(g[3])).slice(0, 3)
+const TREES = [
+  { name: 'Evergreen', at: 0, ink: '#0a3b33', c: ['#0c6b48', '#107b50', '#159058', '#1ea663', '#2bba6e', '#3fcd7c', '#58dc8c'] },
+  { name: 'Frosted', at: 3, ink: '#123a66', c: ['#2f7fb8', '#3b90c8', '#4aa3d8', '#62b8e6', '#80cbf0', '#a2def8', '#c8f0ff'] },
+  { name: 'Bubblegum', at: 6, ink: '#6a1048', c: ['#c02878', '#d23a8a', '#e44e9c', '#f066ae', '#f980be', '#ff9ccd', '#ffbcde'] },
+  { name: 'Solid gold', at: 11, ink: '#6a3a04', c: ['#b87408', '#cc860e', '#e09a18', '#f0ae28', '#fbc23e', '#ffd45e', '#ffe68a'] },
+  { name: 'Galaxy', at: 17, ink: '#160a3c', c: ['#33208a', '#4229a4', '#5636bf', '#6e48d6', '#8a5fe8', '#a97cf5', '#cba0ff'] },
+]
+const save = { gold: 0, best: 0, high: 0, runs: 0, pole: false, up: {}, done: [], tree: 0, slams: 0, glides: 0, ...kit.load('tannenboom', {}) }
 const lvl = (id) => clamp(save.up[id] | 0, 0, COST.length)
 const keep = () => kit.store('tannenboom', save)
 
 /* ---------- a run ---------- */
+let press = null
 let G = null, bits = [], rings = [], scars = [], later = [], time = 0, shake = 0, freeze = 0, flash = 0, flashed = 0
 const rope = Array.from({ length: 17 }, () => ({ x: 0, y: 0 }))
 const cam = { x: -220, y: 0, z: 1 }
 
+function showGoals() { el('goals').replaceChildren(...goals().map(([, , text, i]) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = `+${prize(i)}`; li.append(text, ' ', b); return li })) }
 function reset(demo = false) {
+  showGoals()
   G = window.game = {
     mode: 'aim', angle: 0.78, power: 0, x: 0, y: 0, vx: 0, vy: 0, rot: 0, spin: 0, needles: 1, ammo: 2 + lvl('ammo'),
-    gold: 0, high: 0, zone: 0, chain: 0, star: 0, rocket: 0, ride: 0, ice: false, down: false, still: 0, over: 0, wait: 0, why: '', sq: 0, demo,
-    things: [], nextGround: 900, nextAir: 1100, last: '',
+    gold: 0, high: 0, zone: 0, chain: 0, star: 0, big: 0, comet: 0, lift: 0, zap: 0, shield: lvl('wrap'), slam: 0, wing: 1, gliding: false, band: 0, base: 0, n: {}, won: [], rocket: 0, ride: 0, ice: false, down: false, still: 0, over: 0, wait: 0, why: '', sq: 0, demo,
+    things: [], nextGround: 900, nextAir: 1100, nextMid: 700, nextHigh: 900, nextSpace: 1200, last: '',
   }
-  bits = []; rings = []; scars = []; later = []
+  bits = []; rings = []; scars = []; later = []; press = null
   cam.x = -220; cam.y = 0; cam.z = 1
   el('hud').hidden = demo
   el('pop').classList.remove('go')
@@ -98,27 +146,38 @@ const wait = (t, fn) => later.push({ t, fn })
 /** Picks from [name, weight] pairs. */
 const weigh = (list) => { let r = Math.random() * list.reduce((s, q) => s + q[1], 0); for (const [n, w] of list) if ((r -= w) <= 0) return n; return list[0][0] }
 
+const SIZE = { lift: 44, bomb: 34, cane: 32, star: 32, deer: 46, cracker: 28, grow: 32, bubble: 32, hoop: 74, cloud: 100, storm: 80, sleigh: 84, comet: 50, planet: 120 }
+/** Fills one slice of the sky, a little ahead of the tree. */
+function layer(key, near, wide, lo, hi, list) {
+  while (G[key] < G.x + 4200) {
+    const at = G[key], y = rand(lo, hi), t = weigh(list)
+    if (t === 'coins') {
+      const n = 5 + Math.floor(rand(0, 4)), rise = rand(-60, 120)
+      for (let i = 0; i < n; i++) { const cy = y + Math.sin((i / (n - 1)) * Math.PI) * rise; G.things.push({ t: 'coin', x: at + i * 58, y: cy, r: 18, c: i % 3, b: band(cy), air: true }) }
+    } else if (t === 'cloud') {
+      // Clouds come as a staircase.
+      const n = Math.floor(rand(2, 4.5)), up = rand(20, 110); for (let i = 0; i < n; i++) G.things.push({ t, x: at + i * 330, y: Math.min(hi + 260, y + i * up), r: SIZE.cloud, s: rand(0, 6), air: true }); G[key] += (n - 1) * 330
+    } else if (t === 'hoop') { const tilt = rand(-0.25, 0.25); for (let i = 0; i < 3; i++) G.things.push({ t, x: at + i * 250, y: y + i * 250 * tilt, r: SIZE.hoop, s: i, air: true }); G[key] += 500 } else if (t === 'wind') { G.things.push({ t, x: at + 420, y, r: 60, w: 460, s: rand(0, 6), air: true }); G[key] += 700 } else G.things.push({ t, x: at, y, r: SIZE[t] * (t === 'planet' ? rand(0.8, 1.4) : 1), s: rand(0, 6), c: Math.floor(rand(0, 4)), air: true })
+    G[key] += rand(near, wide) * (1 + clamp(at / POLE, 0, 4) * 0.55)
+  }
+}
 function build() {
   const luck = lvl('luck')
   while (G.nextGround < G.x + 4200) {
     const at = G.nextGround, far = clamp(at / POLE, 0, 1), lakes = at / M > 2200 && at / M < 3500
-    let t = weigh([['tnt', 15 + luck * 1.3], ['crate', 7 + luck * 0.8], ['tramp', 11 + luck * 0.8], ['snowman', 14], ['ice', lakes ? 34 : 7], ['drift', 17 + far * 8 - luck * 2], ['chipper', at < 2500 || G.demo ? 0 : 5 + far * 7 - luck * 0.8]])
+    let t = weigh([['tnt', 15 + luck * 1.3], ['crate', 7 + luck * 0.8], ['tramp', 11 + luck * 0.8], ['snowman', 12], ['cocoa', 6 + luck * 0.5], ['ramp', 8 + luck * 0.5], ['gun', at < 2500 ? 0 : 2.2], ['ice', lakes ? 34 : 7], ['drift', 17 + far * 8 - luck * 2], ['chipper', at < 2500 || G.demo ? 0 : 5 + far * 7 - luck * 0.8]])
     // Two nasty things in a row would be no fun at all.
     if ((t === 'chipper' || t === 'drift') && (G.last === 'chipper' || G.last === 'drift')) t = 'tnt'
     G.last = t
-    const w = { tnt: 34, crate: 36, tramp: 52, snowman: 26, ice: 210, drift: 78, chipper: 56 }[t]
-    G.things.push({ t, x: at + w, y: 0, w, h: { tnt: 62, crate: 58, tramp: 40, snowman: 92, ice: 0, drift: 44, chipper: 84 }[t], s: Math.random() })
-    G.nextGround += w * 2 + rand(270, 600) + far * 170
+    const w = { tnt: 34, crate: 36, tramp: 52, cocoa: 46, ramp: 70, gun: 60, snowman: 26, ice: 210, drift: 78, chipper: 56 }[t]
+    G.things.push({ t, x: at + w, y: 0, w, h: { tnt: 62, crate: 58, tramp: 40, cocoa: 74, ramp: 60, gun: 104, snowman: 92, ice: 0, drift: 44, chipper: 84 }[t], s: Math.random() })
+    G.nextGround += w * 2 + rand(270, 600) + clamp(at / POLE, 0, 4) * 190
   }
-  while (G.nextAir < G.x + 4200) {
-    const at = G.nextAir, y = rand(230, 620 + Math.min(900, at / 24))
-    const t = weigh([['coins', 46], ['bomb', 13 + luck * 1.2], ['cane', 9 + luck], ['star', 5 + luck * 0.6], ['deer', 6 + luck * 0.6], ['cracker', 8]])
-    if (t === 'coins') {
-      const n = 5 + Math.floor(rand(0, 4)), rise = rand(-60, 120)
-      for (let i = 0; i < n; i++) G.things.push({ t: 'coin', x: at + i * 58, y: y + Math.sin((i / (n - 1)) * Math.PI) * rise, r: 18, c: i % 3, air: true })
-    } else G.things.push({ t, x: at, y, r: { bomb: 34, cane: 32, star: 32, deer: 46, cracker: 28 }[t], s: rand(0, 6), air: true })
-    G.nextAir += rand(330, 640)
-  }
+  const far = clamp(G.x / POLE, 0, 1)
+  layer('nextAir', 400, 760, 230, 540, [['coins', 40], ['bomb', 13 + luck * 1.2], ['cane', 8 + luck], ['star', 4 + luck * 0.5], ['deer', 3.5 + luck * 0.3], ['cracker', 6], ['grow', 4], ['bubble', 5], ['lift', 11]])
+  layer('nextMid', 250, 470, 640, 1320, [['cloud', 38], ['coins', 28], ['hoop', 17], ['storm', 9], ['wind', 11], ['bomb', 7], ['cracker', 5], ['bubble', 4], ['grow', 4], ['lift', 6]])
+  layer('nextHigh', 300, 560, 1450, 2080, [['coins', 32], ['cloud', 16], ['hoop', 15], ['wind', 14], ['sleigh', 9], ['star', 7], ['comet', 5 + far * 3], ['cracker', 5], ['cane', 6]])
+  layer('nextSpace', 320, 600, 2230, 3300, [['coins', 38], ['planet', 24], ['comet', 13], ['hoop', 13], ['star', 9]])
   G.things = G.things.filter((q) => !q.gone && q.x > G.x - 1900)
 }
 
@@ -147,17 +206,59 @@ const pop = (text) => { if (G.demo) return; const p = el('pop'); p.textContent =
 /** Every boost you catch before touching the snow again is worth more. */
 function chain(word) {
   G.chain++
-  const pay = G.chain * 2
-  G.gold += pay
+  count('chain', G.chain, true)
+  G.wing = Math.min(1, G.wing + 0.1)
+  pay(G.chain)
   pop(G.chain > 1 ? `${word} ×${G.chain}` : word)
   kit.tone({ f: kit.note(G.chain + 2, 330), to: kit.note(G.chain + 4, 330), d: 0.22, type: 'triangle', v: 0.22, at: 0.06 })
 }
 
+/** Keeps score of what happened in this flight, and hands out goal prizes. */
+function count(k, n = 1, max = false) {
+  if (G.demo) return
+  G.n[k] = max ? Math.max(G.n[k] ?? 0, n) : (G.n[k] ?? 0) + n
+  for (const [key, need, text, i] of goals()) if (key === k && G.n[k] >= need) {
+    save.done.push(i); save.gold += prize(i); keep(); G.won.push(text)
+    el('goal').textContent = `Goal done: ${text}. +${prize(i)}`; el('goal').classList.remove('go'); void el('goal').offsetWidth; el('goal').classList.add('go')
+    for (let j = 0; j < 4; j++) kit.tone({ f: kit.note(j * 2, 587), d: 0.18, type: 'triangle', v: 0.2, at: j * 0.08 })
+  }
+}
+const size = () => 1 + clamp(G.big * 2, 0, 1) * 0.9
+/** The far north is hard: boosts push less and turn up less often, so every flight ends one day. */
+const cold = () => clamp(G.x / POLE, 0, 4)
+const push = () => 1 / (1 + cold() * 1.1)
+/** Touching something, with its boost toned down by the cold. */
+function touchIt(q) {
+  const vx = G.vx, vy = G.vy, p = push()
+  HIT[q.t](q)
+  if (G.mode !== 'fly') return
+  if (G.vx > vx) G.vx = vx + (G.vx - vx) * p
+  if (G.vy > 0 && G.vy > vy) G.vy *= 0.5 + 0.5 * p
+}
+const flies = () => G?.mode === 'fly' && !G.demo && !kit.open()
+const SLAM = 500
+/** Turns height into speed: the farther it falls, the harder it goes. */
+function slam() {
+  if (!flies() || G.slam || G.y < SLAM || G.ride > 0 || G.comet > 0) return
+  G.slam = G.y; G.vy = -1500; G.vx *= 0.85; G.rocket = G.lift = 0; G.gliding = false; G.spin = 0; save.slams++
+  pop('Meteor slam!')
+  kit.tone({ f: 1200, to: 90, d: 0.7, type: 'sawtooth', v: 0.16 }); kit.noise({ d: 0.7, v: 0.35, f: 3000, to: 300, type: 'bandpass' })
+}
+function crash() {
+  const h = G.slam, power = clamp(h / 1500, 0.3, 2)
+  G.slam = 0
+  G.vx += Math.min(1000, h * 0.42) * (1 + lvl('slam') * 0.13) * push(); G.vy = 420 + Math.min(560, h * 0.3); G.spin = 8; G.sq = 0.5
+  boom(G.x, 30, 0.75 + power * 0.35, ['#ffb24a', '#7fe3ff', '#ffd23f', '#ff7a2f']); puff(26, 2.4); shed(8, 0.04)
+  // The shock wave clears the snow around it.
+  for (const q of G.things) if (!q.air && !q.gone && Math.abs(q.x - G.x) < 150 + h * 0.16 && ['drift', 'snowman', 'chipper'].includes(q.t)) { q.gone = true; pay(q.t === 'chipper' ? 25 : 5); boom(q.x, 30, 0.6) }
+  count('slam'); count('drop', Math.floor(h / M), true); chain('Slam')
+}
+
 function fire() {
   if (G?.mode !== 'aim') return
-  const speed = (900 + lvl('power') * 135) * (0.5 + 0.5 * G.power)
+  const speed = (G.base ? 1.12 : 1) * (900 + lvl('power') * 135) * (0.5 + 0.5 * G.power)
   G.mode = 'fly'
-  G.x = PIVOT.x + Math.cos(G.angle) * BARREL; G.y = PIVOT.y + Math.sin(G.angle) * BARREL
+  G.x = G.base + PIVOT.x + Math.cos(G.angle) * BARREL; G.y = PIVOT.y + Math.sin(G.angle) * BARREL
   G.vx = Math.cos(G.angle) * speed; G.vy = Math.sin(G.angle) * speed
   G.rot = Math.PI / 2 - G.angle; G.spin = rand(1.5, 3)
   G.fired = time; slack()
@@ -166,7 +267,8 @@ function fire() {
   if (G.power > 0.94) pop('Perfect shot!')
 }
 function cracker() {
-  if (G?.mode !== 'fly' || G.demo || G.ammo < 1 || G.wait > 0 || G.ride > 0) return
+  if (G?.mode !== 'fly' || G.demo || G.ammo < 1 || G.wait > 0 || G.ride > 0 || G.comet > 0) return
+  G.slam = 0
   G.ammo--; G.wait = 0.28; G.still = 0; G.down = false
   G.vy = Math.max(G.vy, 0) * 0.6 + 540; G.vx += 170
   G.spin = rand(3, 6)
@@ -174,43 +276,79 @@ function cracker() {
 }
 const act = () => { if (kit.open()) return; if (G?.mode === 'aim') fire(); else cracker() }
 
+/** A shield, a star or sheer size gets the tree past anything nasty. */
+function tough(q) {
+  if (G.star > 0 || G.big > 0) { q.gone = true; boom(q.x, 50, 1); pay(10); G.vy = Math.max(Math.abs(G.vy) * 0.8, 480); G.vx += 120; chain(G.big > 0 ? 'Squash!' : 'Take that!'); return true }
+  if (G.shield > 0) { G.shield--; q.gone = true; G.vy = Math.max(Math.abs(G.vy) * 0.8, 520); G.vx = Math.max(G.vx, 260); puff(16, 1.5); rings.push({ x: G.x, y: G.y, r: 20, to: 110, t: 0.35, a: 0 }); kit.tone({ f: 900, to: 1700, d: 0.12, v: 0.25 }); pop('Saved by the bubble!'); return true }
+  return false
+}
 /* ---------- touching things ---------- */
 const HIT = {
-  tnt(q) { q.gone = true; boom(q.x, 40, 1.1); for (let i = 0; i < 7; i++) bit({ k: 'gift', x: q.x, y: 50, vx: rand(-120, 520), vy: rand(300, 760), g: 700, r: rand(7, 13), life: rand(1, 1.7), c: pick(BULB) }); G.vx = Math.max(G.vx, 240) + 300; G.vy = rand(600, 720); G.spin = rand(5, 9); shed(12, 0.05); chain('Kaboom!') },
+  tnt(q) { q.gone = true; boom(q.x, 40, 1.1); for (let i = 0; i < 7; i++) bit({ k: 'gift', x: q.x, y: 50, vx: rand(-120, 520), vy: rand(300, 760), g: 700, r: rand(7, 13), life: rand(1, 1.7), c: pick(BULB) }); G.vx = Math.max(G.vx, 240) + 300; G.vy = rand(600, 720); G.spin = rand(5, 9); shed(12, 0.05); count('boom'); chain('Kaboom!') },
   crate(q) {
     q.gone = true; boom(q.x, 40, 0.8, ['#fff', '#7ce0ff', '#ff6fb0', '#ffe27a', '#8cf0a0'])
 for (let i = 0; i < 6; i++) wait(0.12 + i * 0.13, () => shell(G.x + rand(-120, 520), Math.max(260, G.y + rand(-120, 320)), BULB[i % 5]))
-    G.vx = Math.max(G.vx, 200) + 180; G.vy = rand(840, 960); G.spin = rand(4, 7); shed(8, 0.03); chain('Fireworks!')
+    G.vx = Math.max(G.vx, 200) + 180; G.vy = rand(840, 960); G.spin = rand(4, 7); shed(8, 0.03); count('boom'); chain('Fireworks!')
   },
   tramp(q) { if (G.vy > 60) return; q.hit = time; G.vy = Math.max(Math.abs(G.vy) * 1.03, 520) + 70; G.vx = Math.max(G.vx, 180) + 40; G.y = q.h + R; G.sq = 0.4; kit.tone({ f: 170, to: 620, d: 0.28, type: 'sine', v: 0.4 }); chain('Boing!') },
   snowman(q) {
-    q.gone = true; G.gold += 5; G.vx *= 0.94; G.vy = Math.max(Math.abs(G.vy) * 0.6, 280)
+    q.gone = true; pay(5); G.vx *= 0.94; G.vy = Math.max(Math.abs(G.vy) * 0.6, 280)
     for (let i = 0; i < 22; i++) bit({ k: 'snow', x: q.x + rand(-20, 20), y: rand(10, 90), vx: G.vx * 0.6 + rand(-180, 180), vy: rand(60, 380), g: 700, r: rand(6, 16), life: rand(0.5, 1.1), c: '#fff' })
     bit({ k: 'hat', x: q.x, y: 100, vx: G.vx * 0.5, vy: 420, g: 600, r: 14, life: 1.5, c: '#2a1a3a' })
     kit.noise({ d: 0.2, v: 0.45, f: 800, to: 200 }); pop('Sorry, snowman!')
   },
   drift(q) {
+    if (tough(q)) return
     q.gone = true
-    if (G.star > 0) { puff(30, 2); return }
     puff(34, 1.6); G.vx *= 0.52; G.vy = Math.abs(G.vy) * 0.3; G.spin *= 0.3; G.chain = 0
     kit.noise({ d: 0.4, v: 0.5, f: 500, to: 120 }); pop('Snowdrift')
   },
   chipper(q) {
-    if (G.star > 0) { q.gone = true; boom(q.x, 50, 1.3); G.vx += 350; G.vy = 700; chain('Take that!'); return }
+    if (tough(q)) return
     G.mode = 'over'; G.why = 'chipped'; G.over = 1.9; G.x = q.x; G.vx = G.vy = 0; q.eat = 1.5
     kit.noise({ d: 1.5, v: 0.6, f: 2600, to: 500, type: 'bandpass', q: 3 }); kit.tone({ f: 90, to: 60, d: 1.5, type: 'sawtooth', v: 0.3 })
   },
-  coin(q) { q.gone = true; G.gold++; G.pitch = time - (G.rang ?? 0) < 0.5 ? (G.pitch ?? 0) + 1 : 0; G.rang = time; kit.tone({ f: kit.note(G.pitch % 12, 660), d: 0.12, v: 0.13 }); for (let i = 0; i < 4; i++) bit({ k: 'spark', x: q.x, y: q.y, vx: rand(-160, 160), vy: rand(-160, 160), r: 2.5, life: 0.3, c: '#ffe27a' }) },
-  bomb(q) { q.gone = true; boom(q.x, q.y, 1); G.vx = Math.max(G.vx, 240) + 230; G.vy = Math.max(G.vy, 0) * 0.5 + 520; G.spin = rand(5, 9); shed(10, 0.04); chain('Kaboom!') },
+  coin(q) { q.gone = true; pay(1); count('gold', BANDS[band(G.y)].x); G.pitch = time - (G.rang ?? 0) < 0.5 ? (G.pitch ?? 0) + 1 : 0; G.rang = time; kit.tone({ f: kit.note(G.pitch % 12, 660), d: 0.12, v: 0.13 }); for (let i = 0; i < 4; i++) bit({ k: 'spark', x: q.x, y: q.y, vx: rand(-160, 160), vy: rand(-160, 160), r: 2.5, life: 0.3, c: '#ffe27a' }) },
+  bomb(q) { q.gone = true; boom(q.x, q.y, 1); G.vx = Math.max(G.vx, 240) + 230; G.vy = Math.max(G.vy, 0) * 0.5 + 520; G.spin = rand(5, 9); shed(10, 0.04); count('boom'); chain('Kaboom!') },
   cane(q) { q.gone = true; G.rocket = 1.7; kit.noise({ d: 1.7, v: 0.35, f: 500, to: 2600, type: 'bandpass' }); chain('Candy rocket!') },
   star(q) { q.gone = true; G.star = 7; for (let i = 0; i < 5; i++) kit.tone({ f: kit.note(i * 2, 523), d: 0.2, type: 'triangle', v: 0.2, at: i * 0.07 }); chain('Star power!') },
-  deer(q) { q.gone = true; G.ride = 2.4; G.star = Math.max(G.star, 0); for (let i = 0; i < 4; i++) kit.tone({ f: 1400, d: 0.07, type: 'triangle', v: 0.14, at: i * 0.14 }); chain('Reindeer ride!') },
+  deer(q) { q.gone = true; G.ride = 2.4; G.star = Math.max(G.star, 0); for (let i = 0; i < 4; i++) kit.tone({ f: 1400, d: 0.07, type: 'triangle', v: 0.14, at: i * 0.14 }); count('deer'); chain('Reindeer ride!') },
+  // Up to the sky.
+  cocoa(q) { if (q.hit > time - 1) return; q.hit = time; G.vy = rand(1180, 1330); G.vx = Math.max(G.vx, 260) + 60; G.y = Math.max(G.y, 110); G.spin = 5; for (let i = 0; i < 40; i++) wait(i * 0.012, () => bit({ k: 'snow', x: q.x + rand(-22, 22), y: 70, vx: rand(-70, 70), vy: rand(500, 1250), g: 900, r: rand(6, 15), life: rand(0.6, 1.2), c: pick(['#7a4630', '#a86a48', '#fff']) })); kit.noise({ d: 0.8, v: 0.5, f: 400, to: 2200 }); chain('Cocoa geyser!') },
+  ramp(q) { if (q.hit > time - 1) return; q.hit = time; const v0 = Math.max(Math.hypot(G.vx, G.vy * 0.5), 420); G.vx = v0 * 0.84; G.vy = clamp(v0 * 0.86, 480, 1250); G.y = Math.max(G.y, 90); G.spin = 6; puff(18, 1.5); kit.noise({ d: 0.35, v: 0.35, f: 700, to: 3000, type: 'bandpass' }); chain('Ski jump!') },
+  gun(q) { q.gone = true; G.mode = 'aim'; G.base = q.x; G.t = 0; G.angle = 0.8; G.vx = G.vy = 0; G.y = 60; G.x = q.x; G.slam = G.rocket = G.comet = G.lift = 0; G.gliding = false; G.chain++; G.fired = 0; pop('Second cannon! Fire again'); count('gun'); kit.tone({ f: 200, to: 500, d: 0.25, type: 'square', v: 0.15 }) },
+  cloud(q) { if (G.vy > -20 || G.slam || G.y < q.y - 10 || q.hit > time - 0.5) return; q.hit = time; G.vy = Math.max(-G.vy * 0.95, 660); G.vx += 25; G.sq = 0.35; G.spin = rand(3, 6); for (let i = 0; i < 12; i++) bit({ k: 'snow', x: G.x + rand(-60, 60), y: q.y + 20, vx: rand(-170, 170), vy: rand(20, 220), g: 200, r: rand(8, 18), life: 0.6, c: '#fff' }); kit.tone({ f: 260, to: 760, d: 0.24, v: 0.35 }); count('cloud'); chain('Cloud bounce!') },
+  storm(q) { q.gone = true; G.zap = 5; G.vx = Math.max(G.vx, 300) + 260; G.vy = Math.max(G.vy, 0) * 0.5 + 380; G.spin = 10; shed(8, 0.04); G.bolt = { x: q.x, y: q.y, t: time }; for (let i = 0; i < 26; i++) { const a = rand(0, TAU), v0 = rand(200, 700); bit({ k: 'spark', x: q.x, y: q.y, vx: Math.cos(a) * v0, vy: Math.sin(a) * v0, r: 3.4, life: rand(0.3, 0.7), c: pick(['#7fe3ff', '#ffffff', '#c9a0ff']) }) } kit.noise({ d: 0.5, v: 0.6, f: 5000, to: 200 }); chain('Supercharged!') },
+  lift(q) { q.gone = true; G.lift = 2.3; for (let i = 0; i < 4; i++) kit.tone({ f: 300 * 1.25 ** i, d: 0.16, v: 0.2, at: i * 0.07 }); chain('Up, up, up!') },
+  hoop(q) { q.gone = true; G.vx += 55; G.vy += 45; G.wing = Math.min(1, G.wing + 0.2); pay(2); rings.push({ x: q.x, y: q.y, r: 60, to: 120, t: 0.35, a: 0 }); for (let i = 0; i < 12; i++) bit({ k: 'needle', x: q.x, y: q.y + rand(-70, 70), vx: G.vx * 0.5 + rand(-120, 120), vy: rand(-60, 200), g: 300, r: 9, life: 0.8, c: pick(['#1ea663', '#e5263c', '#ffd23f']) }); count('hoop'); chain('Wreath!') },
+  sleigh(q) { q.gone = true; G.vx += 220; G.vy = Math.max(G.vy, 0) * 0.5 + 560; const got = pay(12); for (let i = 0; i < 26; i++) bit({ k: 'gift', x: q.x, y: q.y, vx: rand(-260, 620), vy: rand(100, 720), g: 560, r: rand(8, 15), life: rand(1.2, 2.2), c: pick(BULB) }); for (let i = 0; i < 4; i++) kit.tone({ f: 1500, d: 0.08, type: 'triangle', v: 0.16, at: i * 0.12 }); count('sleigh'); chain(`Sorry, boss! +${got}`) },
+  comet(q) { q.gone = true; G.comet = 2.5; G.slam = 0; kit.noise({ d: 2.5, v: 0.4, f: 700, to: 4200, type: 'bandpass' }); count('comet'); chain('Comet ride!') },
+  planet(q) { if (q.hit > time - 0.4) return; q.hit = time; const dx = G.x - q.x, dy = G.y - q.y, d = Math.hypot(dx, dy) || 1, out = Math.max(480, Math.hypot(G.vx, G.vy) * 0.8); G.vy = (dy / d) * out; G.vx = Math.max(G.vx * 0.9, Math.abs(dx / d) * out, 420) + 60; G.x = q.x + (dx / d) * (q.r + R + 4); G.y = q.y + (dy / d) * (q.r + R + 4); G.slam = 0; G.sq = 0.4; const got = pay(8); kit.tone({ f: 90, to: 330, d: 0.4, v: 0.45 }); count('planet'); chain(`Bauble bounce! +${got}`) },
+  grow(q) { q.gone = true; G.big = 6; for (let i = 0; i < 4; i++) kit.tone({ f: 220 * 1.33 ** i, d: 0.14, type: 'square', v: 0.12, at: i * 0.08 }); chain('Giant tree!') },
+  bubble(q) { q.gone = true; G.shield = Math.min(3, G.shield + 1); kit.tone({ f: 600, to: 1500, d: 0.2, v: 0.25 }); pop('Bubble shield') },
   cracker(q) { q.gone = true; G.ammo++; kit.tone({ f: 500, to: 1000, d: 0.16, type: 'triangle', v: 0.25 }); pop('+1 firecracker') },
 }
 
 function move(dt) {
-  G.wait -= dt; G.star = Math.max(0, G.star - dt)
-  if (G.ride > 0) {
+  G.wait -= dt; G.star = Math.max(0, G.star - dt); G.big = Math.max(0, G.big - dt); G.zap = Math.max(0, G.zap - dt)
+  const held = !G.demo && (press?.glide || kit.keys.has('ArrowUp') || kit.keys.has('KeyW') || kit.keys.has('ShiftLeft'))
+  const was = G.gliding
+  G.gliding = held && G.wing > 0 && !G.slam && G.ride <= 0 && G.comet <= 0 && G.rocket <= 0 && G.lift <= 0 && G.y > R + 12
+  if (G.gliding && !was) { save.glides++; kit.noise({ d: 0.3, v: 0.2, f: 900, to: 2600, type: 'bandpass' }) }
+  if (G.slam) {
+    G.vy = Math.max(G.vy - 1500 * dt, -2100); G.rot = lerp(G.rot % TAU, Math.PI - 0.25, Math.min(1, dt * 14)); G.spin = 0
+    for (let i = 0; i < 2; i++) bit({ k: 'fire', x: G.x + rand(-26, 26), y: G.y + 40, vx: G.vx * 0.3, vy: rand(60, 260), r: rand(12, 26), life: 0.35, c: pick(['#7fe3ff', '#fff', '#ff8a3d']) })
+  } else if (G.comet > 0) {
+    G.comet -= dt; G.vx = lerp(G.vx, Math.max(G.vx, 1900), dt * 5); G.vy = lerp(G.vy, -40, dt * 4); G.rot = lerp(G.rot % TAU, 1.35, dt * 9); G.spin = 0
+    for (let i = 0; i < 3; i++) bit({ k: 'fire', x: G.x - 40, y: G.y + rand(-24, 24), vx: G.vx * 0.35, vy: rand(-50, 50), r: rand(14, 34), life: 0.5, c: pick(['#7fe3ff', '#c9a0ff', '#ffffff']) })
+    if (G.comet <= 0) { G.vy = 200; G.spin = 3 }
+  } else if (G.lift > 0) {
+    G.lift -= dt; G.vy = lerp(G.vy, 430, dt * 5); G.rot = lerp(G.rot % TAU, Math.sin(time * 4) * 0.15, dt * 8); G.spin = 0
+    if (G.lift <= 0) { G.spin = 3; for (let i = 0; i < 14; i++) bit({ k: 'snow', x: G.x + rand(-50, 50), y: G.y + 150 + rand(-30, 30), vx: rand(-200, 200), vy: rand(-60, 200), g: 300, r: rand(3, 7), life: 0.5, c: pick(BULB) }); kit.noise({ d: 0.12, v: 0.3, f: 3000 }) }
+  } else if (G.gliding) {
+    G.wing = Math.max(0, G.wing - dt / (1.3 + lvl('wings') * 0.4)); G.vy = lerp(G.vy, Math.max(G.vy - 60 * dt, -55), dt * 6); G.rot = lerp(G.rot % TAU, 1.25, dt * 9); G.spin = 0
+    if (Math.random() < dt * 30) bit({ k: 'spark', x: G.x - 40, y: G.y + rand(-30, 30), vx: G.vx * 0.4, vy: rand(-60, 20), r: 2.6, life: 0.6, c: '#ffd23f' })
+  } else if (G.ride > 0) {
     G.ride -= dt; G.vx = lerp(G.vx, Math.max(G.vx, 1050), dt * 5); G.vy = lerp(G.vy, clamp((560 - G.y) * 1.2, -160, 260), dt * 4)
     G.rot = lerp(G.rot % TAU, 0.35, dt * 8); G.spin = 0
     if (Math.random() < dt * 40) bit({ k: 'spark', x: G.x - 50, y: G.y - 40, vx: G.vx * 0.3, vy: rand(-90, 90), r: 3, life: 0.6, c: pick(['#ffe27a', '#fff']) })
@@ -219,12 +357,14 @@ function move(dt) {
     G.rocket -= dt; G.vx += 620 * dt; G.vy = lerp(G.vy, 190, dt * 5); G.rot = lerp(G.rot % TAU, 1.3, dt * 9); G.spin = 0
     for (let i = 0; i < 2; i++) bit({ k: 'fire', x: G.x - 60, y: G.y - 14, vx: G.vx * 0.4, vy: rand(-60, 60), r: rand(9, 20), life: 0.35, c: pick(['#fff', '#ff6fb0', '#e5263c']) })
     if (G.rocket <= 0) G.spin = 3
-  } else G.vy -= GRAV * dt
-  G.vx = Math.min(G.vx * Math.exp(-0.05 * dt), 2300); G.vy = clamp(G.vy, -1500, 1400)
+  } else G.vy -= GRAV * (G.y > 3500 ? 1.4 : lerp(1, 0.6, clamp((G.y - 1400) / 1200, 0, 1))) * dt
+  G.vx = Math.min(G.vx * Math.exp(-(0.05 + cold() * 0.035) * dt), 2300); G.vy = clamp(G.vy, -2100, 1400)
   G.x += G.vx * dt; G.y += G.vy * dt; G.rot += G.spin * dt
   G.high = Math.max(G.high, G.y)
+  count('up', Math.floor((G.y - R) / M), true); count('far', Math.floor(G.x / M), true)
+  const b0 = band(G.y); if (b0 > G.band && !G.demo) { G.band = b0; pop(`${BANDS[b0].name}! ×${BANDS[b0].x}`) }
 
-  const pull = 40 + lvl('magnet') * 42
+  const pull = 40 + lvl('magnet') * 42 + (G.zap > 0 ? 260 : 0), me = R * size()
   G.ice = false
   for (const q of G.things) {
     if (q.gone || q.x - G.x > 400 || q.x - G.x < -400) continue
@@ -232,16 +372,18 @@ function move(dt) {
     if (q.air) {
       const d = Math.hypot(dx, q.y - G.y)
       if (q.t === 'coin' && d < pull + 60) { const s = Math.min(1, dt * 13); q.x -= dx * s; q.y += (G.y - q.y) * s }
-      if (d < q.r + R) HIT[q.t](q)
-    } else if (q.t === 'ice') { if (Math.abs(dx) < q.w) G.ice = true } else if (Math.abs(dx) < q.w + 20 && G.y - R < q.h) HIT[q.t](q)
+      if (q.t === 'wind') { if (Math.abs(dx) < q.w && Math.abs(q.y - G.y) < q.r + 24 && !G.slam) { G.vx += 420 * push() * dt; G.vy = lerp(G.vy, (q.y - G.y) * 1.5 + 30, dt * 5); if (!q.felt) { q.felt = true; kit.noise({ d: 0.6, v: 0.25, f: 600, to: 2400, type: 'bandpass' }); chain('Jet stream!') } } } else if (d < q.r + me) touchIt(q)
+    } else if (q.t === 'ice') { if (Math.abs(dx) < q.w) G.ice = true } else if (Math.abs(dx) < q.w + 20 * size() && G.y - me < q.h && !(G.slam && ['drift', 'snowman', 'chipper'].includes(q.t))) touchIt(q)
     if (G.mode !== 'fly') return
   }
 
-  if (G.y <= R && G.vy <= 0) {
-    G.y = R
-    const b = lvl('bounce'), hard = -G.vy, soft = G.star > 0 || G.ice
+  if (G.slam && G.y <= me) { G.y = me; crash(); return }
+  if (G.y <= me && G.vy <= 0) {
+    G.y = me
+    G.wing = Math.min(1, G.wing + 0.06)
+    const b = lvl('bounce'), hard = -G.vy, soft = G.star > 0 || G.big > 0 || G.ice
     if (hard > 110) {
-      G.vy = hard * (G.star > 0 ? 0.8 : 0.43 + b * 0.034)
+      G.vy = hard * (G.star > 0 || G.big > 0 ? 0.8 : 0.43 + b * 0.034)
       if (!soft) G.vx *= 0.69 + b * 0.026
       G.spin = clamp(G.vx / 130, 0.6, 8) * rand(0.6, 1.1)
       if (!soft) G.chain = 0
@@ -288,8 +430,9 @@ function step(dt) {
   if (G.mode === 'aim') {
     const k = kit.axis()
     G.angle = clamp(G.angle - k.y * dt * 0.9 + k.x * -dt * 0.9, 0.12, 1.4)
+    if (G.base) { const e = 1 - Math.exp(-dt * 6); cam.x = lerp(cam.x, G.base - 220, e); cam.y = lerp(cam.y, 0, e); cam.z = lerp(cam.z, 1, e); G.sq = 0; if (G.t > 6) { G.power = Math.max(G.power, 0.7); fire(); return } }
     if (!kit.open()) { G.t = (G.t ?? 0) + dt; G.power = 0.5 - 0.5 * Math.cos(G.t * 3.6) }
-  } else if (G.mode === 'fly') { for (let i = 0; i < 2 && G.mode === 'fly'; i++) move(dt / 2) } else if (G.mode === 'over') {
+  } else if (G.mode === 'fly') { if (press && !press.used && !press.glide && time - press.t > 0.2) press.glide = true; for (let i = 0; i < 2 && G.mode === 'fly'; i++) move(dt / 2) } else if (G.mode === 'over') {
     G.over -= dt
     if (G.why === 'chipped' && G.over > 0.4) for (let i = 0; i < 3; i++) bit({ k: 'needle', x: G.x + 78, y: 104, vx: rand(120, 420), vy: rand(160, 420), g: 520, r: rand(4, 10), life: rand(0.7, 1.5), c: pick(['#1d9a62', '#38b878', '#a86a3c', '#c98d58', '#ffc83d', '#e5263c']) })
     if (G.over <= 0) finish()
@@ -316,9 +459,14 @@ function step(dt) {
 function hud() {
   if (G.demo) return
   const m = Math.max(0, Math.floor(G.x / M))
-  el('dist').textContent = G.mode === 'aim' ? '' : `${m.toLocaleString('en-US')} m`
-  el('sub').textContent = G.mode === 'aim' ? '' : `${Math.max(0, Math.round((G.y - R) / M))} m up${save.best ? `. Best ${save.best.toLocaleString('en-US')} m` : ''}`
-  el('trip').hidden = G.mode === 'aim'
+  const first = G.mode === 'aim' && !G.base
+  el('goals').hidden = !first; el('acts').hidden = G.mode === 'aim' || G.mode === 'done'
+  el('dist').textContent = first ? '' : `${m.toLocaleString('en-US')} m`
+  el('sub').textContent = first ? '' : `${Math.max(0, Math.round((G.y - R) / M))} m up${G.band >= 0 && band(G.y) ? `, ornaments ×${BANDS[band(G.y)].x}` : ''}${save.best ? `. Best ${save.best.toLocaleString('en-US')} m` : ''}`
+  el('trip').hidden = first
+  el('a-pop').lastChild.textContent = G.ammo; el('a-pop').classList.toggle('off', !G.ammo)
+  el('a-wing').style.setProperty('--n', G.wing); el('a-wing').classList.toggle('off', G.wing <= 0.02)
+  el('a-slam').classList.toggle('off', G.y < SLAM && !G.slam); el('a-slam').style.setProperty('--n', clamp(G.y / SLAM, 0, 1))
   el('me').style.left = `${clamp(m / 50, 0, 100)}%`
   el('gold').textContent = (save.gold + G.gold).toLocaleString('en-US')
 }
@@ -326,14 +474,15 @@ function hud() {
 /* ---------- after the landing ---------- */
 function finish() {
   G.mode = 'done'
-  const m = Math.floor(G.x / M), record = m > save.best, bonus = Math.floor(m / 25), won = G.gold + bonus
-  save.gold += won; save.best = Math.max(save.best, m); save.runs++
+  const m = Math.floor(G.x / M), record = m > save.best, up = Math.round((G.high - R) / M), bonus = Math.floor(m / 25) + Math.floor(up / 5), won = G.gold + bonus
+  save.gold += won; save.best = Math.max(save.best, m); save.high = Math.max(save.high, up); save.runs++
   keep()
   window.postHighScore?.(m)
   el('hud').hidden = true
   const lines = [
+    ...(G.won.length ? [`${G.won.length > 1 ? `${G.won.length} goals` : 'Goal'} done: ${G.won.join(', ')}`] : []),
     G.why === 'chipped' ? 'The tree is now mulch.' : G.needles < 0.15 ? 'What landed was mostly a stick.' : `Landed with ${Math.round(G.needles * 100)}% of its needles.`,
-    record && save.runs > 1 ? `New record! +${won} ornaments` : `+${won} ornaments. Best ${save.best.toLocaleString('en-US')} m`,
+    `${record && save.runs > 1 ? 'New record!' : `Best ${save.best.toLocaleString('en-US')} m.`} Highest point ${up} m up. +${won.toLocaleString('en-US')} ornaments`,
   ]
   const s = kit.screen({ big: `${m.toLocaleString('en-US')} m`, lines, button: 'Launch again', go: () => reset() })
   shop(s)
@@ -344,12 +493,12 @@ function shop(s) {
   const purse = document.createElement('p')
   const paint = () => {
     purse.textContent = `${save.gold.toLocaleString('en-US')} ornaments to spend`
-    box.innerHTML = SHOP.map((u) => { const n = lvl(u.id), full = n >= COST.length; return `<button type="button" id="buy-${u.id}" aria-disabled="${full || save.gold < COST[n]}"><b>${u.name}</b><span>${u.info}</span><i aria-label="Level ${n} of ${COST.length}">${COST.map((_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i><em>${full ? 'Full' : COST[n]}</em></button>` }).join('')
+    box.innerHTML = SHOP.map((u) => { const n = lvl(u.id), full = n >= maxed(u); return `<button type="button" id="buy-${u.id}" aria-disabled="${full || save.gold < COST[n]}"><b>${u.name}</b><span>${u.info}</span><i aria-label="Level ${n} of ${maxed(u)}">${COST.slice(0, maxed(u)).map((_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i><em>${full ? 'Full' : COST[n]}</em></button>` }).join('')
   }
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return
     const id = b.id.slice(4), n = lvl(id)
-    if (n >= COST.length || save.gold < COST[n]) { kit.tone({ f: 160, to: 110, d: 0.15, type: 'square', v: 0.12 }); return }
+    if (n >= maxed(SHOP.find((u) => u.id === id)) || save.gold < COST[n]) { kit.tone({ f: 160, to: 110, d: 0.15, type: 'square', v: 0.12 }); return }
     save.gold -= COST[n]; save.up[id] = n + 1; keep(); paint()
     el(b.id).focus({ preventScroll: true })
     kit.tone({ f: 520, to: 1040, d: 0.18, type: 'triangle', v: 0.25 })
@@ -358,6 +507,12 @@ function shop(s) {
   box.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() })
   paint()
   s.insertBefore(box, s.lastChild); s.insertBefore(purse, box)
+  // Trees to wear, one more for every few goals.
+  const rack = document.createElement('div'); rack.className = 'rack'
+  const dress = () => { rack.innerHTML = TREES.map((t, i) => { const open = save.done.length >= t.at; return `<button type="button" id="tree-${i}" aria-pressed="${save.tree === i}" aria-disabled="${!open}"><i style="background:linear-gradient(90deg,${t.c[0]},${t.c[3]},${t.c[6]})"></i>${open ? t.name : `${save.done.length} of ${t.at} goals`}</button>` }).join('') }
+  rack.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.id.slice(5); if (save.done.length < TREES[i].at) return; save.tree = i; keep(); dress(); el(b.id).focus({ preventScroll: true }); kit.tone({ f: 660, to: 880, d: 0.1, v: 0.2 }) })
+  rack.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() })
+  dress(); s.insertBefore(rack, s.lastChild)
 }
 
 /* ---------- drawing ---------- */
@@ -454,7 +609,7 @@ function sleigh(px, py, s) {
 }
 
 function sky(V, m) {
-  const { top, low } = mood(m), high = clamp(cam.y / 2600, 0, 0.75), up = mix(top, [10, 8, 34], high), down = mix(low, top, high)
+  const { top, low } = mood(m), high = clamp(cam.y / 2300, 0, 0.88), up = mix(top, [10, 8, 34], high), down = mix(low, top, high)
   const g = x.createLinearGradient(0, 0, 0, V.floor); g.addColorStop(0, css(mix(up, INK, 0.25))); g.addColorStop(0.45, css(mix(up, down, 0.3))); g.addColorStop(0.8, css(mix(up, down, 0.85))); g.addColorStop(1, css(mix(down, [255, 236, 200], 0.25)))
   x.fillStyle = g; x.fillRect(0, 0, v.w, v.h)
   for (let i = 0; i < 110; i++) { const a = (0.2 + 0.6 * hash(i + 50)) * (0.4 + high + 0.25 * Math.sin(time * 2 + i)), px = hash(i) * v.w, py = hash(i + 200) ** 1.4 * V.floor * 0.66; x.globalAlpha = clamp(a, 0, 1); ball('#fff', px, py, 0.6 + hash(i + 90) * 1.2); if (i % 16 === 0) { line('#fff', 0.8, px - 6, py, px + 6, py); line('#fff', 0.8, px, py - 6, px, py + 6) } }
@@ -542,7 +697,7 @@ function crowd(X, Y, k) {
 const ORDER = Array.from({ length: 21 }, (_, i) => (i * 8 + 3) % 21)
 /** The hero. Its needles are 21 wedges that vanish one by one as it takes a beating. */
 function tree(face = 'fly') {
-  const lost = Math.round((1 - G.needles) * 21), INKED = '#0a3b33'
+  const lost = Math.round((1 - G.needles) * 21), look = TREES[save.tree] ?? TREES[0], INKED = look.ink
   line('#4a2618', 15, 0, 52, 0, 10); line('#7a4630', 11, 0, 52, 0, 10); line('#6b3f2a', 6, 0, 10, 0, -50); line('#a56a48', 3, 3, 50, 3, 14); oval('#e0b080', 0, 56, 5.500, 2.500)
   for (let t = 2; t >= 0; t--) {
     const top = -58 + t * 21, bot = -14 + t * 25, w = 28 + t * 10.5
@@ -551,7 +706,7 @@ function tree(face = 'fly') {
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 7; i++) {
       if (ORDER[t * 7 + i] < lost) continue
       if (!pass) { x.fillStyle = INKED; wedge(i, 2.6); x.fill(); continue }
-      x.fillStyle = ['#0c6b48', '#107b50', '#159058', '#1ea663', '#2bba6e', '#3fcd7c', '#58dc8c'][i]
+      x.fillStyle = look.c[i]
       const [mid, dip] = wedge(i, 0); x.fill()
       x.strokeStyle = 'rgb(255 255 255 / .2)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(mid * 0.4, top + (dip - top) * 0.55); x.lineTo(mid * 0.86, dip - 1); x.stroke()
       oval('#f2fbff', mid * 0.98, dip + 1.6, w / 8.5, 2.7, (mid / w) * -0.45)
@@ -559,11 +714,11 @@ function tree(face = 'fly') {
     for (let i = 0; i < 5; i++) { const q = -0.74 + i * 0.37, lx = q * w, ly = bot - 9 - q * q * 8 + (i % 2) * 3, c = BULB[(i + t * 2) % 5]; if (ORDER[(i * 4 + t) % 21] < lost - 6) continue; glow(c, lx, ly, 14, 0.8 * lit(i + t * 2)); ball(c, lx, ly, 3.9); ball('#fff', lx - 1.1, ly - 1.3, 1.3) }
   }
   glow('#ffd23f', 0, -62, 40, 0.75); starShape('#a85d08', 0, -61, 17.500); starShape('#ffc21f', 0, -62, 15); starShape('#fff0a0', 1, -63, 8.500)
-  if (face === 'dead') { for (const s of [-1, 1]) { line('#0a3b33', 7, s * 11 - 5, -9, s * 11 + 5, 1); line('#0a3b33', 7, s * 11 + 5, -9, s * 11 - 5, 1); line('#fff', 3.400, s * 11 - 5, -9, s * 11 + 5, 1); line('#fff', 3.400, s * 11 + 5, -9, s * 11 - 5, 1) } line('#5a1024', 4, -8, 15, -3, 11, 3, 15, 8, 11); return }
+  if (face === 'dead') { for (const s of [-1, 1]) { line(INKED, 7, s * 11 - 5, -9, s * 11 + 5, 1); line(INKED, 7, s * 11 + 5, -9, s * 11 - 5, 1); line('#fff', 3.400, s * 11 - 5, -9, s * 11 + 5, 1); line('#fff', 3.400, s * 11 + 5, -9, s * 11 - 5, 1) } line('#5a1024', 4, -8, 15, -3, 11, 3, 15, 8, 11); return }
   const fall = face === 'fly' && G.vy < -260, joy = face === 'fly' && (G.star > 0 || G.rocket > 0 || G.ride > 0 || G.vy > 420), blink = Math.sin(time * 1.7) > 0.985
   for (const s of [-1, 1]) {
     ball(INKED, s * 11, -4, 11.500)
-    if (blink) { ball('#1ea663', s * 11, -4, 9.800); line(INKED, 3, s * 11 - 6, -2, s * 11, 1, s * 11 + 6, -2); continue }
+    if (blink) { ball(look.c[3], s * 11, -4, 9.800); line(INKED, 3, s * 11 - 6, -2, s * 11, 1, s * 11 + 6, -2); continue }
     ball('#fff', s * 11, -4, 9.800); ball('#2a1230', s * 11 + (face === 'aim' ? 0 : 2.500), -4 + (face === 'aim' ? -3.500 : fall ? 2 : 0), fall ? 2.800 : 5.200); ball('#fff', s * 11 + 0.500, -7, 2)
     line(INKED, 3.200, s * 6, fall ? -20 : -17, s * 17, fall || face === 'aim' ? -15 : -19)
   }
@@ -573,7 +728,7 @@ function tree(face = 'fly') {
   if (joy) { x.moveTo(-11, 8); x.quadraticCurveTo(0, 12, 11, 8); x.quadraticCurveTo(9, 23, 0, 23); x.quadraticCurveTo(-9, 23, -11, 8); x.fill(); oval('#ff6f8a', 0, 20, 5, 3); line('#fff', 2.400, -8, 10.500, 8, 10.500) } else { x.ellipse(0, 15, fall ? 7 : 6, fall ? 9 : 6, 0, 0, TAU); x.fill(); oval('#ff6f8a', 0, fall ? 20 : 18, 4, 2.500) }
 }
 
-function cannon() {
+function lot() {
   glow('#ff9d86', -120, -120, 260, 0.35)
   pine(-236, 4, 200, '#0c4a48', '#1d7a68', '#f2ecff'); pine(-20 - 150, 2, 120, '#0f5650', '#25907a', '#f2ecff')
   box('#5a3324', -198, -152, 10, 152); box('#5a3324', -98, -152, 10, 152); box('#7a1024', -218, -192, 154, 62, 9); box('#d6263e', -218, -194, 154, 56, 9); box('#ff5d6c', -212, -190, 142, 5, 3); words('Fresh trees', -141, -155, 28)
@@ -587,22 +742,24 @@ function cannon() {
   x.fillStyle = '#d6263e'; x.beginPath(); x.moveTo(-16, -73); x.quadraticCurveTo(-8, -98, 16, -106); x.quadraticCurveTo(12, -90, 16, -73); x.fill(); box('#fff', -18, -78, 36, 9, 4.500); ball('#fff', 17, -106, 6)
   line('#1f9f60', 8, -11, -48, -24, -56, -15, -65); line('#1f9f60', 8, 11, -48, 24, -56, 15, -65); ball('#f7c6a0', -15, -66, 4.500); ball('#f7c6a0', 15, -66, 4.500)
   line('#2a1a3a', 2.200, -8, -65, -5, -67, -2, -65); line('#2a1a3a', 2.200, 2, -65, 5, -67, 8, -65); line('#7a1024', 2, -4, -57, 4, -57); x.restore()
+}
+function cannon(empty = false) {
   oval('rgb(50 24 90 / .3)', 10, 4, 92, 9)
   // Barrel with the tree inside it.
-  const kick = G.fired ? Math.max(0, 0.35 - (time - G.fired)) * 90 : 0, tremble = G.mode === 'aim' ? Math.sin(time * 60) * G.power * 1.2 : 0
-  x.save(); x.translate(0, -PIVOT.y); x.rotate(-G.angle); x.translate(-kick, tremble)
-  if (G.mode === 'aim') { x.save(); x.translate(BARREL - 2, 0); x.rotate(Math.PI / 2); x.beginPath(); x.rect(-80, -100, 160, 104); x.clip(); tree('aim'); x.restore() }
+  const angle = empty ? 0.8 : G.angle, kick = G.fired && !empty ? Math.max(0, 0.35 - (time - G.fired)) * 90 : 0, loaded = G.mode === 'aim' && !empty, tremble = loaded ? Math.sin(time * 60) * G.power * 1.2 : 0
+  x.save(); x.translate(0, -PIVOT.y); x.rotate(-angle); x.translate(-kick, tremble)
+  if (loaded) { x.save(); x.translate(BARREL - 2, 0); x.rotate(Math.PI / 2); x.beginPath(); x.rect(-80, -100, 160, 104); x.clip(); tree('aim'); x.restore() }
   const tube = () => { x.beginPath(); x.moveTo(-40, -38); x.quadraticCurveTo(-68, 0, -40, 38); x.lineTo(BARREL, 31); x.lineTo(BARREL, -31); x.closePath() }
   tube(); x.strokeStyle = '#4a1030'; x.lineWidth = 6; x.stroke(); x.fillStyle = '#fff'; x.fill()
   x.save(); tube(); x.clip(); for (let i = -2; i < 6; i++) poly('#e5263c', i * 38, -42, i * 38 + 20, -42, i * 38 - 6, 42, i * 38 - 26, 42); const bg = x.createLinearGradient(0, -38, 0, 38); bg.addColorStop(0, 'rgb(255 255 255 / .1)'); bg.addColorStop(0.2, 'rgb(255 255 255 / .6)'); bg.addColorStop(0.36, 'rgb(255 255 255 / 0)'); bg.addColorStop(0.55, 'rgb(60 10 80 / 0)'); bg.addColorStop(1, 'rgb(60 10 80 / .6)'); x.fillStyle = bg; x.fillRect(-70, -42, 220, 84); x.restore()
   for (const [a, w, h] of [[BARREL - 12, 22, 78], [18, 13, 74]]) { const g = x.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#ffc21f'); g.addColorStop(0.22, '#fff3b0'); g.addColorStop(0.5, '#ffc21f'); g.addColorStop(1, '#a85d08'); box('#4a1030', a - 2, -h / 2 - 2, w + 4, h + 4, 6); box(g, a, -h / 2, w, h, 5) }
-  ball('#a85d08', -58, 0, 11); ball('#ffc21f', -59, -2, 8.500); if (G.mode === 'aim') { line('#c9b38a', 3, -40, -36, -48, -50, -40, -58); glow('#ffb24a', -40, -58, 44, 0.9); starShape('#fff3c4', -40, -58, 9 + rand(0, 4), time * 9, 6, 0.4) }
+  ball('#a85d08', -58, 0, 11); ball('#ffc21f', -59, -2, 8.500); if (loaded) { line('#c9b38a', 3, -40, -36, -48, -50, -40, -58); glow('#ffb24a', -40, -58, 44, 0.9); starShape('#fff3c4', -40, -58, 9 + rand(0, 4), time * 9, 6, 0.4) }
   x.restore()
   poly('#4a2618', -62, -8, 48, -8, 24, -74, -22, -74); poly('#7a4630', -40, -14, 36, -14, 18, -68, -16, -68)
   for (const [r, c] of [[46, '#3a1c14'], [41, '#a86a48'], [31, '#5a3324']]) ball(c, -4, -45, r)
   for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4 - kick * 0.02, c = Math.cos(a) * 34, s = Math.sin(a) * 34; line('#c98a60', 7, -4 - c, -45 - s, -4 + c, -45 + s) }
   ball('#a85d08', -4, -45, 12); ball('#ffc21f', -5, -46.500, 9); ball('#fff3b0', -7, -49, 3)
-  if (G.mode === 'aim' && !G.demo) {
+  if (loaded && !G.demo) {
     // Power gauge, wrapped around the muzzle side.
     const from = -1.5, to = -0.05, r = 226
     x.lineCap = 'round'; x.strokeStyle = 'rgb(36 14 60 / .75)'; x.lineWidth = 30; x.beginPath(); x.arc(0, -PIVOT.y, r, from, to); x.stroke(); x.lineCap = 'butt'
@@ -615,6 +772,32 @@ const cracked = (a, b, s, on = true) => { x.save(); x.translate(a, b); x.scale(s
 const DRAW = {
   tnt() { oval('rgb(50 24 90 / .3)', 0, 3, 46, 6); box('#4a0a1c', -38, -63, 76, 63, 7); for (const i of [-1, 0, 1]) { box('#e5263c', i * 23 - 11, -60, 22, 57, 5); box('#ff7f8a', i * 23 - 7, -58, 5, 53, 2); box('#8e0f25', i * 23 + 5, -58, 6, 53, 2) } box('#4a0a1c', -40, -45, 80, 28, 3); box('#fff', -39, -43, 78, 24, 2); words('TNT', 0, -23, 23, '#3a1220'); line('#c9b38a', 3.500, 0, -62, 4, -74, 14, -77); glow('#ffb24a', 14, -77, 46 + Math.sin(time * 20) * 6, 0.95); starShape('#fff3c4', 14, -77, 8 + Math.sin(time * 31) * 3, time * 8, 6, 0.4) },
   crate() { oval('rgb(50 24 90 / .3)', 0, 3, 48, 6); for (const [i, c] of [[-21, '#4fc8ff'], [0, '#ff7ad0'], [21, '#ffd23f']]) { box('#3a1c30', i - 9.500, -81, 19, 44, 3); box(c, i - 7.500, -79, 15, 42, 2); box('rgb(255 255 255 / .5)', i - 4, -79, 4, 42); poly('#3a1c30', i - 14, -78, i, -99, i + 14, -78); poly('#fff', i - 10, -80, i, -95, i + 10, -80); glow(c, i, -84, 26, lit(i)) } box('#3a1c14', -41, -50, 82, 50, 5); for (let j = 0; j < 3; j++) { box('#a86a48', -38, -47 + j * 15.500, 76, 13.500, 2); box('#c98a60', -38, -47 + j * 15.500, 76, 3.500, 2) } box('#7a4630', -38, -47, 9, 45); box('#7a4630', 29, -47, 9, 45); starShape('#7a4208', 0, -23, 18); starShape('#ffd84a', 0, -24, 14.500) },
+  cocoa(q) {
+    const hot = clamp(1 - (time - (q.hit ?? -9)), 0, 1); oval('rgb(50 24 90 / .3)', 0, 3, 58, 7); glow('#ff8a3d', 0, -84, 90, 0.5)
+    if (hot) for (const [w, c] of [[38, '#5a3324'], [26, '#a86a48'], [11, '#e8c8a0']]) box(c, -w / 2, -70 - 620 * hot, w, 620 * hot, w / 2)
+    x.strokeStyle = '#6a0c20'; x.lineWidth = 17; x.beginPath(); x.arc(46, -38, 19, -1.5, 1.6); x.stroke(); x.strokeStyle = '#e5263c'; x.lineWidth = 10; x.beginPath(); x.arc(46, -38, 19, -1.6, 1.7); x.stroke()
+    poly('#6a0c20', -51, -76, 51, -76, 42, 0, -42, 0); poly('#e5263c', -47, -74, 47, -74, 39, -3, -39, -3); poly('#ff7f8a', -41, -74, -31, -74, -28, -3, -35, -3); starShape('#fff', 4, -36, 17, 0, 6, 0.4)
+    oval('#6a0c20', 0, -76, 51, 12); oval('#fff', 0, -77, 47, 10); oval('#6b3f2a', 0, -76, 42, 8); for (const [a, b] of [[-20, 0], [4, 2], [22, -2]]) box('#fff', a - 8, -86 + b + Math.sin(time * 4 + a) * 2, 16, 12, 4)
+    for (let i = 0; i < 3; i++) { const t = (time * 0.6 + i / 3) % 1; x.globalAlpha = (1 - t) * 0.5; ball('#fff', (i - 1) * 20 + Math.sin(t * 6 + i) * 8, -92 - t * 70, 7 + t * 9); x.globalAlpha = 1 }
+  },
+  ramp() { oval('rgb(50 24 90 / .3)', 6, 3, 86, 7); x.fillStyle = '#9d98d8'; x.beginPath(); x.moveTo(-88, 3); x.quadraticCurveTo(20, -4, 74, -84); x.lineTo(82, 3); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(-88, 3); x.quadraticCurveTo(20, -4, 74, -84); x.quadraticCurveTo(66, -26, -10, 3); x.fill(); for (const [a, b] of [[-14, -14], [20, -34], [48, -60]]) { x.save(); x.translate(a, b); x.rotate(-0.35 - a * 0.008); poly('#1fa3e0', -9, 6, 3, 0, -9, -6, -3, 0); x.restore() } line('#7a4630', 4, 74, -84, 74, -120); poly('#e5263c', 74, -121, 106, -110, 74, -98) },
+  gun() { cannon(true); x.globalAlpha = 0.6 + 0.4 * Math.sin(time * 6); poly('#ffd23f', -13, -196, 13, -196, 0, -176); x.globalAlpha = 1 },
+  cloud(q) { const s = clamp(0.4 - (time - (q.hit ?? -9)), 0, 1) * Math.sin((time - (q.hit ?? 0)) * 26); x.translate(0, Math.sin(time * 1.3 + q.s) * 5); x.scale(1 + s * 0.5, 1 - s * 0.7); glow('#ffffff', 0, 0, 150, 0.35); cloud(0, 22, 108, q.s, '#e6e2ff', '#ffffff'); oval('#ffffff', 6, -22, 58, 19); for (const e of [-15, 17]) { ball('#4a3a86', e, -4, 4.600); ball('#fff', e + 1.500, -5.500, 1.600); glow('#ff8ad0', e * 1.9, 5, 14, 0.7) } line('#4a3a86', 3, -5, 5, 1, 9, 7, 5); x.globalAlpha = 0.5 + 0.5 * Math.sin(time * 5 + q.s); poly('#4fc8ff', -8, -52, 0, -63, 8, -52, 0, -56); x.globalAlpha = 1 },
+  storm(q) { x.translate(rand(-1, 1), Math.sin(time * 1.6 + q.s) * 5); glow('#7fe3ff', 0, 0, 160, 0.35 + 0.15 * Math.sin(time * 5)); cloud(0, 16, 100, q.s, '#3b2f78', '#7a6cc8'); for (const e of [-15, 17]) { ball('#fff', e, -6, 7); ball('#1a1030', e + 2, -5, 3.500); line('#1a1030', 4, e - 9 * Math.sign(e), -11, e + 8 * Math.sign(e), -17) } poly('#fff3c4', -6, 22, 14, 22, 5, 42, 18, 42, -8, 78, 0, 52, -13, 52); glow('#ffd23f', 2, 50, 44, 0.8) },
+  hoop(q) { const w = 30 + Math.sin(time * 2 + q.s) * 3; glow('#5fe39a', 0, 0, 130, 0.35); for (const [c, l] of [['#0a3b33', 25], ['#1ea663', 17]]) { x.strokeStyle = c; x.lineWidth = l; x.beginPath(); x.ellipse(0, 0, w, 74, 0, 0, TAU); x.stroke() } for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU, px = Math.cos(a) * w, py = Math.sin(a) * 74; line('#58dc8c', 3, px, py, px + Math.cos(a + 0.7) * 10, py + Math.sin(a + 0.7) * 10); if (i % 3 === 0) { const c = BULB[(i / 3 + q.s) % 5 | 0]; glow(c, px, py, 22, lit(i)); ball(c, px, py, 5.500) } } poly('#e5263c', 0, 74, -19, 62, -19, 88); poly('#e5263c', 0, 74, 19, 62, 19, 88); ball('#ff7f8a', 0, 74, 6) },
+  wind(q) { for (let i = 0; i < 16; i++) { const t = (hash(i + q.s) + time * (0.55 + hash(i) * 0.4)) % 1, a = -q.w + t * q.w * 2, b = (hash(i * 3 + 2) - 0.5) * 2 * q.r, l = 60 + hash(i + 9) * 90; x.globalAlpha = Math.sin(t * Math.PI) * 0.75; x.strokeStyle = i % 3 ? '#d8f6ff' : '#7fe3ff'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(a - l, b); x.quadraticCurveTo(a - l / 2, b + Math.sin(time * 3 + i) * 9, a, b); x.stroke() } x.globalAlpha = 0.5; for (let i = 0; i < 4; i++) { const a = -q.w * 0.6 + i * q.w * 0.4; line('#fff', 7, a - 11, -17, a + 7, 0, a - 11, 17) } x.globalAlpha = 1 },
+  sleigh(q) {
+    x.translate(0, Math.sin(time * 2 + q.s) * 8); x.rotate(-0.08); glow('#ffd23f', 0, 0, 170, 0.4)
+    x.save(); x.translate(150, -8); x.scale(0.8, 0.8); deer(); x.restore(); line('#ffd23f', 3, 50, -8, 130, -16)
+    ball('#8a4a06', -34, -44, 36); ball('#c98a3a', -36, -46, 32); line('#8a4a06', 4, -46, -76, -32, -88, -24, -76); for (const [a, c] of [[-52, '#4fc8ff'], [-26, '#ff7ad0']]) { box(c, a, -86, 22, 20, 3); box('#fff', a + 9, -86, 4, 20) }
+    ball('#b3142a', 26, -44, 25); ball('#f7c6a0', 30, -68, 13); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(17, -68); x.quadraticCurveTo(24, -36, 42, -48); x.quadraticCurveTo(47, -58, 43, -66); x.quadraticCurveTo(32, -60, 17, -68); x.fill(); ball('#2a1230', 35, -72, 2.200); poly('#e5263c', 16, -76, 44, -80, 8, -100); ball('#fff', 8, -100, 5); line('#fff', 6, 16, -76, 44, -80)
+    x.fillStyle = '#6a0c20'; x.beginPath(); x.moveTo(-74, -50); x.quadraticCurveTo(-70, 10, -30, 12); x.lineTo(44, 12); x.quadraticCurveTo(76, 4, 70, -38); x.quadraticCurveTo(50, -18, 10, -24); x.quadraticCurveTo(-50, -26, -74, -50); x.fill(); x.fillStyle = '#e5263c'; x.beginPath(); x.moveTo(-68, -42); x.quadraticCurveTo(-64, 6, -28, 7); x.lineTo(42, 7); x.quadraticCurveTo(68, 0, 65, -26); x.quadraticCurveTo(48, -13, 10, -19); x.quadraticCurveTo(-46, -21, -68, -42); x.fill(); line('#ffd23f', 5, -58, -26, -10, -11, 44, -11); line('#ffd23f', 6, -66, 28, 60, 28, 82, 12); line('#ffd23f', 4, -36, 12, -36, 28); line('#ffd23f', 4, 36, 12, 36, 28)
+  },
+  comet(q) { glow('#7fe3ff', 0, 0, 150, 0.9); for (let i = 0; i < 5; i++) poly(['#c9a0ff', '#7fe3ff', '#ffffff', '#7fe3ff', '#c9a0ff'][i], -10, -26 + i * 10, -150 - Math.sin(time * 12 + i * 2) * 26 - (2 - Math.abs(i - 2)) * 30, -20 + i * 10, -10, -14 + i * 10); ball('#2a5aa8', 0, 0, 36); ball('#7fe3ff', 0, 0, 32); ball('#d8f6ff', 6, -6, 22); starShape('#fff', 5, -4, 17, time * 2, 6, 0.4) },
+  planet(q) { const r0 = q.r, c = [['#e5263c', '#8e0f25', '#ff8a96'], ['#1fa3e0', '#12578c', '#8fdcf5'], ['#ff9d1f', '#a8480a', '#ffd98a'], ['#8a5fe8', '#3c2496', '#cba0ff']][q.c]; glow(c[0], 0, 0, r0 * 2.1, 0.6); ball(c[1], 0, 0, r0); x.save(); x.beginPath(); x.arc(0, 0, r0, 0, TAU); x.clip(); ball(c[0], r0 * 0.12, -r0 * 0.12, r0 * 0.94); x.rotate(-0.3); for (const y of [-0.42, 0.06, 0.5]) { box('#fff3dc', -r0 * 1.2, y * r0, r0 * 2.4, r0 * 0.13); for (let i = -4; i < 5; i++) ball(c[2], i * r0 * 0.27, (y - 0.13) * r0, r0 * 0.05) } x.restore(); oval('rgb(255 255 255 / .7)', r0 * 0.42, -r0 * 0.52, r0 * 0.12, r0 * 0.22, 0.7); box('#8a4a06', -r0 * 0.2, -r0 * 1.17, r0 * 0.4, r0 * 0.24, 5); box('#ffd23f', -r0 * 0.17, -r0 * 1.14, r0 * 0.34, r0 * 0.16, 4); x.strokeStyle = '#ffd23f'; x.lineWidth = r0 * 0.06; x.beginPath(); x.arc(0, -r0 * 1.24, r0 * 0.1, 0, TAU); x.stroke(); oval('#4a2408', -r0 * 0.2, r0 * 0.24, r0 * 0.06, r0 * 0.09); oval('#4a2408', r0 * 0.24, r0 * 0.24, r0 * 0.06, r0 * 0.09) },
+  lift(q) { x.translate(0, Math.sin(time * 2 + q.s) * 6); glow('#ff8ad0', 0, -10, 100, 0.5); balloons(0, 46, 0.62) },
+  grow(q) { x.rotate(Math.sin(time * 2 + q.s) * 0.15); glow('#5fe39a', 0, 0, 88, 0.8); box('#0a3b33', -19, -20, 38, 50, 11); box('#5fe39a', -16, -17, 32, 44, 9); box('#fff', -16, -4, 32, 20); poly('#1ea663', 0, -3, 9, 8, -9, 8); poly('#1ea663', 0, 2, 11, 15, -11, 15); box('#0a3b33', -10, -34, 20, 16, 4); box('#ffd23f', -8, -32, 16, 12, 3); box('rgb(255 255 255 / .5)', -12, -14, 4, 38, 2) },
+  bubble(q) { bubble(38); x.scale(0.3, 0.3); pine(0, 52, 100, '#0c6b48', '#3fcd7c', '#fff') },
   tramp(q) { const s = Math.max(0, 0.45 - (time - (q.hit ?? -9))) * 70 * Math.sin((time - (q.hit ?? 0)) * 30); oval('rgb(50 24 90 / .3)', 0, 3, 62, 6); for (const [a, b] of [[-46, -54], [46, 54], [-14, -19], [14, 19]]) line('#4b3d78', 7, a, -34, b, 0); oval('#16305c', 0, -37, 60, 15); oval('#4fc8ff', 0, -39, 57, 13.500); oval('#fff', -2, -41, 54, 11); oval('#4fc8ff', 0, -39, 51, 10.500); oval('#241a48', 0, -38 + s * 0.4, 45, 8); x.globalAlpha = 0.5 + 0.5 * Math.sin(time * 6); poly('#fff', -9, -66, 0, -77, 9, -66, 0, -70); poly('#fff', -9, -80, 0, -91, 9, -80, 0, -84); x.globalAlpha = 1 },
   snowman() { oval('rgb(50 24 90 / .3)', 0, 3, 40, 6); line('#5a3324', 4.500, -18, -50, -44, -68, -52, -64); line('#5a3324', 4.500, 18, -50, 44, -66, 48, -74); for (const [a, r] of [[-27, 30], [-68, 21.500]]) { ball('#8f8fd0', 0, a, r + 1.500); ball('#c3c6f2', 0, a, r); ball('#fff', r * 0.14, a - r * 0.1, r * 0.86) } for (const a of [-20, -32]) ball('#2a1a3a', 3, a, 3); box('#13794a', -19, -57, 38, 10, 5); box('#1f9f60', 5, -54, 11, 24, 4); ball('#2a1a3a', -8, -73, 3.200); ball('#2a1a3a', 7, -73, 3.200); poly('#ff8a3d', 0, -70, 0, -63, -24, -65); for (let i = 0; i < 4; i++) ball('#2a1a3a', -7 + i * 5, -58.500 + (i % 3 ? 1.500 : 0), 1.400); box('#2a1a3a', -23, -91, 46, 7, 3); box('#2a1a3a', -15, -119, 30, 30, 3); box('#e5263c', -15, -99, 30, 8); oval('#fff', 0, -119, 14, 3.500) },
   ice(q) { oval('#e8f6ff', 0, 10, q.w + 7, 17); oval('#3f9fcc', 0, 10, q.w, 14); oval('#8fdcf5', 0, 8, q.w - 6, 11); x.globalAlpha = 0.55; oval('#fff3dc', q.w * 0.3, 8, q.w * 0.3, 4); x.globalAlpha = 1; line('#fff', 2.500, -q.w * 0.6, 5, -q.w * 0.2, 5); line('#fff', 2, -q.w * 0.45, 11, -q.w * 0.2, 11); line('#fff', 2.500, q.w * 0.1, 13, q.w * 0.5, 12) },
@@ -628,13 +811,18 @@ const DRAW = {
     for (const e of [-14, 18]) { ball('#fff', e, -62, 11); ball('#2a1230', e - 4, -61, 5); line('#4a2408', 5, e - 11, e < 0 ? -78 : -70, e + 11, e < 0 ? -70 : -78) } line('#4a2408', 4, -18, -43, -8, -38, 10, -38, 22, -43); for (let i = 0; i < 4; i++) poly('#fff', -12 + i * 8, -40, -4 + i * 8, -40, -8 + i * 8, -33)
     for (const w of [-14, 30]) { ball('#1a1030', w, -14, 16); ball('#6f62a0', w, -14, 8); ball('#c9c0e8', w - 1, -15, 4) } glow('#ff3d55', 42, -92, 40, lit(0)); ball('#ff3d55', 42, -90, 6); x.restore()
   },
-  coin(q) { const c = [['#ffd23f', '#b86a08'], ['#ff5a6e', '#8e0f25'], ['#4fc8ff', '#12578c']][q.c], b = Math.sin(time * 4 + q.x * 0.01) * 3; glow(c[0], 0, b, 34, 0.55); ball(c[1], 0, b, 16); ball(c[0], 1, b - 1, 13); ball('rgb(255 255 255 / .3)', 3, b - 3, 9); ball('#fff', 5, b - 6, 3.600); box('#7a4208', -6, b - 22, 12, 9, 2); box('#ffe9b0', -4.500, b - 20.500, 9, 6, 1.500) },
+  coin(q) { if (q.b) { const c = BANDS[q.b].c, b = Math.sin(time * 4 + q.x * 0.01) * 3; x.translate(0, b); x.scale(0.7 + 0.3 * Math.abs(Math.cos(time * 2.4 + q.x * 0.02)), 1); glow(c, 0, 0, 46, 0.75); poly('#2a1746', 0, -24, 19, -5, 0, 24, -19, -5); poly(c, 0, -20, 15, -5, 0, 19, -15, -5); poly('#fff', 0, -20, 15, -5, 2, -5); poly('rgb(255 255 255 / .55)', 0, -20, 2, -5, -15, -5); return } const c = [['#ffd23f', '#b86a08'], ['#ff5a6e', '#8e0f25'], ['#4fc8ff', '#12578c']][q.c], b = Math.sin(time * 4 + q.x * 0.01) * 3; glow(c[0], 0, b, 34, 0.55); ball(c[1], 0, b, 16); ball(c[0], 1, b - 1, 13); ball('rgb(255 255 255 / .3)', 3, b - 3, 9); ball('#fff', 5, b - 6, 3.600); box('#7a4208', -6, b - 22, 12, 9, 2); box('#ffe9b0', -4.500, b - 20.500, 9, 6, 1.500) },
   bomb(q) { x.translate(0, Math.sin(time * 2 + q.s) * 6); x.rotate(Math.sin(time * 1.4 + q.s) * 0.08); line('#ffe9d0', 2, 0, -30, 0, -2); oval('#6a0c20', 0, -58, 29, 33); oval('#e5263c', 0, -58, 26.500, 30.500); oval('#ff5a6e', 4, -62, 20, 23); oval('rgb(255 255 255 / .75)', 10, -74, 5, 8, 0.5); poly('#6a0c20', -6, -22, 6, -22, 0, -31); for (const i of [-13, 0, 13]) { box('#4a0a1c', i - 8, -6, 16, 40, 4); box('#e5263c', i - 6, -4, 12, 36, 3); box('#ff9aa4', i - 3, -4, 4, 36) } box('#241a48', -23, 5, 46, 13, 3); glow('#5fe39a', 0, 11.500, 26, lit(q.s)); ball('#5fe39a', 0, 11.500, 4) },
   cane(q) { x.rotate(1.1 + Math.sin(time * 2 + q.s) * 0.1); glow('#ff7ad0', 0, 0, 78, 0.6); for (const [c, w, d] of [['#6a0c20', 21, []], ['#fff', 16, []], ['#e5263c', 16, [9, 11]]]) { x.strokeStyle = c; x.lineWidth = w; x.lineCap = d.length ? 'butt' : 'round'; x.setLineDash(d); x.beginPath(); x.moveTo(-7, 28); x.lineTo(-7, -12); x.arc(7, -12, 14, Math.PI, 0); x.stroke() } x.setLineDash([]); poly('#4fc8ff', -16, 14, -30, 36, -16, 32); poly('#4fc8ff', 2, 14, 16, 36, 2, 32); poly('#ff8a3d', -15, 36, 1, 36, -7, 62 + Math.sin(time * 30) * 7); poly('#fff3c4', -11, 36, -3, 36, -7, 48 + Math.sin(time * 34) * 4) },
   star(q) { const w = Math.sin(time * 2 + q.s) * 0.25; glow('#ffd23f', 0, 0, 105 + Math.sin(time * 5) * 10, 0.85); x.globalAlpha = 0.3; starShape('#fff3c4', 0, 0, 62, time * 0.6, 8, 0.25); x.globalAlpha = 1; starShape('#8a4a06', 0, 1, 37, w); starShape('#ffc21f', 0, 0, 32, w); starShape('#fff0a0', 1, -1, 19, w); ball('#4a2408', -6, -1, 2.600); ball('#4a2408', 7, -1, 2.600); line('#4a2408', 2, -3, 5, 0.500, 7, 4, 5) },
   deer() { glow('#ffd23f', 0, 0, 90, 0.4); deer() },
   cracker(q) { glow('#ff8a3d', 0, 0, 62, 0.7); cracked(0, Math.sin(time * 3 + q.s) * 4, 1.3) },
 }
+/** A bunch of balloons tied at one point. */
+function balloons(a, b, s) { [[-46, -120, 0], [44, -126, 2], [-20, -160, 3], [24, -172, 1], [0, -122, 4]].forEach(([p, q, c], i) => { const px = a + (p + Math.sin(time * 2 + i) * 4) * s, py = b + q * s; line('#ffe9d0', 1.8, a, b, px, py + 30 * s); oval('#3a1250', px, py, 27 * s + 2, 32 * s + 2); oval(BULB[c], px, py, 27 * s, 32 * s); oval('rgb(255 255 255 / .3)', px + 5 * s, py - 6 * s, 17 * s, 20 * s); oval('rgb(255 255 255 / .85)', px + 10 * s, py - 14 * s, 4 * s, 8 * s, 0.5) }) }
+function bubble(r) { glow('#7fe3ff', 0, 0, r * 1.7, 0.45); ball('rgb(170 235 255 / .22)', 0, 0, r); x.strokeStyle = 'rgb(225 250 255 / .9)'; x.lineWidth = 3.500; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); oval('rgb(255 255 255 / .85)', r * 0.46, -r * 0.52, r * 0.1, r * 0.2, 0.75); ball('rgb(255 255 255 / .7)', -r * 0.5, r * 0.5, r * 0.07) }
+/** Wings of gold tinsel. */
+function wings() { const f = Math.sin(time * 14) * 0.18; for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.rotate(-0.15 + f); for (const [c, g] of [['#8a4a06', 5], ['#ffd23f', 0], ['#fff3b0', -7]]) { x.fillStyle = c; x.beginPath(); x.moveTo(14, 14 + g); x.bezierCurveTo(40, -62 - g, 104, -66 - g, 124 + g, -40); x.quadraticCurveTo(112, -22, 98, -22 + g); x.quadraticCurveTo(94, -4, 76, -4 + g); x.quadraticCurveTo(70, 14, 50, 12 + g); x.quadraticCurveTo(34, 26, 14, 14 + g); x.fill() } x.restore() } }
 function deer() {
   const f = Math.sin(time * 13), o = '#4a2318'
   for (const [c, w] of [[o, 12], ['#8a4a2e', 7.500]]) for (const [a, s] of [[-26, f], [-17, -f], [22, -f], [31, f]]) line(c, w, a, 8, a + s * 12, 25, a + s * 19 - 5, 40)
@@ -654,7 +842,7 @@ function draw() {
   const X = (a) => (a - cam.x) * k, Y = (b) => floor - (b - cam.y) * k
   const at = (a, b, fn, s = 1) => { x.save(); x.translate(X(a), Y(b)); x.scale(k * s, k * s); fn(); x.restore() }
   // Clouds up high, so that height feels like height.
-  for (let i = Math.floor((cam.x * 0.7) / 620) - 1; i <= (cam.x * 0.7 + V.span.w) / 620 + 1; i++) { const cy = 720 + hash(i + 77) * 1500, px = (i * 620 + hash(i + 5) * 300 - cam.x * 0.7) * k, py = floor - (cy - cam.y) * k; if (py > -160 * k && py < v.h + 200) { x.globalAlpha = 0.85; cloud(px, py, (170 + hash(i) * 130) * k, i, css(mix(up, down, 0.55)), css(mix(down, WHITE, 0.55))); x.globalAlpha = 1 } }
+  for (let i = Math.floor((cam.x * 0.7) / 620) - 1; i <= (cam.x * 0.7 + V.span.w) / 620 + 1; i++) { const cy = 620 + hash(i + 77) * 1700, px = (i * 620 + hash(i + 5) * 300 - cam.x * 0.7) * k, py = floor - (cy - cam.y) * k; if (py > -160 * k && py < v.h + 200) { x.globalAlpha = 0.4; cloud(px, py, (170 + hash(i) * 130) * k, i, css(mix(up, down, 0.55)), css(mix(down, WHITE, 0.55))); x.globalAlpha = 1 } }
   scenery(V, S)
   const gy = Y(0)
   if (gy < v.h + 20) {
@@ -675,8 +863,9 @@ function draw() {
   }
   if (G?.demo) logo()
   if (G) {
-    if (X(300) > 0 && !G.demo) at(0, 0, cannon)
-    const seen = G.things.filter((q) => X(q.x) > -260 * k && X(q.x) < v.w + 260 * k)
+    if (X(300) > 0 && !G.demo) at(0, 0, () => { lot(); if (G.base) cannon(true) })
+    if (X(G.base + 500) > 0 && !G.demo) at(G.base, 0, () => cannon())
+    const seen = G.things.filter((q) => X(q.x) > -Math.max(260, q.w ?? 0) * k && X(q.x) < v.w + (q.w ?? 260) * k && Y(q.y) < v.h + 260 * k && Y(q.y) > -260 * k)
     for (const q of seen) if (q.t === 'ice') at(q.x, 0, () => DRAW.ice(q))
     const flying = G.mode !== 'aim' && G.why !== 'chipped'
     // Its shadow on the snow shows where the tree is.
@@ -691,12 +880,17 @@ function draw() {
       if (n > 1050) { x.globalAlpha = clamp((n - 1050) / 1800, 0, 0.6); for (let i = 0; i < 7; i++) { const o = (i - 3) * 19, l = 90 + hash(i + Math.floor(time * 20)) * 190; line('#fff', 3.4 * k, X(G.x - cx * 70 - cy * o), Y(G.y - cy * 70 + cx * o), X(G.x - cx * (70 + l) - cy * o), Y(G.y - cy * (70 + l) + cx * o)) } x.globalAlpha = 1 }
       if (G.star > 0) { const a = G.star < 1.5 && Math.floor(time * 6) % 2 ? 0.3 : 0.95; at(G.x, G.y, () => { glow('#ffd23f', 0, 0, 170 + Math.sin(time * 12) * 12, a); x.globalAlpha = 0.35 * a; starShape('#fff3c4', 0, 0, 118, time * 1.5, 9, 0.35); x.globalAlpha = 1 }) } else glow('#ffd9b0', X(G.x), Y(G.y), 120 * k, 0.28)
       if (G.ride > 0) at(G.x, G.y - 56, () => { x.scale(1.35, 1.35); deer() })
-      at(G.x, G.y, () => { x.scale(1.18 * (1 + G.sq), 1.18 * (1 - G.sq)); x.rotate(G.rot); if (G.rocket > 0) { x.save(); x.translate(30, 20); DRAW.cane({ s: 0 }); x.restore() } tree(G.mode === 'over' || G.mode === 'done' ? 'dead' : 'fly') })
+      if (G.bolt && time - G.bolt.t < 0.25) { const p = [X(G.bolt.x), Y(G.bolt.y)]; for (let i = 1; i <= 6; i++) p.push(X(lerp(G.bolt.x, G.x, i / 6) + rand(-26, 26)), Y(lerp(G.bolt.y, G.y, i / 6) + rand(-26, 26))); line('#7fe3ff', 11 * k, ...p); line('#fff', 4 * k, ...p) }
+      if (G.zap > 0) at(G.x, G.y, () => { glow('#7fe3ff', 0, 0, 180, 0.5); for (let i = 0; i < 3; i++) { const a = rand(0, TAU), p = []; for (let j = 0; j < 4; j++) p.push(Math.cos(a + j * 0.3) * (64 + rand(0, 22)), Math.sin(a + j * 0.3) * (64 + rand(0, 22))); line('#d8f6ff', 3, ...p) } })
+      if (G.lift > 0) at(G.x, G.y, () => balloons(0, -40, 1))
+      if (G.slam) at(G.x, G.y, () => { glow('#ff8a3d', 0, 10, 190, 0.9); poly('rgb(255 210 63 / .55)', -58, 10, 0, -260 - rand(0, 40), 58, 10, 0, 74); poly('rgb(255 255 255 / .6)', -30, 14, 0, -170 - rand(0, 30), 30, 14, 0, 66) })
+      at(G.x, G.y, () => { const big = 1.18 * size(); x.scale(big * (1 + G.sq), big * (1 - G.sq)); x.rotate(G.rot); if (G.gliding) wings(); if (G.rocket > 0) { x.save(); x.translate(30, 20); DRAW.cane({ s: 0 }); x.restore() } tree(G.mode === 'over' || G.mode === 'done' ? 'dead' : 'fly') })
+      if (G.shield > 0) at(G.x, G.y, () => { for (let i = 0; i < G.shield; i++) bubble((88 + i * 9) * size()) })
     }
   }
   for (const r of rings) {
     const px = X(r.x), py = Y(r.y), e = 1 - (1 - r.t) ** 3
-    if (r.t < 0.34) { const a = 1 - r.t / 0.34; x.globalAlpha = a; glow('#ff8a3d', px, py, r.to * 2.3 * k, 1); starShape('#ff7a2f', px, py, r.to * (0.55 + e * 0.6) * k, r.a, 11, 0.55); starShape('#ffd23f', px, py, r.to * (0.42 + e * 0.45) * k, r.a + 0.2, 11, 0.55); starShape('#fff', px, py, r.to * (0.25 + e * 0.3) * k, r.a, 9, 0.6); x.globalAlpha = 1 }
+    if (r.t < 0.34) { const a = 1 - r.t / 0.34; x.globalAlpha = a; glow('#ff8a3d', px, py, r.to * 2 * k, 0.8); starShape('#ff7a2f', px, py, r.to * (0.55 + e * 0.6) * k, r.a, 11, 0.55); starShape('#ffd23f', px, py, r.to * (0.42 + e * 0.45) * k, r.a + 0.2, 11, 0.55); starShape('#fff', px, py, r.to * (0.25 + e * 0.3) * k, r.a, 9, 0.6); x.globalAlpha = 1 }
     x.globalAlpha = (1 - r.t) * 0.75; x.strokeStyle = '#fff'; x.lineWidth = (1 - r.t) * 18 * k; x.beginPath(); x.arc(px, py, lerp(r.r, r.to * 1.5, e) * k, 0, TAU); x.stroke()
     if (r.y < 120) { x.lineWidth = (1 - r.t) * 12 * k; x.beginPath(); x.ellipse(px, gy + 6 * k, r.to * 2.2 * e * k, r.to * 0.3 * e * k, 0, 0, TAU); x.stroke() } x.globalAlpha = 1
   }
@@ -718,10 +912,25 @@ function draw() {
   if (flash > 0) { x.fillStyle = `rgb(255 226 170 / ${flash})`; x.fillRect(0, 0, v.w, v.h) }
   if (G?.demo) return
   if (G && !kit.open()) {
-    if (G.mode !== 'done') for (let i = 0; i < Math.max(G.ammo, 2 + lvl('ammo')); i++) cracked(32 + i * 31, v.h - 36, 1.2, i < G.ammo)
-    const tip = G.mode === 'aim' ? (touch ? 'Drag to aim, let go to fire' : 'Aim with the mouse or arrows. Click or press Space to fire') : G.mode === 'fly' && save.runs < 2 && G.ammo > 0 && G.x < 9000 ? (touch ? 'Tap for a firecracker boost' : 'Click or press Space for a firecracker boost') : ''
-    if (tip) { const s = clamp(Math.min(v.w / 34, v.h / 26), 14, 20); x.font = `700 ${s}px system-ui, sans-serif`; x.textAlign = 'center'; const w = x.measureText(tip).width + 36, ty = v.h - (v.w < 640 ? 88 : v.h < 480 ? 24 : 36); box('rgb(30 12 56 / .86)', v.w / 2 - w / 2, ty - s * 1.1, w, s * 2.2, s * 1.1); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(tip, v.w / 2, ty + 1); x.textBaseline = 'alphabetic' }
+    if (G.mode === 'fly') { gauge(); if (gy > v.h - 8) radar(X, gy) }
+    const tip = G.mode === 'aim' ? (touch ? 'Drag to aim, let go to fire' : 'Aim with the mouse or arrows. Click or press Space to fire') : G.mode !== 'fly' ? '' : G.y > SLAM && save.slams < 3 ? (touch ? 'Swipe down to slam. Higher means faster' : 'Press Down to slam. Higher means faster') : G.vy < -120 && G.y > 160 && save.glides < 3 && G.wing > 0.3 ? (touch ? 'Hold a finger down to glide' : 'Hold the mouse or Up to glide') : save.runs < 2 && G.ammo > 0 && G.x < 9000 ? (touch ? 'Tap for a firecracker boost' : 'Click or press Space for a firecracker boost') : ''
+    if (tip) { const s = clamp(Math.min(v.w / 34, v.h / 26), 14, 20); x.font = `700 ${s}px system-ui, sans-serif`; x.textAlign = 'center'; const w = x.measureText(tip).width + 36, ty = G.mode === 'aim' ? v.h - (v.w < 640 ? 88 : v.h < 480 ? 24 : 36)   : v.h - (gy > v.h - 8 ? 146 : 104); box('rgb(30 12 56 / .86)', v.w / 2 - w / 2, ty - s * 1.1, w, s * 2.2, s * 1.1); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(tip, v.w / 2, ty + 1); x.textBaseline = 'alphabetic' }
   }
+}
+/** How high the tree is, and what ornaments are worth up there. */
+function gauge() {
+  const h = v.h * 0.4, px = v.w - 26, py = v.h * 0.66, full = 3300, at = (y) => py - clamp(y / full, 0, 1) * h
+  box('rgb(30 12 56 / .6)', px - 9, py - h - 9, 18, h + 18, 9)
+  BANDS.forEach((b, i) => { const a = at(b.y), z = at(BANDS[i + 1]?.y ?? full), on = band(G.y) === i; x.globalAlpha = on ? 1 : 0.5; box(b.c, px - 5, z + 1.500, 10, a - z - 3, 4); if (on) glow(b.c, px, (a + z) / 2, 40, 0.5); x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = `${on ? 22 : 16}px GameFont, sans-serif`; x.fillText(`×${b.x}`, px - 15, (a + z) / 2 + 6); x.globalAlpha = 1 })
+  const y = at(G.y); poly('#fff', px - 13, y - 8, px - 13, y + 8, px + 1, y); ball(TREES[save.tree]?.c[4] ?? '#2bba6e', px, y, 7); x.strokeStyle = '#fff'; x.lineWidth = 2.500; x.beginPath(); x.arc(px, y, 7, 0, TAU); x.stroke()
+}
+/** When the ground is out of sight, small pictures along the bottom show what is down there. */
+function radar(X, gy) {
+  const y = v.h - 84, s = 0.3
+  box('rgb(30 12 56 / .62)', 10, y - 34, v.w - 20, 42, 12); x.fillStyle = '#fff'; x.fillRect(18, y, v.w - 36, 2)
+  for (const q of G.things) if (!q.air && q.t !== 'ice' && X(q.x) > 30 && X(q.x) < v.w - 30) { x.save(); x.translate(X(q.x), y); x.scale(s, s); DRAW[q.t](q); x.restore() }
+  // The arrow marks where a slam started now would land.
+  if (G.y > SLAM) { const t = (Math.sqrt(1500 ** 2 + 2 * 1500 * Math.min(G.y, 720)) - 1500) / 1500 + Math.max(0, G.y - 720) / 2100, px = clamp(X(G.x + G.vx * 0.85 * t), 24, v.w - 24); poly('#ffd23f', px - 9, y - 44, px + 9, y - 44, px, y - 30); glow('#ffd23f', px, y - 38, 26, 0.7) }
 }
 function part(b, X, Y, k) {
   const t = clamp(b.life / b.max, 0, 1), px = X(b.x), py = Y(b.y)
@@ -787,12 +996,16 @@ setInterval(music, 90)
 
 /* ---------- input ---------- */
 let aiming = false
-const aim = (e) => { if (G?.mode !== 'aim' || kit.open()) return; const V = view(), dx = e.clientX - (PIVOT.x - cam.x) * V.k, dy = V.floor - (PIVOT.y - cam.y) * V.k - e.clientY; G.angle = clamp(Math.atan2(dy, Math.max(1, dx)), 0.12, 1.4) }
-v.c.addEventListener('pointerdown', (e) => { if (kit.open()) return; if (G?.mode === 'aim') { aiming = true; aim(e) } else cracker() })
+const aim = (e) => { if (G?.mode !== 'aim' || kit.open()) return; const V = view(), dx = e.clientX - (G.base + PIVOT.x - cam.x) * V.k, dy = V.floor - (PIVOT.y - cam.y) * V.k - e.clientY; G.angle = clamp(Math.atan2(dy, Math.max(1, dx)), 0.12, 1.4) }
+v.c.addEventListener('pointerdown', (e) => { if (kit.open()) return; if (G?.mode === 'aim') { aiming = true; aim(e) } else press = { id: e.pointerId, t: time, y: e.clientY } })
+addEventListener('pointermove', (e) => { if (press?.id === e.pointerId && !press.used && e.clientY - press.y > 46 && time - press.t < 0.6) { press.used = true; press.glide = false; slam() } })
 addEventListener('pointermove', aim)
-addEventListener('pointerup', (e) => { if (aiming) { aiming = false; aim(e); act() } })
-addEventListener('pointercancel', () => { aiming = false })
-addEventListener('keydown', (e) => { if (!e.repeat && !kit.open() && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); act() } })
+addEventListener('pointerup', (e) => { if (press?.id === e.pointerId) { if (!press.used && !press.glide) cracker(); press = null } if (aiming) { aiming = false; aim(e); act() } })
+addEventListener('pointercancel', () => { aiming = false; press = null })
+addEventListener('blur', () => { press = null })
+// The three round buttons do the same as the keys and gestures.
+for (const [id, down] of [['a-pop', cracker], ['a-slam', slam], ['a-wing', (e) => { press = { id: e.pointerId, t: time, y: e.clientY, used: true, glide: true } }]]) el(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); down(e) })
+addEventListener('keydown', (e) => { if (!e.repeat && !kit.open() && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); act() } if (!e.repeat && (e.code === 'ArrowDown' || e.code === 'KeyS')) slam() })
 
 // A phone that cannot keep up gets a slightly softer picture instead of a slower game.
 let slow = 0, before = 0
@@ -803,7 +1016,7 @@ const pace = () => {
 }
 kit.loop(step, () => { pace(); draw() })
 reset(true)
-kit.screen({ title: 'O Tannenboom', lines: ['One Christmas tree. One cannon. 5,000 meters to the North Pole.', 'Hit anything that explodes to keep flying. Stay out of the wood chipper.'], button: 'Load the cannon', go: () => reset() }).classList.add('poster')
+kit.screen({ title: 'O Tannenboom', lines: ['One Christmas tree. One cannon. 5,000 meters to the North Pole.', 'Hit anything that explodes. Climb for richer ornaments, then slam down for speed.'], button: 'Load the cannon', go: () => reset() }).classList.add('poster')
 </script>
 </body>
 </html>

@@ -18,14 +18,15 @@
 
 **About the game**
 
-> Load a Christmas tree into a cannon, fire it over the rooftops and keep it flying off dynamite, fireworks, trampolines, candy rockets and one very patient reindeer. Every bounce costs needles. Spend your ornaments on a bigger boom and try to reach the North Pole, 5,000 meters away. Stay out of the wood chipper.
+> Load a Christmas tree into a cannon and fire it over the rooftops. Glide on tinsel wings, climb cloud staircases, dive through wreaths and hitch a ride on a comet. Ornaments are worth up to five times more in outer space, and the higher you are, the harder you can slam back down for a huge burst of speed. Bounce off dynamite, cocoa geysers, ski jumps and one very patient reindeer, finish goals to unlock new trees, and try to reach the North Pole, 5,000 meters away. Stay out of the wood chipper.
 
 **How to play**
 
-> Mouse or arrow keys: aim
-> Click or Space: fire when the power is high
-> Click or Space in the air: firecracker boost
-> Phone: drag to aim, let go to fire, tap to boost
+> Mouse or arrow keys: aim. Click or Space: fire when the power is high
+> In the air, click or Space: firecracker boost
+> Hold the mouse or Up: glide
+> Down, from 50 m up or more: meteor slam
+> Phone: drag to aim, tap to boost, hold to glide, swipe down to slam
 
 ## Credits
 
