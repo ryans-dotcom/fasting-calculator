@@ -211,7 +211,7 @@ export function buildLand(tex, scene) {
   const rnd = seeded(41), lagoon = place.lagoon, trash = [], glow = { value: 0 }
   atlas = { ...(lagoon ? ART.isle : ART.plants), ...ART.trees }
   const keep = (m) => { trash.push(m); return m }
-  const PLANTS = lagoon ? [4096, 2048] : [4096, 4096], leaf = keep(foliage(tex.plants, PLANTS, { sway: 0.075, gain: 1.15 })), herb = keep(foliage(tex.plants, PLANTS, { sway: 0.05, near: 1, rect: true, glow: 0.75, gain: 1.2, cut: 0.36 })), distant = keep(foliage(tex.trees, [4096, 2048], { face: true, rect: true, glow: 0.5, gain: 1.25, cut: 0.34 }))
+  const PLANTS = lagoon ? [4096, 2048] : [4096, 4096], leaf = keep(foliage(tex.plants, PLANTS, { sway: 0.075, gain: 1.15 })), herb = keep(foliage(tex.plants, PLANTS, { sway: 0.05, near: 1, rect: true, glow: 0.75, gain: 1.2, cut: 0.36 })), distant = keep(foliage(tex.trees, [4096, 2048], { face: true, rect: true, glow: 0.5, gain: 1.8, cut: 0.34 }))
   const bark = keep(nature(new T.MeshStandardMaterial({ map: lagoon ? tex.palm : tex.bark, normalMap: lagoon ? null : tex.barkN, normalScale: new T.Vector2(1.6, 1.6), roughness: 0.95, vertexColors: true, envMapIntensity: 0.45 }), {
     key: lagoon ? 'palm' : 'bark', uniforms: { uMoss: { value: tex.floor } }, fragPars: 'uniform sampler2D uMoss;',
     frag: lagoon ? '#include <map_fragment>\ndiffuseColor.rgb*=vec3(1.15,1.05,.92);' : `#include <map_fragment>
@@ -467,6 +467,6 @@ function makeHuts(thatch, wood) {
     const k = slice.k, z = (s) => -(s - s0)
     if ([4, 5, 11, 12, 18, 19].includes(k)) for (let q = 0; q < 2; q++) { const s = s0 + 9 + q * 20, side = -1, x = Math.min(beside(s, side, -5.5), pathX(s) - 12.5), r = Math.PI / 2 - 0.12; put(g, 'hut', wood, x, 0, z(s), r); put(g, 'roof', thatch, x, 0, z(s), r); const far = beside(s, side, 4), len = Math.abs(x - far); for (let e = 0; e * 20 < len; e++) put(g, 'walk', wood, x - 4 - 9.75 - e * 20, 0.05, z(s), Math.PI / 2) }
     for (let q = 0; q < 3; q++) { const s = s0 + 6 + q * 13 + rnd() * 4, side = rnd() < 0.5 ? -1 : 1, x = beside(s, side, 3.5 + rnd() * 2); if (Math.abs(x - pathX(s)) > 9 && rnd() < 0.75) put(g, 'shade', wood, x, ground(x, s) - 0.05, z(s), rnd() * TAU) }
-    if (k % 3 === 1) { const s = s0 + rnd() * SLICE, room = bankR(s), x = pathX(s) + (room > 40 ? 18 + rnd() * 20 : Math.max(9.5, room - 4)); put(g, 'boat', wood, x, 0.05, z(s), rnd() * TAU, 1 + rnd() * 0.3) }
+    if (k % 2 === 1) { const s = s0 + rnd() * SLICE, room = bankR(s), x = pathX(s) + (room > 40 ? 18 + rnd() * 20 : room - 5); if (room > 20) put(g, 'boat', wood, x, 0.05, z(s), rnd() * TAU, 1 + rnd() * 0.3) }
   } }
 }
