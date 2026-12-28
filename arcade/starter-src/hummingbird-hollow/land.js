@@ -149,9 +149,9 @@ function forestTree(seed, i, far) {
   // Same seed, same tree: the distant version lines up with the near one
   const grow = seeded(seed), H = 27, R = 1.45 + grow() * 0.55, t = trunk(grow, H, R, far), rnd = seeded(seed + 500), k = new Cards(far), kinds = [['spray1', 'spray4'], ['spray4', 'spray2'], ['spray2', 'spray1']][i % 3]
   // Canopy
-  for (const l of t.limbs) for (let n = 0; n < (far ? 9 : 40); n++) {
+  for (const l of t.limbs) for (let n = 0; n < (far ? 20 : 40); n++) {
     const u = 0.30 + rnd() * 0.80, c = l.getPoint(Math.min(1, u)).add(V(rnd() - 0.5, rnd() * 1.6 - 0.6, rnd() - 0.5).multiplyScalar(1.7)), a = rnd() * TAU, d = V(Math.cos(a), rnd() * 1.0 - 0.45, Math.sin(a)), hub = c.clone().add(V(0, -1.4, 0))
-    k.branch(c, d, (2.0 + rnd() * 1.1) * (far ? 2.1 : 1), rnd() * TAU, kinds[n % 2], (_, q) => q.clone().sub(hub).normalize(), 0.55 + rnd() * 0.55)
+    k.branch(c, d, (2.0 + rnd() * 1.1) * (far ? 1.45 : 1), rnd() * TAU, far ? 'spray1' : kinds[n % 2], (_, q) => q.clone().sub(hub).normalize(), 0.55 + rnd() * 0.55)
   }
   // Vines hanging from the limbs
   for (let n = 0; n < (far ? 9 : 18); n++) {
@@ -236,7 +236,7 @@ c=mix(c,texture2D(uLawn,q*.24).rgb*1.7,smoothstep(.42,.62,vZ.x+(n-.5)*.7));c*=mi
     key: 'soil', uniforms: { uFloor: { value: tex.floor }, uLawn: { value: tex.lawn }, uA: { value: tex.carpetA }, uB: { value: tex.carpetB }, uC: { value: tex.carpetC }, uPeb: { value: tex.pebbles } }, fragPars: 'uniform sampler2D uFloor,uLawn,uA,uB,uC,uPeb;varying vec3 vZ;', vertPars: 'attribute vec3 zone;varying vec3 vZ;', vert: 'vZ=zone;',
     frag: `{vec2 q=vWP.xz;float o=openAt(vWP.z),n=texture2D(uLight,q*.043).b,n2=texture2D(uLight,q.yx*.011).b;vec3 p=texture2D(uPeb,q*.21).rgb*texture2D(uPeb,q*.047+.2).g*2.3,g;
 if(o<.99){vec3 f=texture2D(uFloor,q*.25).rgb;g=f*1.5*(.55+.9*n);}
-if(o>.01){vec3 l=texture2D(uLawn,q*.30).rgb*1.35;vec3 k=clamp((vZ-.5+(n-.5)*1.2)*3.+.5,0.,1.);l=mix(l,texture2D(uA,q*.31).rgb*1.35,k.x);l=mix(l,texture2D(uC,q*.33+.2).rgb*1.35,k.z);l=mix(l,texture2D(uB,q*.32+.5).rgb*1.35,k.y);l=mix(l,texture2D(uLawn,q*.12).rgb*vec3(.8,1.,.6)*1.2,smoothstep(4.,9.,vWP.y));l*=.75+.5*n2;g=mix(g,l,o);}
+if(o>.01){vec3 l=texture2D(uLawn,q*.30).rgb*.72;vec3 k=clamp((vZ-.5+(n-.5)*1.2)*3.+.5,0.,1.);l=mix(l,texture2D(uA,q*.31).rgb*.72,k.x);l=mix(l,texture2D(uC,q*.33+.2).rgb*.72,k.z);l=mix(l,texture2D(uB,q*.32+.5).rgb*.72,k.y);l=mix(l,texture2D(uLawn,q*.12).rgb*vec3(.8,1.,.6)*1.2,smoothstep(4.,9.,vWP.y));l=max(mix(vec3(dot(l,vec3(.33))),l,1.35),0.);l*=.75+.5*n2;g=mix(g,l,o);}
 float e=smoothstep(.55,.12,vWP.y+(n-.5)*.7);vec3 c=mix(g,mix(p,p*vec3(1.35,1.22,.98)+.05,o*.8),e);c*=mix(.52,1.,smoothstep(.02,.4,vWP.y));diffuseColor.rgb=c;}`, afterLight: caustic,
   }))
   const thatch = lagoon && keep(nature(new T.MeshStandardMaterial({ map: tex.thatch, roughness: 1, envMapIntensity: 0.3, side: T.DoubleSide, color: 0xffe6b8 }), { key: 'thatch' })), wood = lagoon && keep(nature(new T.MeshStandardMaterial({ roughness: 0.8, envMapIntensity: 0.5, vertexColors: true, side: T.DoubleSide }), { key: 'wood', uniforms: { uGlow: glow }, fragPars: 'uniform float uGlow;', afterLight: 'if(vColor.r>1.2)totalEmissiveRadiance+=vec3(2.6,1.25,.32)*uGlow;' }))
@@ -312,7 +312,7 @@ float e=smoothstep(.55,.12,vWP.y+(n-.5)*.7);vec3 c=mix(g,mix(p,p*vec3(1.35,1.22,
     const beside = (s, side, d) => (side < 0 ? river(s) - bankL(s) - d : river(s) + bankR(s) + d)
     const bare = (l) => l.map((q) => ({ ...q, c: undefined }))
     const tufts = [], rect = []
-    const add = (key, x, s, size, sink = 0.05) => { const r = atlas[key]; tufts.push(put(x, s, { y: ground(x, s) - r[5] * size * sink, sx: r[4] * size, sz: r[4] * size, sy: r[5] * size * (0.85 + rnd() * 0.35), c: tint(0.26) })); rect.push(r[0], r[1], r[2] - r[0], r[3] - r[1]) }
+    const add = (key, x, s, size, sink = 0.05) => { const r = atlas[key]; tufts.push(put(x, s, { y: ground(x, s) - r[5] * size * sink, sx: r[4] * size, sz: r[4] * size, sy: r[5] * size * (0.85 + rnd() * 0.35), c: tint(0.3).multiplyScalar(lagoon ? 1 : lerp(1, 0.74, openAt(s))) })); rect.push(r[0], r[1], r[2] - r[0], r[3] - r[1]) }
     const wild = [], wildRect = []
     /** A whole tree on one card, for the slopes. */
     const farTree = (key, x, s, size) => { const r = atlas[key]; wild.push({ x, y: ground(x, s) - size * 0.05, z: -(s - s0), r: 0, sx: (size * r[4]) / r[5] * (rnd() < 0.5 ? 1 : 0.92), sy: size, sz: 1, c: tint(0.38) }); wildRect.push(r[0], r[1], r[2] - r[0], r[3] - r[1]) }
@@ -428,7 +428,7 @@ float e=smoothstep(.55,.12,vWP.y+(n-.5)*.7);vec3 c=mix(g,mix(p,p*vec3(1.35,1.22,
         if (!seen) continue
         c.g.position.z = c.w.position.z = -at
         c.detail.visible = d < U.uNear.value * 1.6
-        const near = d < U.uNear.value ? 0 : d < U.uNear.value * 2.1 ? 1 : 2; if (near !== c.near) { c.near = near; for (const f of c.lod) f(near) }
+        const near = d < U.uNear.value ? 0 : d < U.uNear.value * 1.7 ? 1 : 2; if (near !== c.near) { c.near = near; for (const f of c.lod) f(near) }
       }
     },
     dispose() { for (const c of slices) { scene.remove(c.g); c.g.traverse((m) => { if (m.isInstancedMesh) m.dispose(); m.geometry?.dispose() }); c.w.geometry.dispose() } scene.remove(water); for (const m of trash) m.dispose() },
