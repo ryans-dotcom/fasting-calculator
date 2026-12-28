@@ -21,18 +21,29 @@ body .scr .big { font-size: clamp(96px, 28vmin, 240px); text-shadow: 0 4px 34px 
 #score { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 2.6vh); transform: translateX(-50%); font-size: clamp(54px, 12vmin, 112px); line-height: 1; color: #fff; text-shadow: 0 2px 14px rgb(0 20 0 / .45); }
 #score.pop { animation: pop .3s ease-out; }
 @keyframes pop { 30% { transform: translateX(-50%) scale(1.2); } }
+body .scr .menu { display: grid; gap: 10px; justify-items: center; margin: 4px 0 10px; }
+body .scr .pick { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: rgb(6 22 10 / .55); }
+body .scr .pick button { min-width: 8.2em; min-height: 44px; margin: 0; padding: .4em 1em .48em; font-size: 17px; color: #fffbe8; background: none; box-shadow: none; }
+body .scr .pick button[aria-pressed=true] { color: #17300f; background: #fffbe8; }
+body .scr button.alt { margin: 0; min-height: 44px; font-size: 18px; color: #fffbe8; background: none; box-shadow: none; }
+#fuel { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 2.6vh + clamp(60px, 13vmin, 122px)); width: min(210px, 46vw); height: 10px; transform: translateX(-50%); border-radius: 9px; background: rgb(0 24 10 / .5); overflow: hidden; }
+#fuelbar { height: 100%; border-radius: 9px; background: #ffc83a; transform-origin: left; }
+#fuel.low #fuelbar { background: #ff4a3d; }
+#chain { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 2.6vh + clamp(78px, 13vmin + 18px, 140px)); transform: translateX(-50%); font: 800 26px/1.2 Digits, system-ui, sans-serif; color: #ffe27a; text-shadow: 0 2px 10px rgb(0 20 0 / .6); }
+#chain.pop { animation: pop .3s ease-out; }
+#fuel[hidden], #chain[hidden] { display: none; }
 .snd { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
 #loading { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; text-align: center; background: radial-gradient(120% 90% at 72% 0, #6f8a2f, #2c4a1c 45%, #0e1f0c); color: #fffbe8; transition: opacity .6s; font: 600 17px/1.4 system-ui, sans-serif; }
 #loading.gone { opacity: 0; pointer-events: none; }
 #loading b { font: 400 clamp(38px, 10vmin, 84px)/1 GameFont, serif; }
 #track { width: min(260px, 60vw); height: 6px; border-radius: 9px; background: rgb(255 255 255 / .2); overflow: hidden; }
 #bar { height: 100%; background: #ff2f7d; transform: scaleX(0); transform-origin: left; transition: transform .25s; }
-@media (prefers-reduced-motion: reduce) { #score.pop { animation: none; } #loading { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #score.pop, #chain.pop { animation: none; } #loading { transition: none; } }
 </style>
 </head>
 <body>
 <div id="loading"><b>Hummingbird Hollow</b><div id="track"><div id="bar"></div></div><span id="loadtext">Growing the forest</span></div>
-<div id="hud" hidden><div id="score">0</div></div>
+<div id="hud" hidden><div id="score">0</div><div id="fuel" hidden><div id="fuelbar"></div></div><div id="chain" hidden></div></div>
 <script src="kit.js"></script>
 <script type="module" src="game.js"></script>
 </body>

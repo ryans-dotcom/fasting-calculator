@@ -16,12 +16,12 @@ const skin = (t, a) => { const [z, y, rx, ry] = outline(t); return V(Math.sin(a)
 function plumes() {
   const c = Object.assign(document.createElement('canvas'), { width: 512, height: 1024 }), x = c.getContext('2d'), rnd = seeded(9)
   const vane = (cx, w, y0, y1, long) => {
-    const n = long ? 900 : 420
+    const n = long ? 900 : 190
     for (let i = 0; i < n; i++) {
       const t = i / n, y = lerp(y0, y1, t), env = long ? Math.min(1, Math.pow(t / 0.10, 0.6)) * Math.sqrt(Math.max(0, 1 - Math.pow(clamp((t - 0.72) / 0.28, 0, 1), 2.2))) : Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t - 0.42) / 0.58, 2.1)), 0.62) * (0.86 + 0.14 * Math.sin(t * 90) * t)
       for (const s of [-1, 1]) {
-        const ww = w * env * (long ? (s < 0 ? 0.62 : 1) : 1) * (long ? 0.97 + rnd() * 0.05 : 0.72 + rnd() * 0.34), l = 168 + rnd() * 70 + 16 * Math.sin(t * 70 + s), rise = ww * (long ? 0.75 : 0.62)
-        x.strokeStyle = `rgba(${l},${l},${l},1)`; x.lineWidth = long ? 1.7 : 2.6
+        const ww = w * env * (long ? (s < 0 ? 0.62 : 1) : 1) * (long ? 0.97 + rnd() * 0.05 : 0.50 + rnd() * 0.56), l = 168 + rnd() * 70 + 16 * Math.sin(t * 70 + s), rise = ww * (long ? 0.75 : 0.62)
+        x.strokeStyle = `rgba(${l},${l},${l},1)`; x.lineWidth = long ? 1.7 : 1.3 + rnd() * 1.1
         x.beginPath(); x.moveTo(cx, y); x.quadraticCurveTo(cx + s * ww * 0.55, y + rise * 0.35, cx + s * ww, y + rise); x.stroke()
       }
     }
@@ -38,12 +38,12 @@ function plumes() {
 const LONG = [0, 0.03, 0.462, 0.955], SMALL = [0.54, 0.03, 0.96, 0.49]
 
 /** Feather material. Two colours per feather: one seen face-on, one seen at a glancing angle. */
-const plumage = (map, o = {}) => nature(new T.MeshStandardMaterial({ map, alphaTest: o.ghost ? 0.02 : 0.4, alphaToCoverage: !o.ghost, side: T.DoubleSide, metalness: 0.7, roughness: 0.38, envMapIntensity: 1.1, transparent: !!o.ghost, opacity: o.ghost ?? 1, depthWrite: !o.ghost }), {
+const plumage = (map, o = {}) => nature(new T.MeshStandardMaterial({ map, alphaTest: o.ghost ? 0.02 : 0.4, alphaToCoverage: !o.ghost, side: T.DoubleSide, metalness: 0.42, roughness: 0.6, envMapIntensity: 0.9, transparent: !!o.ghost, opacity: o.ghost ?? 1, depthWrite: !o.ghost }), {
   hero: true, key: `plume${o.ghost ? 'g' : ''}${o.bend ? 'b' : ''}`, uniforms: { uBend: o.bend ?? { value: 0 } },
   vertPars: 'attribute vec3 aA,aB;attribute float aM;varying vec3 vA,vB;varying float vM_;uniform float uBend;',
   vert: `vA=aA;vB=aB;vM_=aM;${o.bend ? 'transformed.y+=uBend*position.x*position.x*.42;transformed.z+=abs(uBend)*position.x*position.x*.06;' : ''}`,
   fragPars: 'varying vec3 vA,vB;varying float vM_;',
-  afterNormal: `float nv_=abs(dot(normal,normalize(vViewPosition)));vec3 ir_=mix(vB,vA,smoothstep(.04,.72,nv_));metalnessFactor*=vM_;roughnessFactor=mix(.72,.42,vM_);float lum_=diffuseColor.r;diffuseColor.rgb=ir_*(.05+1.25*lum_*lum_);totalEmissiveRadiance+=ir_*lum_*lum_*.02*vM_;`,
+  afterNormal: `float nv_=abs(dot(normal,normalize(vViewPosition)));vec3 ir_=mix(vB,vA,smoothstep(.04,.72,nv_));metalnessFactor*=vM_;roughnessFactor=mix(.78,.56,vM_);float lum_=diffuseColor.r;diffuseColor.rgb=ir_*(.17+1.0*lum_*lum_);totalEmissiveRadiance+=ir_*lum_*lum_*.02*vM_;`,
   afterLight: `{float b_=saturate(dot(-normalize(vViewPosition),gSunDir));reflectedLight.directDiffuse+=gSun*diffuseColor.rgb*(.05+.35*b_*b_)*(1.-vM_*.6);}`,
 })
 
@@ -98,8 +98,8 @@ export function makeBird() {
     }
     let row = 0
     for (let t = 0.05; t < 0.965; row++) {
-      const [z, , rx, ry] = outline(t), head = smooth(0.58, 0.72, t), size = lerp(0.078, 0.042, head) * lerp(0.75, 1, smooth(0.02, 0.2, t)), circ = TAU * Math.sqrt((rx * rx + ry * ry) / 2), n = Math.max(6, Math.round(circ / (size * 0.60)))
-      for (let i = 0; i < n; i++) { const a = ((i + (row % 2) * 0.5) / n) * TAU; const q = skin(t, a), dz = q.z - EYE.z, off = Math.hypot(Math.abs(q.x) - EYE.x, q.y - EYE.y); if (head > 0.5 && Math.hypot(off, dz < 0 ? dz * 0.7 : dz) < 0.038) continue; list.push([t + (rnd() - 0.5) * 0.004, a + (rnd() - 0.5) * 0.09, size * (0.88 + rnd() * 0.36)]) }
+      const [z, , rx, ry] = outline(t), head = smooth(0.58, 0.72, t), size = lerp(0.062, 0.036, head) * lerp(0.75, 1, smooth(0.02, 0.2, t)), circ = TAU * Math.sqrt((rx * rx + ry * ry) / 2), n = Math.max(6, Math.round(circ / (size * 0.60)))
+      for (let i = 0; i < n; i++) { const a = ((i + (row % 2) * 0.5) / n) * TAU; const q = skin(t, a), dz = q.z - EYE.z, off = Math.hypot(Math.abs(q.x) - EYE.x, q.y - EYE.y); if (head > 0.5 && Math.hypot(off, dz < 0 ? dz * 0.7 : dz) < 0.038) continue; list.push([t + (rnd() - 0.5) * 0.004, a + (rnd() - 0.5) * 0.09, size * (1.0 + rnd() * 0.5)]) }
       t += (size * 0.31) / 1.76
     }
     const g = new T.PlaneGeometry(1, 1, 2, 3), p = g.attributes.position, u = g.attributes.uv
@@ -109,7 +109,7 @@ export function makeBird() {
     list.forEach(([t, a, s], i) => {
       const q = skin(t, a), back = skin(Math.max(0, t - 0.03), a).sub(q).normalize(), round = skin(t, a + 0.05).sub(q).normalize(), out = V().crossVectors(back, round).normalize()
       if (out.dot(V(Math.sin(a), Math.cos(a), 0)) < 0) out.negate()
-      back.addScaledVector(out, 0.10 + rnd() * 0.07).normalize(); const X = V().crossVectors(out, back).normalize(), Y = V().crossVectors(back, X)
+      back.addScaledVector(out, 0.13 + rnd() * 0.17).normalize(); const X = V().crossVectors(out, back).normalize(), Y = V().crossVectors(back, X)
       M.makeBasis(X.multiplyScalar(s), Y.multiplyScalar(s), back.multiplyScalar(s)).setPosition(q); m.setMatrixAt(i, M)
       const [ca, cb, k] = colour(t, a), near = Math.hypot(Math.abs(q.x) - EYE.x, q.y - EYE.y, q.z - EYE.z); if (near < 0.085) { const d = lerp(0.12, 1, smooth(0.05, 0.085, near)); ca.multiplyScalar(d); cb.multiplyScalar(d) } A.set([ca.r, ca.g, ca.b], i * 3); B.set([cb.r, cb.g, cb.b], i * 3); Mt[i] = k
     })
@@ -136,9 +136,9 @@ export function makeBird() {
     for (let i = 0; i < 10; i++) { const t = i / 9, a = lerp(1.27, 0.10, Math.pow(t, 0.82)), l = lerp(0.52, 1.42, Math.pow(t, 0.8)) * (i === 9 ? 0.965 : 1); quills.add(arm(0.40 + t * 0.055), V(Math.cos(a), 0, Math.sin(a)), l, lerp(0.20, 0.165, t), { sweep: lerp(0.02, 0.24, t), lift: 0.03 + 0.0045 * i, A: rgb(0x178a80).lerp(rgb(0x2458a8), t), tipA: rgb(0x3a2a52), B: rgb(0x4a2a9a), metal: 0.45, segs: 12 }) }
     // Coverts: three shingled rows
     for (let r = 0; r < 4; r++) { const n = 17 + r * 3; for (let i = 0; i < n; i++) { const t = i / (n - 1), x = 0.02 + t * 0.5, a = lerp(1.6, 0.42, Math.pow(t, 1.7)), l = [0.33, 0.235, 0.155, 0.095][r] * lerp(1, 1.35, t); const q = arm(Math.min(x, 0.47)); q.x = x; q.z -= smooth(0.42, 0.52, x) * 0.012; quills.add(q, V(Math.cos(a), 0, Math.sin(a)), l, 0.085 - r * 0.011, { lift: 0.078 + r * 0.012 + (i % 2) * 0.004, droop: 0, A: rgb([0x0d6a72, 0x0d8a74, 0x12a868, 0x1cc462][r]), B: rgb([0x1f48d0, 0x1560c8, 0x0a80b8, 0x0a98a8][r]), metal: 0.8, segs: 4 }) } } }
-  const wingGeo = quills.geometry(), wings = [], GHOSTS = 3
+  const wingGeo = quills.geometry(), wings = [], GHOSTS = 2
   for (let g = 0; g <= GHOSTS; g++) {
-    const bend = { value: 0 }, mat = plumage(map, g ? { bend, ghost: 0.2 - g * 0.035 } : { bend })
+    const bend = { value: 0 }, mat = plumage(map, g ? { bend, ghost: 0.15 - g * 0.04 } : { bend })
     for (const s of [-1, 1]) { const hold = new T.Group(), m = new T.Mesh(wingGeo, mat); hold.position.set(s * 0.21, 0.13, -0.30); hold.scale.x = s; hold.add(m); m.castShadow = !g; m.frustumCulled = false; m.renderOrder = g ? 8 : 0; hold.rotation.order = 'ZYX'; body.add(hold); wings.push({ hold, m, s, g, bend }) }
   }
 
