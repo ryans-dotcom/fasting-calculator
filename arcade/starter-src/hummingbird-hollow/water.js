@@ -28,8 +28,8 @@ void main(){
   vec3 body=mix(mix(vec3(.10,.26,.25),vec3(.020,.105,.125),smoothstep(.1,1.4,depth)),mix(uShal,uDeep,smoothstep(.2,4.8,depth)),o);
   vec3 day=uSunCol*.2;float ca=texture2D(uLight,vWP.xz*.09+t*vec2(.021,.013)).r+texture2D(uLight,vWP.zx*.13-t*vec2(.017,.02)).r;float soft=mix(.22,.42,sunny);body*=mix(vec3(.10)+1.5*soft*day,day*.8+uAmbT*.35,o);body+=vec3(.30,.46,.44)*ca*ca*soft*(1.-o)*.45;body*=1.+slow.x*.6;
   float edge=smoothstep(-.03,.10,depth);
-  float foam=smoothstep(.46,.86,a.z*.55+b.z*.55)*mix(.62*smoothstep(1.5,.3,depth)+.16,.55*smoothstep(.45,.05,depth),o);
-  foam=max(foam,smoothstep(.62,.95,b.z*.6+a.z*.5)*(1.-o)*.55)*edge;
+  float foam=smoothstep(.46,.86,a.z*.55+b.z*.55)*mix(.38*smoothstep(1.1,.1,depth)+.05,.55*smoothstep(.45,.05,depth),o);
+  foam=max(foam,smoothstep(.50,1.05,b.z*.6+a.z*.5)*(1.-o)*.30)*edge;
   vec3 hv=normalize(V+uSun);float spec=pow(max(dot(normalize(vec3(g.x*1.5,1.,g.y*1.5)),hv),0.),mix(420.,620.,o))*sunny*mix(9.,15.-9.*uIsle,o)*smoothstep(260.,40.,dist);
   float al=max(murk,foam);al=al+(1.-al)*fr;
   vec3 col=body*murk*(1.-foam)*(1.-fr)+vec3(.80,.92,.95)*foam*(uAmbT*.5+uSunCol*.17*sunny)*(1.-fr)+refl*fr+uSunCol*.2*spec;
