@@ -1,0 +1,7 @@
+Hummingbird Hollow: where the materials come from
+
+Photographed bark, rock, moss, pebbles, plants and sky: Poly Haven (polyhaven.com), CC0
+Photographed leaves: ambientCG (ambientcg.com), CC0
+Mountains: drawn from real elevation data of the Teton Range. Terrain Tiles (Mapzen / Tilezen, hosted on AWS); 3DEP data courtesy of the U.S. Geological Survey
+Lettering: Yeseva One and Outfit, SIL Open Font License
+3D engine: three.js, MIT License

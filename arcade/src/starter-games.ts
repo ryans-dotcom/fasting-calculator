@@ -17,6 +17,11 @@ export interface StarterGame {
 
 export const STARTER_GAMES: StarterGame[] = [
   {
+    slug: 'hummingbird-hollow', title: 'Hummingbird Hollow', category: 'arcade', tags: ['3d', 'one-button', 'endless', 'nature'], featured: true, orientation: 'any', mobile: true,
+    description: 'One tap, one wingbeat. Thread a tiny jewel of a bird through the pipes, up a mossy forest river and out over a mountain lake. The gaps get tighter and the river gets faster, but the view never gets worse.',
+    controls: 'Space, click or tap: beat your wings',
+  },
+  {
     slug: 'night-overpass', title: 'Night Overpass', category: 'racing', tags: ['3d', 'driving', 'endless', 'neon'], featured: true, orientation: 'any', mobile: true,
     description: 'Late night, empty tank of patience, a city that never turns its lights off. Weave through traffic at silly speeds and pass as close as you dare. Near misses build your combo and fill your boost.',
     controls: 'Arrow keys or A and D: steer\nSpace or up arrow: boost\nPhone: drag to steer, two fingers to boost',
