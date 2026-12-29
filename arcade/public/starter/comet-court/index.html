@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Comet Court</title>
+<meta name="claude:search" content="First-person 3D ball game in a glass tunnel in space. Swipe the paddle as you hit to put spin on the comet and curve it past five giant bosses: a moth with decoys, a whale who bends gravity, a clockwork owl, sun twins and the Comet Queen. Pick an upgrade after each win.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Lettering: Audiowide by Astigmatic, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); font-display: block; }
+:root { --bg: #07031a; --fg: #f0eaff; --title: #fff; --btn: linear-gradient(90deg, #ff5ad0, #ff9d4a); --btn-fg: #21052a; --alt: rgb(190 150 255 / .2); --veil: radial-gradient(circle, rgb(10 4 34 / .25), rgb(10 4 34 / .75)); }
+body .scr h1 { font-size: clamp(42px, 12.5vmin, 128px); letter-spacing: -.02em; line-height: .92; text-transform: uppercase; background: linear-gradient(180deg, #fff 20%, #7fe8ff 48%, #b06aff 52%, #ff5ad0 85%); background-clip: text; -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgb(200 90 255 / .8)); padding: .1em; }
+body .scr .big { text-shadow: 0 0 30px #ff5ad0; } body .scr p { text-shadow: 0 1px 6px #07031a; }
+.scr button:first-of-type { box-shadow: 0 0 34px rgb(255 90 208 / .5); }
+.perks { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+body .scr .perks button { width: 190px; min-height: 128px; padding: 14px 12px; margin: 0; border-radius: 18px; background: rgb(28 12 66 / .88); color: #fff; box-shadow: inset 0 0 0 2px var(--c), 0 0 24px -4px var(--c); font: 400 18px/1.15 GameFont; }
+.perks small { display: block; margin-top: 8px; font: 500 14px/1.35 system-ui; color: #d8ccff; }
+.perks svg { display: block; width: 34px; height: 34px; margin: 0 auto 8px; }
+#score { left: max(18px, env(safe-area-inset-left)); top: 14px; text-shadow: 0 0 14px #07031a; } #boss { right: max(18px, env(safe-area-inset-right)); top: 14px; text-align: right; text-shadow: 0 0 14px #07031a; font-size: clamp(16px, 3.4vmin, 26px); }
+.pips { display: flex; gap: 5px; margin-top: 7px; } #boss .pips { justify-content: flex-end; } .pips i { width: 15px; height: 15px; border-radius: 50%; background: rgb(255 255 255 / .16); } .pips i.on { background: radial-gradient(circle at 35% 30%, #fff, var(--c, #7fe8ff) 55%); box-shadow: 0 0 10px var(--c, #7fe8ff); }
+#smash { position: fixed; z-index: 6; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); width: 74px; height: 74px; border: 0; border-radius: 50%; color: #fff; font: 400 13px/1 GameFont; background: radial-gradient(circle, #2a1058 58%, transparent 60%), conic-gradient(#ffcf4a calc(var(--n, 0) * 1turn), rgb(255 255 255 / .16) 0); touch-action: none; }
+#smash.on { background: radial-gradient(circle, #ff7a2f 30%, #ffcf4a 60%, transparent 62%), #fff; color: #3a0a10; animation: beat .5s infinite alternate; } @keyframes beat { to { transform: scale(1.08) } }
+[hidden] { display: none !important; }
+@media (max-width: 560px) { body .scr .perks button { width: 100%; max-width: 330px; min-height: 0; } .perks svg { display: none; } }
+</style>
+</head>
+<body>
+<div class="hud" id="score" hidden></div><div class="hud" id="boss" hidden></div>
+<button id="smash" type="button" tabindex="-1" hidden>Smash</button><div class="tip" id="tip"></div>
+<script src="kit.js"></script>
+<script src="fx.js"></script>
+<script>
+'use strict'
+const { TAU, clamp, lerp, rand, pick } = kit, { glow, disc, oval, line, poly, hash, wave } = fx
+const el = (id) => document.getElementById(id)
+const D = 1150, F = 540
+let HW = 300, HH = 200, S = 1, roll = 0, camX = 0, camY = 0
+const V = fx.canvas()
+function shape() { const wide = V.w > V.h * 0.95; HW = wide ? 310 : 205; HH = wide ? 205 : 300; S = Math.min((V.w * 0.95) / (HW * 2), (V.h * (wide ? 0.93 : 0.8)) / (HH * 2)) }
+
+const BOSSES = [
+  { name: 'Vesper', kind: 'The Mirror Moth', rule: 'She throws copies. Only the bright comet is real', hp: 3, speed: 215, skill: 0.2, c: ['#b06aff', '#ff7ad8', '#7fe8ff', '#5a3ad0'], sky: ['#1a0a4a', '#4a1a8a', '#c04ab0'] },
+  { name: 'Old Mooring', kind: 'The Gravity Whale', rule: 'His dark star bends every shot', hp: 3, speed: 330, skill: 0.35, c: ['#3fa8ff', '#5affd8', '#8fd0ff', '#1a4ad0'], sky: ['#041a3a', '#0a4a7a', '#2ab0b0'] },
+  { name: 'Tock', kind: 'The Clockwork Owl', rule: 'Time runs fast, then slow, and the room turns', hp: 4, speed: 430, skill: 0.5, c: ['#ffb04a', '#ff7a4a', '#ffe08a', '#a8541a'], sky: ['#2a0f0a', '#7a3a14', '#e09a3a'] },
+  { name: 'Sol & Luna', kind: 'The Quarrelling Twins', rule: 'Two paddles, and soon two comets', hp: 4, speed: 430, skill: 0.6, c: ['#ffd04a', '#6fb8ff', '#ff9a5a', '#4a6aff'], sky: ['#1a1040', '#5a3a6a', '#ff9a6a'] },
+  { name: 'Halcyone', kind: 'The Comet Queen', rule: 'The side walls are gone. Out one side, in the other', hp: 5, speed: 640, skill: 0.75, c: ['#ff5a8a', '#ffe0f0', '#ff9ad0', '#b01a6a'], sky: ['#2a0424', '#8a1a5a', '#ff8ab0'] },
+]
+const PERKS = [
+  { id: 'wide', name: 'Bigger paddle', text: '15% more glass', c: '#7fe8ff', p: 'M4 10h26v14H4z' },
+  { id: 'spin', name: 'Silk wrists', text: 'Your shots curve 30% more', c: '#ff7ad8', p: 'M6 26C6 12 18 6 28 8l-4-5m4 5-6 4' },
+  { id: 'heart', name: 'Spare heart', text: 'One more heart, filled now', c: '#ff5a6a', p: 'M17 29 5 17a7 7 0 0 1 12-9 7 7 0 0 1 12 9z' },
+  { id: 'smash', name: 'Short fuse', text: 'Smash charges 50% faster', c: '#ffcf4a', p: 'M19 3 7 20h9l-3 12 14-18h-9z' },
+  { id: 'gift', name: 'Lucky stars', text: 'More gifts float by', c: '#8dff9a', p: 'M17 3l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z' },
+  { id: 'gold', name: 'Showboat', text: 'All points are worth 25% more', c: '#ffb04a', p: 'M7 6h20v8a10 10 0 0 1-20 0zM14 24h6v7h-6z' },
+]
+const GIFTS = { big: { c: '#7fe8ff', say: 'Big paddle' }, twin: { c: '#ffcf4a', say: 'Twin comets' }, slow: { c: '#8dff9a', say: 'Slow time' }, shield: { c: '#c9a0ff', say: 'Shield' }, fire: { c: '#ff8a4a', say: 'Smash ready' } }
+const save = { best: 0, far: 0, runs: 0, ...kit.load('comet-court', {}) }
+let G = null, time = 0, P = fx.parts(380), panels = new Float32Array(4 * 5 * 10), aimX = 0, aimY = 0, stars = [], face = 0
+
+const persp = (z) => F / (z + F)
+/** From the tunnel to the screen. */
+const X = (x, y, z) => { const p = persp(z) * S, a = (x - camX * (z / D)) * p, b = (y - camY * (z / D)) * p; return [V.w / 2 + a * Math.cos(roll) - b * Math.sin(roll), V.h / 2 + a * Math.sin(roll) + b * Math.cos(roll), p] }
+
+/* ---------- a match ---------- */
+function start() { shape(); G = { mode: 'intro', n: 0, hp: 5, max: 5, pts: 0, rally: 0, perk: {}, smash: 0, armed: 0, x: 0, y: 0, vx: 0, vy: 0, balls: [], gifts: [], fakes: [], big: 0, slow: 0, shield: 0, t: 0, giftT: 6, hist: [], swing: 0 }; aimX = aimY = 0; P.list.length = 0; meet(0) }
+const rule = (n) => { const i = n % 5; return n < 5 ? [i] : [i, (n * 3 + 1) % 5] }
+function meet(n) {
+  const b = BOSSES[n % 5], lap = Math.floor(n / 5); G.n = n; G.mode = 'intro'; G.t = 0; G.balls = []; G.fakes = []; G.gifts = []
+  G.boss = { ...b, max: b.hp + lap, hp: b.hp + lap, speed: b.speed * (1.5 ** lap), skill: Math.min(0.92, b.skill + lap * 0.15), rules: rule(n), hurt: 0, happy: 0, look: 0, pads: rule(n).includes(3) ? [{ x: -HW / 2, y: 0 }, { x: HW / 2, y: 0 }] : [{ x: 0, y: 0 }] }
+  el('score').hidden = el('boss').hidden = el('smash').hidden = false; el('tip').textContent = ''; hud()
+  kit.tone({ f: 110, to: 55, d: 1.2, type: 'sawtooth', v: 0.12 }); for (let i = 0; i < 4; i++) kit.tone({ f: 220 * [1, 1.2, 1.5, 1.8][i], d: 0.5, type: 'square', v: 0.05, at: 0.3 + i * 0.12 })
+}
+const padW = () => (HW * 0.235 + HH * 0.06) * (1 + (G.perk.wide ?? 0) * 0.15) * (G.big > 0 ? 1.55 : 1), padH = () => padW() * 0.76
+const BW = () => 66 * (G.boss.rules.includes(3) ? 0.86 : 1), BH = () => 50 * (G.boss.rules.includes(3) ? 0.86 : 1)
+function serve(from = 'me') { G.mode = 'serve'; G.t = 0; G.rally = 0; G.from = from; G.balls = [newBall(from === 'me' ? 0 : D)]; G.speed = 880 + G.n * 45; G.fakes = [] }
+const newBall = (z) => ({ x: 0, y: 0, z, vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, r: 15, trail: [], hot: 0 })
+const gain = (n) => { const v = Math.round(n * (1 + (G.perk.gold ?? 0) * 0.25)); G.pts += v; return v }
+const say = (t, x, y, c, r = 30) => P.add({ k: 'text', text: t, x, y, vy: -50, r, c, edge: '#0a0420', life: 1 })
+/** Where a comet will be when it reaches the boss. */
+function land(b) { const t = (D - b.z) / b.vz; let u = b.x + b.vx * t + 0.5 * b.ax * t * t * G.boss.skill; for (let n = 0; n < 3; n++) { if (u > HW) u = 2 * HW - u; if (u < -HW) u = -2 * HW - u } return u }
+function launch() {
+  if (G.mode !== 'serve' || G.from !== 'me' || G.t < 0.25) return
+  const b = G.balls[0]; G.mode = 'play'; b.vz = G.speed; hitPaddle(b, true)
+}
+function hitPaddle(b, first) {
+  const dx = (b.x - G.x) / padW(), dy = (b.y - G.y) / padH(), sp = 1 + (G.perk.spin ?? 0) * 0.3
+  b.vz = Math.abs(b.vz); b.vx = b.vx * 0.55 + dx * 190 + G.vx * 0.13; b.vy = b.vy * 0.55 + dy * 160 + G.vy * 0.13
+  b.ax = clamp(G.vx * -0.85 * sp, -760 * sp, 760 * sp); b.ay = clamp(G.vy * -0.85 * sp, -620 * sp, 620 * sp)
+  const curl = Math.hypot(b.ax, b.ay), [sx, sy] = X(b.x, b.y, 0); G.hits = (G.hits ?? 0) + 1; G.swing = 1; b.hot = 0
+  if (!first) {
+    G.rally++; G.speed = Math.min(2150, G.speed * 1.035 + 6); G.smash = Math.min(1, G.smash + 0.105 * (1 + (G.perk.smash ?? 0) * 0.5))
+    const got = gain(10 + Math.min(40, G.rally * 2)); if (curl > 330) { gain(15); say(curl > 560 ? 'Wicked curve!' : 'Curve!', sx, sy - 50, '#7fe8ff', 26) } else if (G.rally % 5 === 0) say(`Rally ${G.rally}`, sx, sy - 50, '#ffcf4a', 28); void got
+  }
+  if (G.armed) { G.armed = 0; G.smash = 0; b.hot = 1; b.vz = G.speed * 1.55; gain(50); fx.kick(0.7); say('Smash!', sx, sy - 60, '#ffcf4a', 46); P.burst(34, sx, sy, { k: 'spark', c: ['#ffcf4a', '#ff7a2f', '#fff'], lo: 200, hi: 900, w: 4, life: 0.6 }); kit.noise({ d: 0.4, v: 0.5, f: 3000, to: 200 }); kit.tone({ f: 140, to: 40, d: 0.4, v: 0.5 }) } else b.vz = G.speed
+  fx.kick(0.16); P.add({ k: 'ring', x: sx, y: sy, r: 14, to: 110, c: '#fff', life: 0.35 }); P.burst(10, sx, sy, { k: 'glow', c: ['#7fe8ff', '#ff7ad8'], r: 12, lo: 60, hi: 320, life: 0.5 })
+  kit.tone({ f: kit.note(4 + (G.rally % 10), 262), d: 0.16, type: 'triangle', v: 0.3 }); kit.tone({ f: 180, to: 90, d: 0.08, type: 'square', v: 0.1 })
+}
+function bossHit(b, pad) {
+  const s = G.boss, dx = (b.x - pad.x) / BW(), dy = (b.y - pad.y) / BH()
+  b.vz = -G.speed; b.vx = b.vx * 0.5 + dx * 150 + rand(-80, 80); b.vy = b.vy * 0.5 + dy * 130 + rand(-60, 60); b.ax = rand(-1, 1) * 130 * (1 + G.n * 0.35); b.ay = rand(-1, 1) * 100 * (1 + G.n * 0.35); b.hot = 0; pad.hit = 1
+  if (s.rules.includes(0)) { const n = 1 + (s.hp <= s.max / 2 ? 1 : 0); for (let i = 0; i < n; i++) G.fakes.push({ ...b, trail: [], vx: b.vx + rand(100, 210) * (i ? -1 : 1), vy: b.vy + rand(-150, 150), fake: true, end: rand(120, 330) }) }
+  if (s.rules.includes(3) && s.hp <= s.max / 2 && G.balls.length < 2) { const q = { ...b, trail: [], vx: -b.vx + 90, vy: -b.vy }; q.z = D - 60; G.balls.push(q); const [sx, sy] = X(0, 0, D); say('Two comets!', sx, sy, '#ffcf4a', 34) }
+  const [sx, sy] = X(b.x, b.y, D); P.add({ k: 'ring', x: sx, y: sy, r: 4, to: 46, c: s.c[0], life: 0.35 }); kit.tone({ f: 320, to: 240, d: 0.1, type: 'square', v: 0.1 })
+}
+function score(b) {
+  const s = G.boss, [sx, sy] = X(b.x, b.y, D); s.hp--; s.hurt = 1; G.balls = G.balls.filter((q) => q !== b)
+  const got = gain(200 + G.rally * 20 + (b.hot ? 100 : 0)); say(`+${got}`, sx, sy - 40, '#fff', 40); fx.kick(0.8); G.flash = 0.6
+  P.burst(46, sx, sy, { k: 'glow', c: [s.c[0], s.c[1], '#fff'], r: 18, lo: 60, hi: 620, life: 1 }); P.burst(26, sx, sy, { k: 'spark', c: [s.c[2], '#fff'], lo: 160, hi: 800, w: 3, life: 0.8 }); P.add({ k: 'ring', x: sx, y: sy, r: 10, to: 340, w: 12, c: '#fff', life: 0.7 })
+  for (let i = 0; i < 4; i++) kit.tone({ f: kit.note(i * 2 + 3, 330), d: 0.3, type: 'triangle', v: 0.2, at: i * 0.05 }); kit.noise({ d: 0.7, v: 0.4, f: 1800, to: 80 })
+  if (s.hp <= 0) { G.mode = 'won'; G.t = 0; G.balls = []; G.fakes = []; gain(500 + G.n * 250); G.hp = Math.min(G.max, G.hp + 1); for (let i = 0; i < 9; i++) setTimeout(() => { const [ax, ay] = X(rand(-HW, HW), rand(-HH, HH), D + 260); P.burst(20, ax, ay, { k: 'glow', c: [...s.c, '#fff'], r: 20, lo: 60, hi: 420, life: 1.1 }); kit.noise({ d: 0.4, v: 0.3, f: 1400, to: 90 }) }, i * 150) }
+  else if (!G.balls.length) serve('me')
+  hud()
+}
+function miss(b) {
+  G.balls = G.balls.filter((q) => q !== b); const [sx, sy] = X(b.x, b.y, 0)
+  if (G.shield > 0) { G.shield--; b.z = 0; b.vz = G.speed; b.trail = []; G.balls.push(b); say('Shield!', sx, sy, '#c9a0ff', 34); P.add({ k: 'ring', x: V.w / 2, y: V.h / 2, r: 40, to: V.w * 0.5, w: 14, c: '#c9a0ff', life: 0.5 }); return }
+  if (G.balls.length) return
+  G.hp--; G.boss.happy = 1.6; fx.kick(1); G.red = 0.7; P.burst(30, sx, sy, { k: 'spark', c: ['#ff5a6a', '#fff'], lo: 200, hi: 900, w: 4, life: 0.7 }); kit.tone({ f: 200, to: 50, d: 0.6, type: 'sawtooth', v: 0.25 }); kit.noise({ d: 0.5, v: 0.4, f: 900, to: 80 }); hud()
+  if (G.hp <= 0) { G.mode = 'lost'; G.t = 0 } else serve('me')
+}
+function finish() {
+  const n = Math.round(G.pts), rec = n > save.best; save.best = Math.max(save.best, n); save.far = Math.max(save.far, G.n); save.runs++; kit.store('comet-court', save); fx.post(n)
+  el('score').hidden = el('boss').hidden = el('smash').hidden = true
+  fx.menu({ big: n.toLocaleString('en-US'), lines: [rec && save.runs > 1 ? 'A new best!' : `Best ${save.best.toLocaleString('en-US')}`, `${G.boss.name} wins this one, with ${G.boss.hp} ${G.boss.hp === 1 ? 'heart' : 'hearts'} left. You beat ${G.n} ${G.n === 1 ? 'boss' : 'bosses'}.`], buttons: [{ text: 'Rematch', go: start }] })
+}
+function choose() {
+  const three = [...PERKS].sort(() => Math.random() - 0.5).slice(0, 3), box = document.createElement('div'); box.className = 'perks'
+  box.innerHTML = three.map((p) => `<button type="button" data-p="${p.id}" style="--c:${p.c}"><svg viewBox="0 0 34 34" fill="${p.c}" fill-opacity=".25" stroke="${p.c}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="${p.p}"/></svg>${p.name}<small>${p.text}</small></button>`).join('')
+  const take = (id) => { G.perk[id] = (G.perk[id] ?? 0) + 1; if (id === 'heart') { G.max++; G.hp++ } meet(G.n + 1) }
+  const s = fx.menu({ title: `${BOSSES[G.n % 5].name} bows out`, lines: ['You get a heart back. Now take one gift for the road.'], body: box, buttons: [{ text: 'Surprise me', go: () => take(three[0].id) }] }); s.querySelector('h1').style.fontSize = 'clamp(30px, 7vmin, 64px)'; s.lastChild.className = 'alt'
+  box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) fx.close(s, () => take(b.dataset.p)) }); box.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() })
+}
+function hud() {
+  const pips = (n, max, c) => `<div class="pips" style="--c:${c}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`
+  el('score').innerHTML = `${Math.round(G.pts).toLocaleString('en-US')}${pips(G.hp, G.max, '#ff5a7a')}`; el('boss').innerHTML = `${G.boss.name}${pips(G.boss.hp, G.boss.max, G.boss.c[0])}`
+}
+const arm = () => { if (G && G.smash >= 1 && !G.armed && !kit.open()) { G.armed = 1; kit.tone({ f: 300, to: 1200, d: 0.25, type: 'sawtooth', v: 0.12 }) } }
+
+function step(dt) {
+  time += dt; P.step(dt); for (let i = 0; i < panels.length; i++) if (panels[i] > 0) panels[i] = Math.max(0, panels[i] - dt * 1.8)
+  if (!G) return
+  G.t += dt; G.big -= dt; G.slow -= dt; G.flash = Math.max(0, (G.flash ?? 0) - dt * 1.6); G.red = Math.max(0, (G.red ?? 0) - dt * 1.2); G.swing = Math.max(0, G.swing - dt * 5)
+  const s = G.boss, demo = G.mode === 'demo'; s.hurt = Math.max(0, s.hurt - dt * 1.1); s.happy = Math.max(0, s.happy - dt)
+  roll = lerp(roll, s.rules.includes(2) && G.mode === 'play' ? Math.sin(G.t * 0.55) * 0.42 : 0, dt * 2)
+  const ax = kit.axis(); if (ax.x || ax.y) { aimX = clamp(aimX + ax.x * 640 * dt, -HW, HW); aimY = clamp(aimY + ax.y * 520 * dt, -HH, HH) }
+  if (demo) { const b = G.balls[0]; aimX = b.vz < 0 ? b.x + 34 * Math.sin(time * 1.3) : Math.sin(time * 1.1) * 130; aimY = b.vz < 0 ? b.y + 20 * Math.cos(time * 1.7) : Math.cos(time * 1.4) * 80 }
+  const w = padW(), h = padH(), ox = G.x, oy = G.y; G.x = clamp(lerp(G.x, aimX, 1 - Math.exp(-dt * 34)), -HW + w * 0.8, HW - w * 0.8); G.y = clamp(lerp(G.y, aimY, 1 - Math.exp(-dt * 34)), -HH + h * 0.8, HH - h * 0.8)
+  G.vx = lerp(G.vx, (G.x - ox) / dt, 0.35); G.vy = lerp(G.vy, (G.y - oy) / dt, 0.35); camX = lerp(camX, G.x * 0.35, dt * 6); camY = lerp(camY, G.y * 0.35, dt * 6)
+  if (kit.open() && !demo) return
+  if (G.mode === 'intro' && G.t > 2.6) { serve('me'); if (G.n === 0) el('tip').textContent = fx.touch ? 'Drag to move. Swipe as you hit to curve the shot. Tap to serve' : 'Move the mouse. Swipe as you hit to curve the shot. Click to serve' }
+  if (G.mode === 'won' && G.t > 2.4) { G.mode = 'pick'; choose() }
+  if (G.mode === 'lost' && G.t > 1.3) { G.mode = 'end'; finish() }
+  if (G.mode === 'serve') { const b = G.balls[0]; b.x = G.x; b.y = G.y; b.z = 0; b.trail = []; if (G.t > 7) launch() }
+  if (G.mode === 'play' || demo) {
+    if (G.hits > 2) el('tip').textContent = G.smash >= 1 && !G.armed && !G.told ? (fx.touch ? 'Smash is ready. Press the button before you hit' : 'Smash is ready. Click before you hit') : ''; if (G.armed) G.told = true
+    const pace = (G.slow > 0 ? 0.6 : 1) * (s.rules.includes(2) ? 1 + 0.38 * Math.sin(time * 1.9) : 1), q = dt * pace
+    G.warp = pace
+    G.giftT -= dt * (1 + (G.perk.gift ?? 0) * 0.6); if (G.giftT < 0 && !demo) { G.giftT = rand(8, 13); G.gifts.push({ t: pick(Object.keys(GIFTS)), x: rand(-0.6, 0.6) * HW, y: rand(-0.6, 0.6) * HH, z: rand(380, 760), age: 0 }) }
+    for (const g of G.gifts) g.age += dt; G.gifts = G.gifts.filter((g) => !g.gone && g.age < 11)
+    if (s.rules.includes(1)) { G.hole = { x: Math.cos(time * 0.8) * HW * 0.55, y: Math.sin(time * 1.1) * HH * 0.5, z: D * 0.52 } } else G.hole = null
+    const open = s.rules.includes(4)
+    for (const b of [...G.balls, ...G.fakes]) {
+      b.vx += b.ax * q; b.vy += b.ay * q; const fade = Math.exp(-0.55 * q); b.ax *= fade; b.ay *= fade
+      if (G.hole) { const dz = Math.abs(b.z - G.hole.z), f = clamp(1 - dz / 420, 0, 1); if (f) { const dx = G.hole.x - b.x, dy = G.hole.y - b.y, d = Math.hypot(dx, dy) + 60; b.vx += (dx / d) * f * 900 * q; b.vy += (dy / d) * f * 900 * q } }
+      b.x += b.vx * q; b.y += b.vy * q; b.z += b.vz * q
+      for (const [ax2, lim, wa, wb] of [['x', HW, 0, 1], ['y', HH, 2, 3]]) {
+        const v = 'v' + ax2, a = 'a' + ax2, L = lim - b.r; if (Math.abs(b[ax2]) <= L) continue
+        if (open && ax2 === 'x') { b.x = -Math.sign(b.x) * (L - 4); b.trail = []; if (!b.fake) { const [sx, sy] = X(b.x, b.y, b.z); P.burst(12, sx, sy, { k: 'glow', c: s.c, r: 13, lo: 40, hi: 260, life: 0.5 }); kit.tone({ f: 900, to: 300, d: 0.18, v: 0.14 }) } continue }
+        const sd = Math.sign(b[ax2]); b[ax2] = sd * L; b[v] *= -0.92; b[a] *= 0.55
+        if (!b.fake) { const other = ax2 === 'x' ? b.y / HH : b.x / HW, i = clamp(Math.floor(((other + 1) / 2) * 5), 0, 4), j = clamp(Math.floor((b.z / D) * 10), 0, 9), wl = sd < 0 ? wa : wb; for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (panels[wl * 50 + (i + di) * 10 + j + dj] !== undefined && i + di >= 0 && i + di < 5 && j + dj >= 0 && j + dj < 10) panels[wl * 50 + (i + di) * 10 + j + dj] = Math.max(panels[wl * 50 + (i + di) * 10 + j + dj], di || dj ? 0.45 : 1); const [sx, sy, p] = X(b.x, b.y, b.z); P.burst(7, sx, sy, { k: 'spark', c: [s.c[0], '#fff'], lo: 60, hi: 420 * p, w: 2.5, life: 0.35 }); kit.tone({ f: kit.note(j, 196), d: 0.14, type: 'sine', v: 0.16 }) }
+      }
+      b.trail.unshift([b.x, b.y, b.z]); if (b.trail.length > 16) b.trail.pop()
+      if (b.fake) { if (b.z < b.end) { b.gone = true; const [sx, sy] = X(b.x, b.y, b.z); P.burst(8, sx, sy, { k: 'glow', c: s.c[1], r: 16, lo: 20, hi: 160, life: 0.5 }) } continue }
+      for (const g of G.gifts) if (!g.gone && Math.abs(g.z - b.z) < Math.abs(b.vz * q) + 30 && Math.hypot(g.x - b.x, g.y - b.y) < 62) { g.gone = true; const [sx, sy] = X(g.x, g.y, g.z), k = GIFTS[g.t]; say(k.say, sx, sy - 30, k.c, 30); gain(30); P.burst(20, sx, sy, { k: 'glow', c: [k.c, '#fff'], r: 14, lo: 50, hi: 380, life: 0.7 }); for (let i = 0; i < 3; i++) kit.tone({ f: kit.note(i * 2 + 5, 523), d: 0.15, type: 'triangle', v: 0.16, at: i * 0.05 }); if (g.t === 'big') G.big = 10; if (g.t === 'slow') G.slow = 7; if (g.t === 'shield') G.shield = Math.min(2, G.shield + 1); if (g.t === 'fire') G.smash = 1; if (g.t === 'twin') G.balls.push({ ...b, trail: [], vx: -b.vx - 60, vy: -b.vy + 40, ax: -b.ax, ay: -b.ay }) }
+      if (b.vz < 0 && b.z <= 0) { if (Math.abs(b.x - G.x) < w + b.r * 0.9 && Math.abs(b.y - G.y) < h + b.r * 0.9 || demo) { b.z = 0; hitPaddle(b) } else if (b.z < -170) miss(b) }
+      else if (b.vz > 0 && b.z >= D) { const pad = s.pads.find((p2) => Math.abs(b.x - p2.x) < BW() + b.r && Math.abs(b.y - p2.y) < BH() + b.r); if (pad && !b.hot || demo) { b.z = D; bossHit(b, pad ?? s.pads[0]) } else if (pad) { pad.stun = 1.2; score(b) } else score(b) }
+      if (G.mode !== 'play' && !demo) break
+    }
+    G.fakes = G.fakes.filter((b) => !b.gone)
+    s.pads.forEach((p, i) => {
+      p.hit = Math.max(0, (p.hit ?? 0) - dt * 4); p.stun = Math.max(0, (p.stun ?? 0) - dt)
+      const coming = G.balls.filter((b) => b.vz > 0).sort((a, b) => (D - a.z) / a.vz - (D - b.z) / b.vz), side = i ? 1 : -1, b = coming.length > 1 && s.pads.length > 1 ? coming[i % coming.length] : coming.find((q2) => s.pads.length < 2 || Math.sign(land(q2) || side) === side) ?? null
+      let tx = s.pads.length > 1 ? side * HW * 0.5 : 0, ty = Math.sin(time + i * 2) * 20
+      if (b && b.z > D * 0.12) { const t = (D - b.z) / b.vz; tx = b.x + b.vx * t + 0.5 * b.ax * t * t * s.skill; ty = b.y + b.vy * t + 0.5 * b.ay * t * t * s.skill; for (const [v, l] of [['x', HW], ['y', HH]]) { let u = v === 'x' ? tx : ty; if (v === 'x' && s.rules.includes(4)) u = ((((u + l) % (2 * l)) + 2 * l) % (2 * l)) - l; for (let n = 0; n < 3; n++) { if (u > l) u = 2 * l - u; if (u < -l) u = -2 * l - u } if (v === 'x') tx = u; else ty = u } }
+      const d = Math.hypot(tx - p.x, ty - p.y), m = (p.stun > 0 ? 0 : s.speed) * dt * pace; if (d > 1) { p.x += (tx - p.x) * Math.min(1, m / d); p.y += (ty - p.y) * Math.min(1, m / d) }
+      const lx = HW - BW(), ly = HH - BH(); p.x = s.pads.length > 1 ? clamp(p.x, i ? BW() * 0.6 : -lx, i ? lx : -BW() * 0.6) : clamp(p.x, -lx, lx); p.y = clamp(p.y, -ly, ly)
+    })
+  }
+  if (!demo) { hud(); el('smash').style.setProperty('--n', G.smash); el('smash').classList.toggle('on', G.smash >= 1); el('smash').textContent = G.armed ? 'Go!' : 'Smash' }
+}
+
+/* ---------- pictures ---------- */
+let sky = null
+function backdrop(c) {
+  const k = c.join() + V.w + V.h; if (sky?.k === k) return sky
+  sky = fx.sheet(V.w * 0.5, V.h * 0.5, (x, w, h) => { x.fillStyle = c[0]; x.fillRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const a = hash(i + 3) * TAU, d = hash(i + 60) ** 0.7 * Math.max(w, h) * 0.6; fx.blob(x, i % 3 ? c[1] : c[2], w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d * 0.7, 40 + hash(i + 90) * w * 0.22, i % 3 ? 0.4 : 0.22) } for (let i = 0; i < 260; i++) disc(x, `rgba(255,255,255,${0.2 + hash(i) * 0.7})`, hash(i + 400) * w, hash(i + 700) * h, 0.4 + hash(i + 900) ** 6 * 1.5) }, 1); sky.k = k; return sky
+}
+const BEAST = [
+  // Vesper, the Mirror Moth
+  (x, s, t) => { const f = Math.sin(t * 2.2) * 0.12; for (const d of [-1, 1]) { x.save(); x.scale(d * (1 + f), 1); for (const [a, c, m] of [[0, '#2a1060', 1], [1, '#6a34c0', 0.93], [2, '#a860f0', 0.8]]) { x.fillStyle = c; x.beginPath(); x.moveTo(8, -20); x.bezierCurveTo(70 * m, -190 * m, 250 * m, -190 * m, 262 * m, -70 * m); x.bezierCurveTo(255 * m, 10, 130 * m, 24, 60, 14); x.bezierCurveTo(150 * m, 40, 175 * m, 130 * m, 120 * m, 168 * m); x.bezierCurveTo(70 * m, 180 * m, 24, 100, 8, 30); x.fill() } for (const [a, b, r] of [[166, -92, 40], [106, 100, 25]]) { disc(x, '#1a0840', a, b, r); disc(x, '#ff7ad8', a, b, r * 0.78); disc(x, '#ffe0f8', a, b, r * 0.5); disc(x, '#1a0840', a + s.look * 8, b, r * 0.28); glow(x, '#ff7ad8', a, b, r * 2.3, 0.5 + 0.2 * Math.sin(t * 3)) } for (let i = 0; i < 7; i++) line(x, 'rgba(255,220,255,.28)', 2.5, 26, -30 + i * 5, 90 + i * 22, -150 + i * 24); x.restore() } oval(x, '#efe0ff', 0, 30, 26, 74); for (let i = 0; i < 6; i++) oval(x, i % 2 ? '#c9a8f0' : '#fff', 0, 6 + i * 17, 25 - i * 2, 10); disc(x, '#fff', 0, -46, 38); eyes(x, s, 0, -48, 17, 14, '#3a0a5a'); for (const d of [-1, 1]) { x.strokeStyle = '#efe0ff'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(d * 14, -78); x.quadraticCurveTo(d * 24, -130, d * 62, -142); x.stroke(); for (let i = 0; i < 5; i++) line(x, '#efe0ff', 3, d * (22 + i * 9), -112 - i * 7, d * (30 + i * 9), -128 - i * 6) } },
+  // Old Mooring, the Gravity Whale
+  (x, s, t) => { const b = Math.sin(t * 1.1) * 8; x.translate(0, b); for (const d of [-1, 1]) { x.save(); x.scale(d, 1); x.rotate(0.12 + Math.sin(t * 1.4) * 0.1); x.fillStyle = '#123a72'; x.beginPath(); x.moveTo(150, 40); x.quadraticCurveTo(290, 40, 330, 150); x.quadraticCurveTo(230, 140, 150, 110); x.fill(); x.restore() } x.fillStyle = '#0e2f62'; x.beginPath(); x.ellipse(0, 0, 220, 158, 0, 0, TAU); x.fill(); x.fillStyle = '#1c5a9c'; x.beginPath(); x.ellipse(0, -14, 210, 140, 0, 0, TAU); x.fill(); for (let i = 0; i < 26; i++) { const a = hash(i) * TAU, r = hash(i + 9); disc(x, `rgba(190,240,255,${0.3 + 0.6 * Math.abs(Math.sin(t + i))})`, Math.cos(a) * r * 180, -56 + Math.sin(a) * r * 74, 1.5 + hash(i + 4) * 4) } x.save(); x.beginPath(); x.ellipse(0, 0, 214, 152, 0, 0, TAU); x.clip(); x.fillStyle = '#cfeaff'; x.beginPath(); x.ellipse(0, 130, 200, 104, 0, 0, TAU); x.fill(); for (let i = -7; i <= 7; i++) line(x, '#8fc0e8', 4, i * 25, 58 + Math.abs(i) * 5, i * 21, 170); x.restore(); x.strokeStyle = '#0a2450'; x.lineWidth = 6; x.beginPath(); x.moveTo(-172, 40); x.quadraticCurveTo(0, s.hurt > 0 ? -2 : s.happy > 0 ? 108 : 76, 172, 40); x.stroke(); eyes(x, s, 0, 2, 118, 20, '#06203f'); for (const d of [-1, 1]) oval(x, '#0a2450', d * 22, -138, 10, 5); for (let i = 0; i < 8; i++) { const u = (t * 0.7 + i / 8) % 1; glow(x, '#8ff0ff', Math.sin(i * 9) * 60 * u, -150 - u * 110, 24 * (1 - u) + 8, (1 - u) * 0.8) } },
+  // Tock, the Clockwork Owl
+  (x, s, t) => { const gear = (a, b, r, n, sp, c) => { x.save(); x.translate(a, b); x.rotate(t * sp); x.fillStyle = c; x.beginPath(); for (let i = 0; i < n * 4; i++) { const an = (i / (n * 4)) * TAU, q = i % 4 < 2 ? r : r * 0.84; x.lineTo(Math.cos(an) * q, Math.sin(an) * q) } x.fill(); disc(x, 'rgba(40,14,4,.55)', 0, 0, r * 0.55); disc(x, c, 0, 0, r * 0.3); x.restore() }; gear(-172, 50, 92, 14, 0.6, '#8a4a1a'); gear(176, 60, 84, 12, -0.7, '#a8601e'); gear(-140, -96, 52, 10, -1, '#c07a2a'); gear(146, -92, 58, 11, 0.9, '#8a4a1a'); x.fillStyle = '#5a2a0e'; x.beginPath(); x.ellipse(0, 40, 132, 158, 0, 0, TAU); x.fill(); x.fillStyle = '#b06a26'; x.beginPath(); x.ellipse(0, 38, 122, 148, 0, 0, TAU); x.fill(); for (let r = 0; r < 4; r++) for (let i = -3; i <= 3; i++) { x.strokeStyle = '#7a4216'; x.lineWidth = 3.5; x.beginPath(); x.arc(i * 32 + (r % 2) * 16, 62 + r * 28, 16, 0, Math.PI); x.stroke() } disc(x, '#ffe9b8', 0, 96, 52); x.strokeStyle = '#7a4216'; x.lineWidth = 7; x.beginPath(); x.arc(0, 96, 52, 0, TAU); x.stroke(); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; line(x, '#7a4216', 3, Math.cos(a) * 40, 96 + Math.sin(a) * 40, Math.cos(a) * 46, 96 + Math.sin(a) * 46) } const tk = Math.floor(t * 2) / 2; line(x, '#3a1606', 6, 0, 96, Math.cos(tk) * 24, 96 + Math.sin(tk) * 24); line(x, '#d0321a', 4, 0, 96, Math.cos(tk * 6) * 38, 96 + Math.sin(tk * 6) * 38); poly(x, '#5a2a0e', -122, -40, -110, -160, -40, -104); poly(x, '#5a2a0e', 122, -40, 110, -160, 40, -104); for (const d of [-1, 1]) { disc(x, '#5a2a0e', d * 56, -40, 66); disc(x, '#ffcf6a', d * 56, -40, 57); gear(d * 56, -40, 52, 16, d * 0.8, '#ff9a3a'); disc(x, '#fff6d8', d * 56, -40, 36) } eyes(x, s, 0, -40, 56, 24, '#2a0e04', true); poly(x, '#ffe08a', -17, -14, 17, -14, 0, 28); poly(x, '#c98a2a', 0, -14, 17, -14, 0, 28) },
+  // Sol and Luna
+  (x, s, t) => { for (const [d, c, e, ink] of [[-1, '#ffd04a', '#ff8a2a', '#6a2a04'], [1, '#bcd8ff', '#5a8aff', '#10205a']]) { x.save(); x.translate(d * (142 + Math.sin(t) * 12), Math.sin(t * 1.5 + d) * 26); glow(x, c, 0, 0, 260, 0.7); if (d < 0) for (let i = 0; i < 14; i++) { x.save(); x.rotate((i / 14) * TAU + t * 0.4); poly(x, i % 2 ? '#ff9a3a' : '#ffd04a', -17, -96, 17, -96, 0, -140 - Math.sin(t * 4 + i) * 9); x.restore() } else for (let i = 0; i < 9; i++) { const a = t * 0.5 + (i / 9) * TAU; x.save(); x.translate(Math.cos(a) * 130, Math.sin(a) * 130); fx.star(x, 0, 0, 13, 4, a, 0.35); x.fillStyle = '#e8f2ff'; x.fill(); x.restore() } disc(x, e, 0, 0, 104); disc(x, c, -d * 5, -5, 96); if (d > 0) for (const [a, b, r] of [[34, 40, 15], [-46, 46, 10], [52, -44, 11]]) disc(x, 'rgba(90,130,220,.4)', a, b, r); oval(x, 'rgba(255,110,110,.4)', -48, 24, 17, 10); oval(x, 'rgba(255,110,110,.4)', 48, 24, 17, 10); eyes(x, s, 0, -8, 33, 17, ink); for (const q of [-1, 1]) line(x, ink, 7, q * 16, -40 + (d < 0 ? 8 : 0), q * 52, -46 - (d < 0 ? 4 : -8)); x.strokeStyle = ink; x.lineWidth = 6; x.beginPath(); s.hurt > 0 ? x.arc(0, 52, 15, Math.PI, 0) : x.arc(0, 28, 20, 0.2, Math.PI - 0.2); x.stroke(); x.restore() } },
+  // Halcyone, the Comet Queen
+  (x, s, t) => { for (let i = 0; i < 22; i++) { const u = i / 21, a = -Math.PI * (0.02 + u * 0.96), sw = Math.sin(t * 1.6 + i * 0.7) * 22, l = 290 + hash(i) * 110; x.strokeStyle = ['#ff5a8a', '#ffb0d0', '#ff8ad0', '#fff0f8'][i % 4]; x.globalAlpha = 0.72; x.lineWidth = 17 - hash(i) * 8; x.lineCap = 'round'; x.beginPath(); x.moveTo(Math.cos(a) * 64, -36 + Math.sin(a) * 62); x.quadraticCurveTo(Math.cos(a) * l * 0.6, Math.sin(a) * l * 0.62, Math.cos(a) * l + sw, Math.sin(a) * l * 0.7 + sw * 0.4 + 60); x.stroke() } x.globalAlpha = 1; glow(x, '#ffd0e8', 0, -20, 250, 0.6); poly(x, '#7a1048', -120, 200, -54, 62, 54, 62, 120, 200); poly(x, '#b01a6a', -92, 200, -40, 64, 40, 64, 92, 200); for (let i = 0; i < 5; i++) disc(x, '#ffe0a0', 0, 90 + i * 22, 6); disc(x, '#ffd8e8', 0, -20, 90); oval(x, '#fff0f6', 0, -10, 78, 74); oval(x, 'rgba(255,90,140,.4)', -46, 12, 16, 9); oval(x, 'rgba(255,90,140,.4)', 46, 12, 16, 9); eyes(x, s, 0, -20, 34, 18, '#4a0428'); for (const d of [-1, 1]) line(x, '#8a1a4a', 6, d * 18, -50, d * 54, -58); x.strokeStyle = '#a01048'; x.lineWidth = 6; x.beginPath(); s.hurt > 0 ? x.arc(0, 36, 13, Math.PI, 0) : x.arc(0, 14, 17, 0.25, Math.PI - 0.25); x.stroke(); x.save(); x.translate(0, -96); poly(x, '#c98a1a', -66, 14, -80, -46, -40, -14, -24, -70, 0, -22, 24, -70, 40, -14, 80, -46, 66, 14); poly(x, '#ffd75a', -58, 8, -70, -30, -38, -4, -22, -52, 0, -10, 22, -52, 38, -4, 70, -30, 58, 8); for (const [a, b, c] of [[-80, -46, '#7fe8ff'], [-24, -70, '#ff5a8a'], [24, -70, '#ff5a8a'], [80, -46, '#7fe8ff']]) { disc(x, c, a, b, 8); glow(x, c, a, b, 28, 0.9) } x.restore() },
+]
+/** Two eyes that follow the comet, blink, wince and gloat. */
+function eyes(x, s, a, b, gap, r, ink, bare) {
+  const bl = (time * 0.37) % 1 > 0.97
+  for (const d of [-1, 1]) { const px = a + d * gap; if (s.hurt > 0.25) { line(x, ink, r * 0.34, px - r * 0.6, b - r * 0.6, px + r * 0.6, b + r * 0.6); line(x, ink, r * 0.34, px + r * 0.6, b - r * 0.6, px - r * 0.6, b + r * 0.6); continue } if (s.happy > 0) { x.strokeStyle = ink; x.lineWidth = r * 0.36; x.beginPath(); x.arc(px, b + r * 0.3, r * 0.72, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); continue } if (!bare) oval(x, '#fff', px, b, r, bl ? 2 : r * 1.12); if (!bl) { disc(x, ink, px + s.look * r * 0.36, b + (s.lookY ?? 0) * r * 0.36, r * 0.62); disc(x, '#fff', px + s.look * r * 0.36 - r * 0.2, b + (s.lookY ?? 0) * r * 0.36 - r * 0.22, r * 0.2) } }
+}
+function pane(x, cx, cy, z, w, h, c, a, tilt = 0, ty = 0) {
+  const q = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([p, r]) => X(cx + p, cy + r, z + (p / w) * tilt + (r / h) * ty)), k = q[0][2] * 15
+  const o = new Path2D(); q.forEach(([a1, b1], i) => { const [a2, b2] = q[(i + 1) % 4], l = Math.hypot(a2 - a1, b2 - b1), u = Math.min(0.4, k / l); o.lineTo(lerp(a1, a2, u), lerp(b1, b2, u)); const [a3, b3] = q[(i + 2) % 4], l2 = Math.hypot(a3 - a2, b3 - b2); o.lineTo(lerp(a2, a1, u), lerp(b2, b1, u)); o.quadraticCurveTo(a2, b2, lerp(a2, a3, Math.min(0.4, k / l2)), lerp(b2, b3, Math.min(0.4, k / l2))) }); o.closePath()
+  x.fillStyle = fx.a(c, a * 0.26); x.fill(o); x.save(); x.clip(o); x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.moveTo(q[0][0], q[0][1]); x.lineTo(lerp(q[0][0], q[1][0], 0.6), lerp(q[0][1], q[1][1], 0.6)); x.lineTo(lerp(q[3][0], q[2][0], 0.25), lerp(q[3][1], q[2][1], 0.25)); x.lineTo(q[3][0], q[3][1]); x.fill(); x.restore()
+  x.globalCompositeOperation = 'lighter'; x.strokeStyle = fx.a(c, 0.35 * a); x.lineWidth = 13 * q[0][2]; x.stroke(o); x.globalCompositeOperation = 'source-over'; x.strokeStyle = fx.mix(c, '#ffffff', 0.55); x.lineWidth = Math.max(1.4, 4 * q[0][2]); x.stroke(o)
+  const m = X(cx, cy, z); x.strokeStyle = fx.a('#ffffff', 0.55); x.lineWidth = Math.max(1, 2 * m[2]); const s = Math.min(w, h) * 0.24 * m[2]; x.beginPath(); x.arc(m[0], m[1], s, 0, TAU); x.moveTo(m[0] - s * 1.6, m[1]); x.lineTo(m[0] + s * 1.6, m[1]); x.moveTo(m[0], m[1] - s * 1.6); x.lineTo(m[0], m[1] + s * 1.6); x.stroke()
+}
+function ball(x, b, c) {
+  b.trail.forEach(([a, d, z], i) => { if (z < -F * 0.6) return; const [sx, sy, p] = X(a, d, z), u = 1 - i / b.trail.length; glow(x, b.hot ? '#ff8a2a' : b.fake ? c[1] : i % 2 ? c[0] : c[2], sx, sy, b.r * p * 3.1 * u, 0.5 * u * (b.fake ? 0.5 : 1)) })
+  if (b.z < -F * 0.6) return; const [sx, sy, p] = X(b.x, b.y, b.z), r = b.r * p
+  if (b.fake) { x.globalAlpha = 0.5; disc(x, c[1], sx, sy, r); x.globalAlpha = 1; return }
+  glow(x, b.hot ? '#ff9a3a' : '#ffffff', sx, sy, r * 4.6, 0.85); disc(x, b.hot ? '#ffcf4a' : c[2], sx, sy, r); x.save(); x.translate(sx, sy); x.rotate(time * (4 + Math.hypot(b.ax, b.ay) * 0.02)); x.strokeStyle = '#fff'; x.lineWidth = r * 0.16; x.beginPath(); x.ellipse(0, 0, r * 0.95, r * 0.4, 0, 0, TAU); x.stroke(); x.restore(); disc(x, '#fff', sx - r * 0.25, sy - r * 0.28, r * 0.45)
+}
+function draw() {
+  V.pace(); shape(); const { x, w, h } = V; if (!G) return
+  const s = G.boss, c = s.c, b0 = G.balls[0], [sx, sy] = fx.shake(0.016, 20)
+  s.look = lerp(s.look, clamp((b0?.x ?? 0) / HW, -1, 1), 0.15); s.lookY = lerp(s.lookY ?? 0, clamp((b0?.y ?? 0) / HH, -1, 1), 0.15)
+  x.save(); x.translate(sx, sy); const px = -camX * 0.12, py = -camY * 0.12; x.drawImage(backdrop(s.sky), -w * 0.06 + px, -h * 0.06 + py, w * 1.12, h * 1.12)
+  if (!stars.length) stars = Array.from({ length: 110 }, () => ({ a: rand(0, TAU), d: rand(0.1, 1) }))
+  x.strokeStyle = 'rgba(255,255,255,.75)'; for (const q of stars) { q.d += 0.0045 * (G.warp ?? 1); if (q.d > 1) { q.d = 0.08; q.a = rand(0, TAU) } const r = q.d ** 2 * Math.max(w, h) * 0.75, l = 1 + q.d * 0.05; x.globalAlpha = q.d * 0.8; x.lineWidth = 0.6 + q.d * 1.8; x.beginPath(); x.moveTo(w / 2 + Math.cos(q.a) * r, h / 2 + Math.sin(q.a) * r); x.lineTo(w / 2 + Math.cos(q.a) * r * l, h / 2 + Math.sin(q.a) * r * l); x.stroke() } x.globalAlpha = 1
+  // The boss, enormous, behind the glass.
+  { const inn = G.mode === 'intro' ? fx.pop(clamp(G.t / 0.8, 0, 1)) : G.mode === 'won' ? Math.max(0, 1 - G.t * 0.4) : 1, [ax, ay] = X(0, 0, D), k = Math.min(w, h) / 640 * 0.98 * inn; x.save(); x.translate(ax - camX * 0.1 + (s.hurt > 0 ? Math.sin(time * 60) * 9 * s.hurt : 0), ay + Math.sin(time * 1.3) * 6 - h * 0.02); x.rotate(roll * 0.4 + (G.mode === 'won' ? G.t * 0.7 : 0)); x.scale(k, k); glow(x, c[0], 0, 0, 390, 0.45); BEAST[G.n % 5](x, s, time); if (s.hurt > 0.4) glow(x, '#ffffff', 0, 0, 330, s.hurt * 0.7); x.restore() }
+  // Glass walls.
+  const open = s.rules.includes(4), N = 10
+  for (let j = N - 1; j >= 0; j--) for (let wl = 0; wl < 4; wl++) for (let i = 0; i < 5; i++) {
+    const v = panels[wl * 50 + i * 10 + j], base = open && wl < 2 ? 0 : 0.05 + hash(wl * 50 + i * 10 + j) * 0.13 + 0.05 * Math.sin(time * 2 - j * 0.7 + i); if (open && wl < 2) continue
+    const z0 = (j / N) * D, z1 = ((j + 1) / N) * D, a0 = (i / 5) * 2 - 1, a1 = ((i + 1) / 5) * 2 - 1, sd = wl % 2 ? 1 : -1, pt = (a, z) => (wl < 2 ? X(sd * HW, a * HH, z) : X(a * HW, sd * HH, z)), p = [pt(a0, z0), pt(a1, z0), pt(a1, z1), pt(a0, z1)]
+    x.beginPath(); for (const q of p) x.lineTo(q[0], q[1]); x.closePath(); x.fillStyle = fx.a(v > 0.05 ? fx.mix(c[(i + j + wl) % 4], '#ffffff', v * 0.7) : c[(i * 2 + j + wl) % 4], clamp(base + v * 0.75, 0, 1)); x.fill()
+  }
+  x.globalCompositeOperation = 'lighter'
+  for (let j = 0; j <= N; j++) { const z = (j / N) * D, q = [X(-HW, -HH, z), X(HW, -HH, z), X(HW, HH, z), X(-HW, HH, z)], pul = (0.16 + 0.34 * Math.max(0, Math.sin(time * 2.4 - j * 0.8))) * (1 - j * 0.045); for (let i = 0; i < 4; i++) { if (open && i % 2) continue; const a = q[i], b = q[(i + 1) % 4]; line(x, fx.a(c[0], pul * 0.4), 9 * a[2], a[0], a[1], b[0], b[1]); line(x, fx.a(c[2], pul + 0.14), Math.max(1, 2.4 * a[2]), a[0], a[1], b[0], b[1]) } }
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = X(a * HW, b * HH, 0), q = X(a * HW, b * HH, D); line(x, fx.a(c[1], 0.35), 9, p[0], p[1], q[0], q[1]); line(x, '#ffffff', 2, p[0], p[1], q[0], q[1]) }
+  if (open) for (const sd of [-1, 1]) for (let i = 0; i < 16; i++) { const z = ((i / 16 + time * 0.12) % 1) * D, y = Math.sin(i * 7.3) * HH * 0.9, q = X(sd * HW, y, z); glow(x, c[i % 2], q[0], q[1], 60 * q[2], 0.6) }
+  x.globalCompositeOperation = 'source-over'
+  if (G.hole && G.mode === 'play') { const [ax, ay, p] = X(G.hole.x, G.hole.y, G.hole.z); x.save(); x.translate(ax, ay); glow(x, '#8fd0ff', 0, 0, 190 * p, 0.8); for (let i = 0; i < 3; i++) { x.rotate(time * (1.2 + i * 0.5)); x.strokeStyle = [c[1], '#fff', c[0]][i]; x.lineWidth = 5 * p; x.beginPath(); x.ellipse(0, 0, (74 - i * 13) * p, (34 - i * 5) * p, 0.6, 0.3, 4.6); x.stroke() } disc(x, '#020410', 0, 0, 32 * p); x.restore() }
+  const things = [...G.balls.map((b) => ({ z: b.z, d: () => ball(x, b, c) })), ...G.fakes.map((b) => ({ z: b.z, d: () => ball(x, b, c) })), ...G.gifts.map((g) => ({ z: g.z, d: () => gift(x, g) })), ...(['intro', 'won', 'pick'].includes(G.mode) ? [] : s.pads.map((p, i) => ({ z: D, d: () => pane(x, p.x, p.y, D, BW(), BH(), s.pads.length > 1 ? c[i] : c[0], 1.3 + (p.hit ?? 0) * 2) })))]
+  // A square of light travels with the comet, so its depth is easy to read.
+  for (const b of G.balls) if (b.z > 0 && b.z < D && G.mode !== 'serve') { const q = [X(-HW, -HH, b.z), X(HW, -HH, b.z), X(HW, HH, b.z), X(-HW, HH, b.z)]; x.globalCompositeOperation = 'lighter'; for (const [lw, a] of [[10, 0.3], [2.5, 0.9]]) { x.strokeStyle = fx.a(b.vz < 0 ? '#ffe9a0' : c[1], a); x.lineWidth = lw * q[0][2]; x.beginPath(); q.forEach((p) => x.lineTo(p[0], p[1])); x.closePath(); x.stroke() } for (const [a, d] of [[Math.sign(b.x || 1) * HW, b.y], [b.x, Math.sign(b.y || 1) * HH]]) { const p = X(a, d, b.z); glow(x, '#ffffff', p[0], p[1], 44 * p[2], 0.55) } x.globalCompositeOperation = 'source-over' }
+  things.sort((a, b) => b.z - a.z).forEach((t) => t.d())
+  if (G.shield > 0) { const q = [X(-HW, -HH, 0), X(HW, HH, 0)]; x.fillStyle = `rgba(201,160,255,${0.1 + 0.05 * Math.sin(time * 5)})`; x.fillRect(q[0][0], q[0][1], q[1][0] - q[0][0], q[1][1] - q[0][1]) }
+  if (!['end', 'lost', 'pick'].includes(G.mode)) pane(x, G.x, G.y, 0, padW() * (1 + G.swing * 0.06), padH() * (1 + G.swing * 0.06), G.armed ? '#ff9a3a' : G.big > 0 ? '#8dff9a' : '#7fe8ff', 1 + G.swing * 1.6, clamp(G.vx * 0.05, -70, 70), clamp(G.vy * 0.05, -70, 70))
+  if (G.armed) { const [ax, ay] = X(G.x, G.y, 0); glow(x, '#ff8a2a', ax, ay, padW() * S * 1.9, 0.5 + 0.2 * Math.sin(time * 20)) }
+  P.draw(x); x.restore()
+  if (G.flash) { x.fillStyle = `rgba(255,255,255,${G.flash * 0.35})`; x.fillRect(0, 0, w, h) } if (G.red) { x.fillStyle = `rgba(255,30,70,${G.red * 0.35})`; x.fillRect(0, 0, w, h) }
+  fx.vignette(x, w, h, '#05010f', 0.6)
+  if (G.mode === 'intro') { const u = clamp(G.t / 0.35, 0, 1) * clamp((2.6 - G.t) / 0.3, 0, 1), f = Math.min(w / 11, h / 7.4, 88); x.save(); x.globalAlpha = u; x.fillStyle = 'rgba(8,2,26,.72)'; x.fillRect(0, h * 0.62, w, h * 0.27); x.textAlign = 'center'; x.fillStyle = c[1]; x.font = `${f * 0.3}px GameFont`; x.fillText(s.kind, w / 2 + (1 - u) * 80, h * 0.62 + f * 0.52); x.fillStyle = '#fff'; x.shadowColor = c[0]; x.shadowBlur = 24; x.font = `${f}px GameFont`; x.fillText(s.name, w / 2 - (1 - u) * 80, h * 0.62 + f * 1.4); x.shadowBlur = 0; x.font = `600 ${Math.max(14, Math.min(w / 27, f * 0.26))}px system-ui, sans-serif`; x.fillStyle = '#e8dcff'; x.fillText(s.rules.length > 1 ? 'Encore: two sets of rules at once' : s.rule, w / 2, h * 0.62 + f * 1.95); x.restore() }
+}
+function gift(x, g) {
+  const [a, b, p] = X(g.x, g.y, g.z), k = GIFTS[g.t], r = 34 * p, f = Math.min(1, g.age * 3) * Math.min(1, 11 - g.age); x.save(); x.globalAlpha = f; x.translate(a, b); glow(x, k.c, 0, 0, r * 3, 0.7 + 0.2 * Math.sin(time * 6)); x.rotate(Math.sin(time * 2) * 0.2); poly(x, fx.a('#0a0420', 0.75), 0, -r * 1.25, r * 1.1, 0, 0, r * 1.25, -r * 1.1, 0); x.strokeStyle = k.c; x.lineWidth = Math.max(1.5, 5 * p); x.stroke()
+  x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = Math.max(1.4, 5 * p); x.lineCap = 'round'; x.beginPath(); const q = r * 0.42
+  if (g.t === 'big') { x.rect(-q * 1.2, -q * 0.8, q * 2.4, q * 1.6); x.stroke() } else if (g.t === 'twin') { x.arc(-q * 0.7, 0, q * 0.5, 0, TAU); x.moveTo(q * 1.2, 0); x.arc(q * 0.7, 0, q * 0.5, 0, TAU); x.fill() } else if (g.t === 'slow') { x.arc(0, 0, q, 0, TAU); x.moveTo(0, -q * 0.6); x.lineTo(0, 0); x.lineTo(q * 0.5, 0); x.stroke() } else if (g.t === 'shield') { x.moveTo(0, -q * 1.2); x.lineTo(q, -q * 0.6); x.quadraticCurveTo(q, q * 0.7, 0, q * 1.2); x.quadraticCurveTo(-q, q * 0.7, -q, -q * 0.6); x.closePath(); x.stroke() } else { x.moveTo(q * 0.3, -q * 1.2); x.lineTo(-q * 0.7, q * 0.2); x.lineTo(0, q * 0.2); x.lineTo(-q * 0.3, q * 1.2); x.lineTo(q * 0.7, -q * 0.2); x.lineTo(0, -q * 0.2); x.closePath(); x.fill() } x.restore()
+}
+
+/* ---------- input ---------- */
+const place = (e) => { const a = (e.clientX - V.w / 2) / S, b = (e.clientY - V.h / 2) / S; return [a * Math.cos(-roll) - b * Math.sin(-roll), a * Math.sin(-roll) + b * Math.cos(-roll)] }
+let finger = null
+addEventListener('pointermove', (e) => { if (!G || kit.open()) return; if (e.pointerType === 'mouse') { [aimX, aimY] = place(e); return } if (finger?.id !== e.pointerId) return; aimX = clamp(aimX + ((e.clientX - finger.x) / S) * 1.5, -HW, HW); aimY = clamp(aimY + ((e.clientY - finger.y) / S) * 1.5, -HH, HH); finger.x = e.clientX; finger.y = e.clientY })
+V.c.addEventListener('pointerdown', (e) => { if (!G || kit.open()) return; e.preventDefault(); if (e.pointerType !== 'mouse') { if (finger && finger.id !== e.pointerId) arm(); else finger = { id: e.pointerId, x: e.clientX, y: e.clientY } } else [aimX, aimY] = place(e); if (G.mode === 'serve') launch(); else if (e.pointerType === 'mouse') arm(); if (G.mode === 'intro' && G.t > 0.6) G.t = Math.max(G.t, 2.4) })
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => { if (finger?.id === e.pointerId) finger = null })
+el('smash').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (G.mode === 'serve') launch(); else arm() })
+addEventListener('keydown', (e) => { if (!G || kit.open() || e.repeat) return; if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (G.mode === 'serve') launch(); else arm() } })
+
+const BASS = [0, 0, -4, -2], M = fx.music(118, (s, t, play) => {
+  const r = BASS[Math.floor(s / 32) % 4], hot = G?.mode === 'play'
+  if (s % 4 === 2 || s % 16 === 0) play({ f: fx.hz(r - 24), d: 0.22, type: 'sawtooth', v: 0.07, t, cut: hot ? 620 : 340 })
+  if (hot || s % 2 === 0) play({ f: fx.hz(r + [0, 7, 12, 15, 19, 15, 12, 7][s % 8] + (Math.floor(s / 64) % 2 ? 12 : 0)), d: 0.13, type: 'square', v: hot ? 0.02 : 0.011, t, cut: 2200 })
+  if (hot && s % 8 === 0) play({ f: 120, slide: 40, d: 0.16, type: 'sine', v: 0.26, t }); if (hot && s % 8 === 4) kit.noise({ d: 0.09, v: 0.07, f: 5000, type: 'highpass' })
+})
+function title() { shape(); G = { mode: 'demo', n: 0, hp: 5, max: 5, pts: 0, rally: 0, perk: {}, smash: 0, armed: 0, x: 0, y: 0, vx: 0, vy: 0, balls: [newBall(500)], gifts: [], fakes: [], big: 0, slow: 0, shield: 0, t: 0, giftT: 9, swing: 0, speed: 700, boss: { ...BOSSES[0], max: 3, hp: 3, rules: [], hurt: 0, happy: 0, look: 0, pads: [{ x: 0, y: 0 }] } }; G.balls[0].vz = 700; G.balls[0].vx = 150; G.balls[0].ax = -200
+  fx.menu({ title: 'Comet Court', lines: ['Swipe your paddle as you hit, and the comet curves.', save.best ? `Best ${save.best.toLocaleString('en-US')}` : 'Five giants are waiting. None of them play fair.'], buttons: [{ text: 'Take the court', go: start }] }) }
+document.fonts.load('40px GameFont').finally(title)
+kit.loop(step, draw)
+</script>
+</body>
+</html>

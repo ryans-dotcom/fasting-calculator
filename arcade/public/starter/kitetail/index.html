@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kitetail</title>
+<meta name="claude:search" content="Flowing two-button momentum runner with a fox cub and a kite. Roll down hills, launch off ramps, glide on updrafts and land smoothly to grow a rainbow kite tail and run faster. Eight painted courses from golden hour to lantern night, medals, a daily course and a race against your own ghost.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Lettering: Sansita Swashed by Omnibus-Type, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); font-display: block; }
+:root { --bg: #ffb469; --fg: #fff8ea; --title: #fff8ea; --btn: #fff1c9; --btn-fg: #7a2a1a; --alt: rgb(110 34 40 / .5); --veil: linear-gradient(180deg, rgb(90 24 50 / .3), rgb(90 24 50 / .1) 50%, rgb(60 14 40 / .5)); }
+body .scr h1 { font-size: clamp(66px, 20vmin, 200px); line-height: .9; letter-spacing: -.02em; text-shadow: 0 .03em 0 #e0683a, 0 .06em .3em rgb(120 30 40 / .55); }
+body .scr .big { text-shadow: 0 3px 20px rgb(90 20 40 / .8); } body .scr p { font-weight: 600; text-shadow: 0 1px 6px rgb(80 16 40 / .85); }
+.scr button:first-of-type { box-shadow: 0 8px 26px rgb(110 20 30 / .4); }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; max-width: 760px; width: min(760px, 92vw); }
+body .scr .grid button { margin: 0; padding: 11px 6px 9px; min-width: 0; border-radius: 15px; background: linear-gradient(160deg, var(--a), var(--b)); color: #fff; font: 400 18px/1.15 GameFont; text-shadow: 0 1px 5px rgb(40 0 30 / .75); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .35); }
+.grid small { display: block; margin-top: 3px; font: 600 12px/1.3 system-ui; } .grid i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; }
+body .scr .grid button[aria-disabled=true] { filter: saturate(.25) brightness(.6); cursor: default; }
+#time { left: max(16px, env(safe-area-inset-left)); top: 12px; text-shadow: 0 2px 10px rgb(60 10 40 / .7); font-variant-numeric: tabular-nums; } #ribs { right: max(16px, env(safe-area-inset-right)); top: 12px; text-align: right; text-shadow: 0 2px 10px rgb(60 10 40 / .7); }
+#bar { position: fixed; z-index: 6; left: 50%; translate: -50%; top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; } #bar button { border: 0; border-radius: 13px; padding: 11px 14px; background: rgb(70 16 44 / .42); color: #fff; font: 600 14px/1 system-ui; cursor: pointer; }
+.pad { position: fixed; z-index: 6; bottom: max(16px, env(safe-area-inset-bottom)); width: 96px; height: 96px; border: 2px solid rgb(255 255 255 / .55); border-radius: 50%; background: rgb(70 16 44 / .32); color: #fff; font: 400 18px/1 GameFont; touch-action: none; pointer-events: none; display: grid; place-items: center; } #pd { left: max(16px, env(safe-area-inset-left)); } #pj { right: max(16px, env(safe-area-inset-right)); bottom: max(62px, env(safe-area-inset-bottom)); } .pad.on { background: rgb(255 255 255 / .4); }
+.tip { --tip: rgb(70 16 44 / .72); } .touch .tip { bottom: 176px; }
+[hidden] { display: none !important; }
+@media (max-width: 560px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-height: 460px) { .grid { gap: 5px; } body .scr .grid button { padding: 5px; } body .scr h1 { font-size: 54px; } }
+</style>
+</head>
+<body>
+<div class="hud" id="time" hidden></div><div class="hud" id="ribs" hidden></div><div class="tip" id="tip"></div>
+<div id="bar" hidden><button type="button" id="redo">Restart</button><button type="button" id="back">Courses</button></div>
+<div class="pad" id="pd" hidden>Dive</div><div class="pad" id="pj" hidden>Jump</div>
+<script src="kit.js"></script>
+<script src="fx.js"></script>
+<script>
+'use strict'
+const { TAU, clamp, lerp, rand, pick } = kit, { glow, disc, oval, line, poly, hash, wave } = fx
+const el = (id) => document.getElementById(id), GR = 1750, SP = 12, STEP = 1 / 120, HI = 11, sq = (u) => u * u * (3 - 2 * u)
+/* h hills, s long slide and launch, l loop, g gap, u updrafts, p stepping stones, b bounce flowers, k brambles and hay, c wind rings, o lantern hop */
+const COURSES = [
+  { name: 'Golden Hour', run: 'hgshbhlshgbhsl', sky: ['#ff9a5a', '#ffc97a', '#fff0b8'], sun: '#fff6cf', sy: 0.42, hills: ['#ffc48a', '#f3a06a', '#d9785a', '#b0565a'], grass: ['#a8551e', '#e89a2c', '#ffd75e'], soil: ['#8a3a2a', '#5a2030'], ink: '#4a1a2c', bg: 'mill' },
+  { name: 'Windmill Row', run: 'hsuhpguslhkgbhulsh', sky: ['#5ab8e0', '#a8e0e0', '#fff2c4'], sun: '#fffbe6', sy: 0.3, hills: ['#b8e2d4', '#8accb0', '#5cae8c', '#3c8a72'], grass: ['#2f7a3a', '#6cc04a', '#d2ee6a'], soil: ['#7a5a34', '#4a3428'], ink: '#1c4438', bg: 'mill' },
+  { name: 'Lavender Dusk', run: 'hbgslkuhbschpglhusk', sky: ['#5a4ab0', '#c07ac8', '#ffc0b0'], sun: '#ffe6d0', sy: 0.55, hills: ['#c896d0', '#9f70bc', '#7650a0', '#533a80'], grass: ['#4a3a8a', '#9a6ad8', '#e8b0ff'], soil: ['#4f3466', '#2c1c44'], ink: '#24143e', bg: 'tree' },
+  { name: 'Maple Run', run: 'skhlgpbhscklguhkbsl', sky: ['#e8603a', '#ffa85a', '#ffe6a0'], sun: '#fff2c0', sy: 0.36, hills: ['#ffb070', '#ea7c48', '#c4502f', '#8e3028'], grass: ['#a8281c', '#ea5a26', '#ffb43c'], soil: ['#6e3422', '#401c1c'], ink: '#3c1014', bg: 'tree' },
+  { name: 'Salt and Sky', run: 'suhoglsbhcugpohlskb', sky: ['#7ad0e8', '#ffc8d4', '#fff4e4'], sun: '#ffffff', sy: 0.5, hills: ['#ffd8dc', '#c8d8e8', '#8fc0d8', '#5f9cc0'], grass: ['#3f8a90', '#7ed0c0', '#f4ffe0'], soil: ['#e0b48c', '#a87864'], ink: '#2a5a72', bg: 'sail' },
+  { name: 'Lantern Night', run: 'hobslouhkogslbcohusl', sky: ['#0e1440', '#2a2a78', '#8a4a98'], sun: '#fff0c8', sy: 0.24, hills: ['#4a3f92', '#34306f', '#241f54', '#17143c'], grass: ['#172a5c', '#3560a0', '#86d0e8'], soil: ['#28204e', '#141030'], ink: '#0a0824', bg: 'lamp', night: true },
+  { name: 'Thunderhead', run: 'skucgslhkbpuslochgksl', sky: ['#2c4450', '#5f8078', '#ffe08a'], sun: '#fff0a8', sy: 0.56, hills: ['#7f9a80', '#567664', '#38564e', '#223c3a'], grass: ['#3c5a24', '#a0a83a', '#fff08a'], soil: ['#4a4434', '#2a2624'], ink: '#101e20', bg: 'mill', rain: true },
+  { name: 'Above the Clouds', run: 'hcuosgblucopslkuhocsgl', sky: ['#2e6ad0', '#80b8f4', '#ffd8e8'], sun: '#ffffff', sy: 0.4, hills: ['#ffffff', '#e8ecff', '#cfd6fa', '#aeb8ec'], grass: ['#c878b0', '#ffb0d0', '#ffffff'], soil: ['#f4e4ff', '#a89ae0'], ink: '#5a4aa0', bg: 'sail' },
+]
+const PAR = [31, 38, 39, 40, 44, 51, 44, 51]
+const save = { best: {}, pts: {}, ghost: {}, open: 0, day: 0, dayBest: 0, dayGhost: null, dayPts: 0, daily: 0, ...kit.load('kitetail', {}) }
+const keep = () => kit.store('kitetail', save), total = () => Object.values(save.pts).reduce((a, b) => a + b, 0) + save.daily
+const V = fx.canvas(), P = fx.parts(360); if (fx.touch) document.body.classList.add('touch')
+let G = null, time = 0, keyJ = false, keyD = false
+
+/* ---------- laying out a course ---------- */
+function layout(run, seed) {
+  const R = kit.seeded(seed * 991 + 7), ys = [], C = { ys, plats: [], loops: [], ups: [], blooms: [], ribs: [], brams: [], hay: [], rings: [], lamps: [], posts: [] }; let y = 0
+  const X = () => ys.length * SP, seg = (len, f) => { const y0 = y, n = Math.round(len / SP); for (let i = 1; i <= n; i++) ys.push((y = y0 + f(i / n))) }, gap = (len, dy = 0) => { for (let i = 0; i < Math.round(len / SP); i++) ys.push(NaN); y += dy }
+  const arc = (x0, y0, x1, y1, up, n) => { for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; C.ribs.push({ x: lerp(x0, x1, u), y: lerp(y0, y1, u) - Math.sin(u * Math.PI) * up }) } }, along = (x0, x1, n, h = 40) => { for (let i = 0; i < n; i++) { const x = lerp(x0, x1, i / (n - 1)); C.ribs.push({ x, y: ys[Math.min(ys.length - 1, Math.floor(x / SP))] - h }) } }
+  seg(700, (u) => sq(u) * 50); let first = true
+  const T = {
+    h() { const n = 2 + Math.floor(R() * 2), a = 75 + R() * 40, l = 760 + R() * 200, x = X(); seg(n * l, (u) => (1 - Math.cos(u * n * TAU)) * a + u * n * 95); for (let i = 0; i < n; i++) along(x + (i + 0.12) * l, x + (i + 0.45) * l, 6) },
+    s() { const x = X(); seg(1150, (u) => sq(u) * 480); along(x + 250, x + 950, 9); seg(330, (u) => -Math.pow(u, 1.8) * 150); const lx = X(), ly = y; y += 130; seg(1000, (u) => sq(u) * 330); arc(lx + 40, ly - 60, lx + 760, ly + 170, 210, 10) },
+    l() { const x = X(); seg(850, (u) => sq(u) * 330); along(x + 200, x + 700, 6); seg(300, () => 0); C.loops.push({ x: X(), y, r: 158 }); for (let i = 0; i < 9; i++) { const a = 0.6 + (i / 8) * (TAU - 1.2); C.ribs.push({ x: X() + Math.sin(a) * 118, y: y - 158 + Math.cos(a) * 118 }) } seg(420, () => 0); seg(400, (u) => sq(u) * 70) },
+    g() { seg(300, (u) => sq(u) * 60); seg(120, (u) => -u * u * 34); const w = 330 + R() * 150, x = X(); arc(x, y - 70, x + w, y - 10, 90, 6); gap(w, 70); seg(500, (u) => sq(u) * 90) },
+    u() { seg(200, (u) => -u * u * 40); const x = X(), y0 = y; C.ups.push({ x: x + 190, w: 170, y: y0 + 420, h: 760 }, { x: x + 830, w: 170, y: y0 + 420, h: 760 }); C.plats.push({ x: x + 520, w: 190, y: y0 - 20, k: 'isle' }); for (const q of [275, 915]) for (let i = 0; i < 5; i++) C.ribs.push({ x: x + q, y: y0 + 60 - i * 62 }); C.rings.push({ x: x + 460, y: y0 - 190 }); gap(1180, 60); seg(560, (u) => sq(u) * 110) },
+    p() { const x = X(); seg(1500, (u) => u * 90 + Math.sin(u * TAU * 2) * 14); for (let i = 0; i < 4; i++) { const px = x + 210 + i * 320, py = ys[Math.floor((px - 0) / SP) - 1] - 120 - i * 52; C.plats.push({ x: px, w: 170, y: py, k: 'log' }); arc(px + 10, py - 45, px + 160, py - 45, 8, 3) } for (const q of [420, 760, 1120]) C.brams.push({ x: x + q }); C.rings.push({ x: x + 1500, y: y - 420 }, { x: x + 1760, y: y - 330 }); seg(800, (u) => sq(u) * 260) },
+    b() { const x = X(); seg(420, (u) => sq(u) * 90); C.blooms.push({ x: X() + 60 }); seg(260, () => 0); const bx = X(), by = y; C.plats.push({ x: bx + 230, w: 460, y: by - 330, k: 'isle' }, { x: bx + 860, w: 360, y: by - 400, k: 'isle' }); arc(bx - 90, by - 130, bx + 280, by - 370, 160, 7); arc(bx + 300, by - 375, bx + 680, by - 375, 6, 6); arc(bx + 880, by - 445, bx + 1200, by - 445, 6, 6); C.rings.push({ x: bx + 1330, y: by - 380 }); seg(1100, (u) => u * 60 + Math.sin(u * TAU * 1.5) * 26); C.brams.push({ x: bx + 520 }); seg(700, (u) => sq(u) * 220) },
+    k() { const x = X(); seg(2000, (u) => u * 330 + Math.sin(u * TAU * 2) * 30); let kind = R() < 0.5; for (let i = 0; i < 5; i++) { (kind ? C.brams : C.hay).push({ x: x + 260 + i * 370 }); if (kind) { const bx = x + 260 + i * 370, by = ys[Math.floor(bx / SP)]; arc(bx - 90, by - 90, bx + 90, by - 80, 60, 4) } kind = R() < 0.55 ? !kind : kind } },
+    c() { seg(700, (u) => sq(u) * 260); seg(300, (u) => -Math.pow(u, 1.7) * 160); const x = X(), y0 = y; for (let i = 0; i < 4; i++) { C.rings.push({ x: x + 170 + i * 330, y: y0 - 150 + i * i * 14 - (i % 2) * 30 }); arc(x + 210 + i * 330, y0 - 150 + i * i * 14, x + 440 + i * 330, y0 - 140 + (i + 1) ** 2 * 14, 20, 3) } y += 190; seg(1300, (u) => sq(u) * 260) },
+    o() { seg(200, (u) => -u * u * 36); const x = X(), y0 = y, n = 4 + Math.floor(R() * 2); for (let i = 0; i < n; i++) { const lx = x + 270 + i * 330, ly = y0 + 40 + (i % 2) * 36; C.lamps.push({ x: lx, y: ly }); arc(lx + 40, ly - 120, lx + 290, ly - 120, 90, 4) } gap(270 + n * 330 + 90, 80); seg(600, (u) => sq(u) * 120) },
+  }
+  for (const t of run) { if (!first) C.posts.push(X() - 60); first = false; T[t]() }
+  C.end = X() + 260; seg(1500, (u) => sq(Math.min(1, u * 2)) * 40); for (const q of [...C.blooms, ...C.brams, ...C.hay]) q.y = ys[Math.floor(q.x / SP)]; C.len = X(); return C
+}
+/** Height of the ground at x, or NaN over a gap. */
+function land(C, x) { const i = x / SP, j = Math.floor(i), f = i - j; if (j < 0) return C.ys[0]; if (j >= C.ys.length - 1) return C.ys.at(-1); const a = C.ys[j], b = C.ys[j + 1]; return a + (b - a) * f }
+const slope = (C, x, on) => { if (on > 0) return 0; const a = land(C, x - 14), b = land(C, x + 14); return Number.isNaN(a - b) ? 0 : Math.atan2(b - a, 28) }
+
+/* ---------- the run itself: a small state that can be copied and tried out ---------- */
+function newRun(C) { return { x: 120, y: land(C, 120), v: 260, vx: 0, vy: 0, on: 0, t: 0, flow: 0, got: 0, loop: 0, th: 0, coy: 0, want: 0, was: false, hurt: 0, back: 0, post: 0, used: new Set(), air: 0, glide: false, dive: false, done: false, falls: 0, spin: 0, a: 0 } }
+function run(C, s, J, D, ev) {
+  const h = STEP, use = (k) => !s.used.has(k) && s.used.add(k); s.t += h; s.hurt -= h; s.want = J && !s.was ? 0.13 : s.want - h
+  if (s.back > 0) { s.back -= h; const y = land(C, s.post) - 60; s.x = lerp(s.x, s.post, h * 6); s.y = lerp(s.y, y, h * 6); s.was = J; if (s.back <= 0) { s.x = s.post; s.on = 0; s.y = land(C, s.x); s.v = 380 } return }
+  while (s.pi < C.posts.length || s.pi === undefined) { s.pi ??= 0; if (C.posts[s.pi] < s.x) { s.post = C.posts[s.pi]; s.pi++; ev?.('post', s.pi) } else break }
+  s.flow = Math.max(0, s.flow - h * 0.018)
+  if (s.loop) { const L = C.loops[s.loop - 1]; s.v = Math.max(420, s.v - GR * 0.24 * Math.sin(s.th) * h); s.th += (s.v / L.r) * h; s.x = L.x + Math.sin(s.th) * L.r; s.y = L.y - L.r + Math.cos(s.th) * L.r; s.a = -s.th; if (s.th >= TAU) { s.x = L.x + 2; s.y = L.y; s.v += 130; s.loop = 0; s.a = 0; s.flow = Math.min(1, s.flow + 0.14); ev?.('loop') } s.was = J; pickUp(); return }
+  if (s.on !== null) {
+    const p = s.on > 0 ? C.plats[s.on - 1] : null, a = p ? 0 : slope(C, s.x), goal = 430 + s.flow * 230; s.dive = D; s.glide = false; s.air = 0
+    s.v += GR * 0.52 * Math.sin(a) * (D && a > 0 ? 1.55 : 1) * h; s.v += s.v < goal ? 420 * h : -(s.v - goal) * (D ? 0.16 : 0.25) * h; s.v = clamp(s.v, 170, 1300)
+    const ox = s.x; s.x += s.v * Math.cos(a) * h; s.a = a
+    for (let i = 0; i < C.loops.length; i++) { const L = C.loops[i]; if (!p && ox < L.x && s.x >= L.x) { if (s.v > 560) { s.loop = i + 1; s.th = 0; s.was = J; ev?.('in'); return } ev?.('slow') } }
+    const y = p ? (s.x < p.x + p.w ? p.y : NaN) : land(C, s.x)
+    if (Number.isNaN(y)) { s.on = null; s.coy = 0.1; s.vx = s.v * Math.cos(a); s.vy = s.v * Math.sin(a) } else { s.y = y; if (!p) { const b = slope(C, s.x + 12), k = (b - slope(C, s.x - 12)) / 24; if (s.v * s.v * k > GR * 0.8 && !D) { s.on = null; s.coy = 0.08; s.vx = s.v * Math.cos(a); s.vy = s.v * Math.sin(a) } } }
+    if (s.on !== null && s.want > 0) leap(a)
+  } else {
+    s.air += h; s.coy -= h; if (s.want > 0 && s.coy > 0) { const v = Math.hypot(s.vx, s.vy); s.v = v; leap(Math.atan2(s.vy, s.vx)) }
+    s.dive = D; s.glide = J && !D && s.vy > -40 && s.air > 0.12; const oy = s.y, ox = s.x
+    if (s.rise && !J && s.vy < -260) { s.vy = -260; s.rise = false } if (s.vy > 0) s.rise = false
+    s.vy += (D ? 3300 : s.glide ? 520 : GR) * h; if (s.glide && s.vy > 105) s.vy = lerp(s.vy, 105, h * 9)
+    for (const u of C.ups) if (s.x > u.x && s.x < u.x + u.w && s.y > u.y - u.h && s.y < u.y + 100) { if (J && !D) { s.vy = Math.max(-560, s.vy - 3400 * h); ev?.('lift') } else s.vy -= 700 * h }
+    if (s.vx < 380) s.vx += 260 * h; else if (s.vx > 700) s.vx -= (s.vx - 700) * 0.12 * h; s.x += s.vx * h; s.y += s.vy * h; s.a = Math.atan2(s.vy, s.vx) * 0.6; if (D) s.spin += h * 15
+    let hit = -1, hy = 0; const g0 = land(C, ox), g1 = land(C, s.x); if (s.y >= g1 && (oy <= g0 + 6 || oy <= g1 + 26)) { hit = 0; hy = g1 }
+    if (s.vy > 0) C.plats.forEach((p, i) => { if (s.x > p.x && s.x < p.x + p.w && oy <= p.y + 4 && s.y >= p.y) { hit = i + 1; hy = p.y } })
+    if (hit >= 0) { const a = hit ? 0 : slope(C, s.x), va = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy), d = Math.abs(va - a); s.y = hy; s.on = hit; s.v = Math.max(300, s.vx * Math.cos(a) + s.vy * Math.sin(a)); if (d < 0.34 && s.air > 0.45 && sp > 430) { s.v += 110; s.flow = Math.min(1, s.flow + 0.12); ev?.('smooth') } else ev?.('land', Math.min(1, d)); s.spin = 0; s.dive = false }
+    if (s.y > low(C, s.x) + 560) { s.back = 1.1; s.falls++; s.flow *= 0.5; s.on = 0; s.post = s.post || 120; ev?.('fall') }
+  }
+  things(); pickUp(); s.was = J; if (s.x > C.end) s.done = true
+  function leap(a) { s.on = null; s.want = 0; s.coy = 0; s.vx = s.v * Math.cos(a); s.vy = Math.min(0, s.v * Math.sin(a)) * 0.75 - 610; s.rise = true; s.air = 0.01; ev?.('jump') }
+  function pickUp() { for (let i = lower(C.ribs, s.x - 60); i < C.ribs.length && C.ribs[i].x < s.x + 60; i++) { const r = C.ribs[i]; if (Math.abs(r.x - s.x) < 46 && Math.abs(r.y - (s.y - 26)) < 52 && use('r' + i)) { s.got++; s.flow = Math.min(1, s.flow + 0.011); ev?.('rib', r) } } }
+  function things() {
+    for (let i = 0; i < C.blooms.length; i++) { const b = C.blooms[i]; if (Math.abs(b.x - s.x) < 46 && s.y > b.y - 40) { s.vx = s.on !== null ? s.v * 0.92 : s.vx; s.on = null; s.y = b.y - 42; s.vy = -1130; s.air = 0.02; s.rise = false; ev?.('bounce', b) } }
+    for (let i = 0; i < C.lamps.length; i++) { const b = C.lamps[i]; if (Math.abs(b.x - s.x) < 74 && Math.abs(s.y - b.y) < 38 && s.vy > 0) { s.vy = J ? -790 : -640; s.vx = clamp(s.vx, 420, 520); s.air = 0.02; s.rise = false; s.y = b.y - 34; ev?.('lamp', b) } }
+    for (let i = 0; i < C.rings.length; i++) { const b = C.rings[i]; if (Math.abs(b.x - s.x) < 40 && Math.abs(s.y - 26 - b.y) < 98 && use('o' + i)) { if (s.on !== null) s.v += 200; else { s.vx = Math.min(1150, s.vx + 170); s.vy = Math.min(s.vy, -330) } s.flow = Math.min(1, s.flow + 0.07); ev?.('ring', b) } }
+    for (let i = 0; i < C.brams.length; i++) { const b = C.brams[i]; if (Math.abs(b.x - s.x) < 34 && s.y > b.y - 40 && s.hurt <= 0) { s.hurt = 1; s.v *= 0.5; s.vx *= 0.5; s.flow *= 0.6; ev?.('ouch', b) } }
+    for (let i = 0; i < C.hay.length; i++) { const b = C.hay[i]; if (Math.abs(b.x - s.x) < 40 && s.y > b.y - 62 && use('h' + i)) { if (D) { s.v += 90; s.vx += 60; s.flow = Math.min(1, s.flow + 0.06); ev?.('hay', b) } else { s.v *= 0.55; s.vx *= 0.55; s.flow *= 0.8; ev?.('bump', b) } } }
+  }
+}
+function low(C, x) { for (let i = 0; i < 260; i += 6) { const a = land(C, x - i * SP), b = land(C, x + i * SP); if (!Number.isNaN(a)) return Number.isNaN(b) ? a : Math.max(a, b); if (!Number.isNaN(b)) return b } return 0 }
+function lower(l, x) { let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; l[m].x < x ? (a = m + 1) : (b = m) } return a }
+
+/* ---------- playing ---------- */
+function start(n, day) {
+  const seed = day ? fx.today() : n + 1; let C, T
+  if (day) { const R = kit.seeded(seed), bag = 'hsuglbpkcoshlgb'; let r = 'h'; while (r.length < 17) { const c = bag[Math.floor(R() * bag.length)]; if (c !== r.at(-1)) r += c } T = { ...COURSES[seed % 8], name: 'Daily run', run: r }; C = layout(r, seed) } else { T = COURSES[n]; C = layout(T.run, seed) }
+  C.ribs.sort((a, b) => a.x - b.x); const s = newRun(C), gh = day ? (save.day === seed ? save.dayGhost : null) : save.ghost[n]
+  G = { mode: 'ready', n, day, T, C, s, cam: { x: s.x, y: s.y, z: 1 }, rec: [], ghost: gh ?? null, wait: 1.5, tail: [], say: null, par: day ? C.len / 1000 : PAR[n], pop: 0, kiteA: 0 }; tail0(); P.list.length = 0
+  for (const i of ['time', 'ribs', 'bar']) el(i).hidden = false; for (const i of ['pd', 'pj']) el(i).hidden = !fx.touch
+  el('tip').textContent = day || n > 2 ? '' : n === 0 ? (fx.touch ? 'Right thumb jumps, hold to glide. Left thumb dives and rolls' : 'Space or up to jump, hold to glide. Down to dive and roll') : n === 1 ? 'Hold jump inside rising wind to float up' : 'Jump the brambles. Roll right through the hay'; hud()
+}
+const tail0 = () => { G.tail = Array.from({ length: 60 }, (_, i) => ({ x: G.s.x - i * 9, y: G.s.y - 30 })) }
+const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`
+function hud() { const s = G.s; el('time').innerHTML = `${fmt(s.t)}<small>${G.T.name}${G.gap !== undefined ? `, ${G.gap > 0 ? '+' : '−'}${Math.abs(G.gap).toFixed(2)} on your ghost` : ''}</small>`; el('ribs').innerHTML = `${s.got}<small>of ${G.C.ribs.length} ribbons</small>` }
+const say = (t, c = '#fff8ea', r = 34) => P.add({ k: 'text', text: t, x: G.s.x + 30, y: G.s.y - 90, vx: 200, vy: -70, r, c, edge: G.T.ink, life: 0.9 })
+const RAIN = ['#ff5a6a', '#ff9a3a', '#ffd84a', '#6ad87a', '#4ab8f0', '#a87af0']
+function event(e, b) {
+  const s = G.s, f = (n) => kit.note(n, 392), puff = (n, c, o = {}) => P.burst(n, s.x, s.y - 4, { c, r: 7, lo: 40, hi: 300, g: 400, drag: 2, life: 0.6, dir: -1.9, arc: 1.1, ...o })
+  if (e === 'rib') { G.pop = 1; const q = (G.run = time - (G.last ?? 0) < 0.6 ? (G.run ?? 0) + 1 : 0); G.last = time; kit.tone({ f: f(q % 11), d: 0.16, type: 'triangle', v: 0.14 }); P.burst(6, b.x, b.y, { k: 'glow', c: [RAIN[Math.floor(b.x / 60) % 6], '#fff'], r: 11, lo: 30, hi: 200, life: 0.5 }) }
+  if (e === 'jump') { kit.tone({ f: 330, to: 620, d: 0.14, type: 'triangle', v: 0.16 }); puff(6, G.T.grass) }
+  if (e === 'land') { puff(5 + b * 8, G.T.grass); kit.noise({ d: 0.09, v: 0.12 + b * 0.15, f: 700, to: 200 }); if (b > 0.6) fx.kick(0.2) }
+  if (e === 'smooth') { puff(16, G.T.grass, { hi: 480 }); say('Smooth!', '#ffe88a'); for (let i = 0; i < 3; i++) kit.tone({ f: f(3 + i * 2), d: 0.2, type: 'triangle', v: 0.15, at: i * 0.045 }); P.add({ k: 'ring', x: s.x, y: s.y, r: 10, to: 120, c: '#fff8d0', life: 0.4 }) }
+  if (e === 'bounce') { b.b = 1; kit.tone({ f: 180, to: 760, d: 0.28, type: 'sine', v: 0.32 }); P.burst(18, b.x, b.y - 40, { c: ['#ff8ab0', '#fff', '#ffd84a'], r: 7, lo: 90, hi: 420, g: 500, drag: 1.5, life: 0.8 }) }
+  if (e === 'lamp') { b.b = 1; kit.tone({ f: f(b.x / 330 % 8 | 0), d: 0.5, type: 'sine', v: 0.26 }); P.burst(12, b.x, b.y, { k: 'glow', c: ['#ffd07a', '#ff8a4a'], r: 14, lo: 40, hi: 260, life: 0.7 }) }
+  if (e === 'ring') { b.b = 1; fx.kick(0.2); kit.noise({ d: 0.4, v: 0.2, f: 600, to: 3400, type: 'bandpass' }); for (let i = 0; i < 3; i++) kit.tone({ f: f(5 + i * 2), d: 0.22, v: 0.14, at: i * 0.05 }); P.burst(16, b.x, b.y, { k: 'spark', c: '#fff', lo: 100, hi: 500, w: 3, life: 0.5 }) }
+  if (e === 'loop') { say('Loop!', '#ffd84a', 44); for (let i = 0; i < 5; i++) kit.tone({ f: f(i * 2), d: 0.2, type: 'triangle', v: 0.16, at: i * 0.05 }) } if (e === 'slow') say('Too slow for the loop', '#fff8ea', 24)
+  if (e === 'ouch') { fx.kick(0.5); say('Ouch', '#ffd0c0'); kit.tone({ f: 260, to: 110, d: 0.24, type: 'sawtooth', v: 0.14 }); P.burst(14, s.x, s.y - 20, { k: 'bit', c: ['#5a7a2a', '#8a3a4a', ...RAIN], r: 7, lo: 90, hi: 420, g: 800, life: 0.8 }) }
+  if (e === 'hay' || e === 'bump') { b.gone = true; fx.kick(0.25); kit.noise({ d: 0.2, v: 0.3, f: 1600, to: 300 }); P.burst(34, b.x, b.y - 28, { k: 'bit', c: ['#ffd75e', '#e8a83a', '#fff0b0'], r: 8, lo: 90, hi: 620, g: 700, drag: 1.5, life: 1, dir: -0.7, arc: 1.4 }); if (e === 'bump') say('Roll through hay', '#fff8ea', 24) }
+  if (e === 'fall') { kit.tone({ f: 500, to: 130, d: 0.5, type: 'sine', v: 0.22 }) } if (e === 'post') { G.flag = b; if (G.ghost) { const i = G.ghost.findIndex((q, j) => !(j % 2) && q > s.x); if (i > 0) G.gap = s.t - i / 2 / HI } }
+}
+function finish() {
+  const { s, n, day, par } = G, t = s.t, pts = Math.max(100, Math.round((par * 2.4 - t) * 100)) + s.got * 20, was = day ? (save.day === fx.today() ? save.dayBest : 0) : save.best[n], best = !was || t < was
+  if (day) { if (save.day !== fx.today()) { save.day = fx.today(); save.dayPts = 0; save.dayBest = 0 } if (best) { save.dayBest = t; save.dayGhost = G.rec } save.dayPts = Math.max(save.dayPts, pts); save.daily = Math.max(save.daily, pts) } else { if (best) { save.best[n] = t; save.ghost[n] = G.rec } save.pts[n] = Math.max(save.pts[n] ?? 0, pts); save.open = Math.max(save.open, Math.min(7, n + 1)) }
+  keep(); fx.post(total()); G.mode = 'done'; for (let i = 0; i < 7; i++) { kit.tone({ f: kit.note(i * 2, 392), d: 0.4, type: 'triangle', v: 0.14, at: i * 0.07 }); setTimeout(() => P.burst(16, s.x + rand(-60, 380), s.y - rand(120, 330), { k: 'bit', c: RAIN, r: 9, lo: 60, hi: 420, g: 260, drag: 1.4, life: 1.8 }), i * 130) }
+  const mine = G; setTimeout(() => { if (G !== mine) return; hide(); const m = medal(t, par), again = { text: 'Race my ghost', go: () => start(n, day) }, next = { text: COURSES[n + 1]?.name, go: () => start(n + 1) }, all = { text: 'Courses', go: title }
+    fx.menu({ big: fmt(t), lines: [[was && best ? `${(was - t).toFixed(2)} seconds faster than before!` : was ? `Your best is ${fmt(was)}.` : 'First time through.', ['No medal yet', 'Bronze medal', 'Silver medal', 'Gold medal'][m] + '.', m < 3 ? `${['Bronze', 'Silver', 'Gold'][m]} is ${fmt(par * MED[m])}.` : ''].join(' '), `${s.got} of ${G.C.ribs.length} ribbons, ${pts.toLocaleString('en-US')} points. All courses: ${total().toLocaleString('en-US')}`], buttons: !day && n < 7 ? [next, again, all] : [again, all] }) }, 1500)
+}
+const MED = [1.7, 1.38, 1.16], medal = (t, p) => (t <= p * MED[2] ? 3 : t <= p * MED[1] ? 2 : t <= p * MED[0] ? 1 : 0)
+const hide = () => { for (const i of ['time', 'ribs', 'bar', 'pd', 'pj']) el(i).hidden = true; el('tip').textContent = '' }
+function step(dt) {
+  time += dt; P.step(dt); if (!G) return
+  const s = G.s, C = G.C; let J = keyJ || touch.j, D = keyD || touch.d
+  if (G.mode === 'title') { const b = brain(C, s); J = b[0]; D = b[1] } else if (kit.open()) return
+  if (G.mode === 'done') { J = D = false }
+  if (G.mode === 'ready') { G.wait -= dt; const n = Math.ceil(G.wait * 2); if (n !== G.count && n > 0) { G.count = n; kit.tone({ f: 392, d: 0.12, type: 'triangle', v: 0.16 }) } if (G.wait <= 0) { G.mode = 'run'; kit.tone({ f: 784, d: 0.4, type: 'triangle', v: 0.2 }) } }
+  else { G.owe = Math.min(0.06, (G.owe ?? 0) + dt); while (G.owe >= STEP) { G.owe -= STEP; run(C, s, J, D, G.mode === 'run' ? event : null); if (G.mode === 'run' && Math.floor(s.t * HI) > G.rec.length / 2) G.rec.push(Math.round(s.x), Math.round(s.y)); if (s.done && G.mode === 'run') { finish(); break } if (G.mode === 'title' && s.done) { title2(); return } if (s.x > C.len - 120) { s.x = C.len - 120; s.v = 170 } } }
+  if (s.t > 7 && G.mode === 'run') el('tip').textContent = ''; if (G.mode === 'run') hud()
+  if (s.on !== null && s.v > 620 && Math.random() < 0.6) P.add({ x: s.x - 14, y: s.y - 2, vx: -s.v * 0.12, vy: rand(-150, -30), g: 420, c: pick(G.T.grass), r: rand(2, 6), life: 0.5 })
+  if (!C.night && Math.random() < 0.2) P.add({ k: 'seed', x: s.x + rand(200, 1200), y: s.y + rand(-420, 80), vx: rand(-90, -20), vy: rand(-16, 20), r: rand(2, 4.4), c: G.T.night ? '#ffe08a' : '#fffbe6', life: 3, draw: (x, p) => { x.globalAlpha *= 0.8; G.T.night ? glow(x, '#ffe08a', 0, 0, p.r * 5, 0.8) : disc(x, p.c, 0, 0, p.r) } })
+  // The camera looks ahead and leans back as you speed up.
+  const v = s.on !== null ? s.v : Math.hypot(s.vx, s.vy * 0.5), gy = land(C, s.x), high = s.on === null && !Number.isNaN(gy) ? gy - s.y : 0, c = G.cam; c.z = lerp(c.z, clamp(1.1 - (v - 350) * 0.00042 - clamp(high - 160, 0, 500) * 0.0006, 0.6, 1.1), dt * 1.5); c.x = s.x; const ty = s.on !== null ? s.y : Math.min(s.y, s.y + clamp(high - 120, 0, 420) * 0.42); c.y = lerp(c.y, ty, 1 - Math.exp(-dt * (Math.abs(ty - c.y) > 260 ? 9 : 5.5)))
+  G.kiteA = lerp(G.kiteA, s.glide || s.back > 0 ? 1 : 0, dt * 12); G.pop = Math.max(0, G.pop - dt * 4); for (const l of [C.blooms, C.lamps, C.rings]) for (const b of l) if (b.b) b.b = Math.max(0, b.b - dt * 2.4)
+  rope(dt)
+}
+/** The tail: a chain that follows, sags and ripples. */
+function rope(dt) { const s = G.s, t = G.tail, [hx, hy] = seat(); t[0].x = hx; t[0].y = hy; const L = 9.5, sp = clamp((s.on !== null ? s.v : s.vx) / 900, 0.2, 1.4); for (let i = 1; i < t.length; i++) { const p = t[i], q = t[i - 1]; p.y += (26 + i * 0.4) * dt + Math.sin(time * 13 - i * 0.42) * (0.45 + i * 0.028) * sp; p.x -= 60 * dt; const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > L) { p.x = q.x + (dx / d) * L; p.y = q.y + (dy / d) * L } if (i % 3 === 0) { const g = land(G.C, p.x); if (p.y > g - 4) p.y = g - 4 } } }
+const seat = () => { const s = G.s, a = s.a; return [s.x - Math.cos(a) * 15 + Math.sin(a) * 27, s.y - Math.sin(a) * 15 - Math.cos(a) * 27] }
+/** Looks a second ahead and picks the button that gets furthest. Runs the title screen, and sets medal times. */
+function brain(C, s, deep = 1) {
+  if (s.plan && s.t < s.plan.t) return s.plan.a; let best = null
+  for (const a of [[false, false], [false, true], [true, false], [true, false, 0.16]]) { const c = { ...s, used: new Set(s.used), plan: null }; if (a[0] && s.was && s.on !== null) c.was = false; const T = 1.35 * deep; for (let i = 0; i < T / STEP; i++) { const u = i * STEP; run(C, c, a[0] && !(a[2] && u > a[2]), a[1] && u < 0.5, null); if (c.done) break } const sc = c.x + c.flow * 520 + (c.on !== null ? c.v : c.vx) * 0.5 - (c.back > 0 || c.falls > s.falls ? 1800 : 0) - (c.y > low(C, c.x) + 90 ? 700 : 0) + (c.done ? 3000 - c.t * 100 : 0); if (!best || sc > best.sc) best = { sc, a } }
+  s.plan = { t: s.t + 0.09, a: best.a }; return best.a
+}
+
+/* ---------- pictures ---------- */
+let skyC = null
+function sky(T) { const k = T.name + V.w + V.h + T.sy; if (skyC?.k === k) return skyC; skyC = fx.sheet(V.w, V.h, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h * 0.8); g.addColorStop(0, T.sky[0]); g.addColorStop(0.5, T.sky[1]); g.addColorStop(1, T.sky[2]); x.fillStyle = g; x.fillRect(0, 0, w, h); if (T.night) for (let i = 0; i < 260; i++) disc(x, `rgba(255,250,230,${0.2 + hash(i) * 0.8})`, hash(i + 40) * w, hash(i + 90) * h * 0.7, 0.4 + hash(i + 7) ** 5 * 1.7); const sx = w * 0.66, sy = h * T.sy, r = Math.min(w, h); glow(x, fx.mix(T.sun, T.sky[1], 0.45), sx, sy, r * 0.95, T.sy > 0.5 ? 0.5 : 0.34); glow(x, T.sun, sx, sy, r * 0.26, 0.6); disc(x, T.sun, sx, sy, r * (T.night ? 0.07 : 0.1)); if (T.night) { disc(x, 'rgba(210,190,160,.4)', sx - r * 0.02, sy - r * 0.012, r * 0.014); disc(x, 'rgba(210,190,160,.4)', sx + r * 0.022, sy + r * 0.02, r * 0.01) } for (let i = 0; i < 26; i++) { const cy = h * (0.08 + hash(i + 60) * 0.5), cx = hash(i) * w, l = r * (0.12 + hash(i + 9) * 0.3), c = fx.mix(T.sky[2], '#ffffff', 0.25); x.globalAlpha = T.night ? 0.1 : 0.32; for (let j = 0; j < 7; j++) oval(x, c, cx + (j - 3) * l * 0.26, cy + (hash(i + j * 7) - 0.5) * l * 0.12, l * 0.27, l * 0.045 * (1 + hash(i * 3 + j))) } x.globalAlpha = 1 }, 1); skyC.k = k; return skyC }
+function scenery(x, w, h, T, hz) {
+  for (let L = 0; L < 4; L++) {
+    const par = [0.035, 0.08, 0.16, 0.3][L], off = G.cam.x * par, base = hz + [-0.02, 0.06, 0.15, 0.27][L] * h - (G.cam.y * par * 0.12) % 1, amp = [60, 56, 50, 62][L] * (h / 720), sc = [260, 210, 190, 230][L], f = (px) => base - (wave((px + off) / sc, L * 9 + 3) * amp + wave((px + off) / (sc * 0.36), L + 40) * amp * 0.28)
+    const g = x.createLinearGradient(0, base - amp, 0, base + h * 0.4); g.addColorStop(0, fx.mix(T.hills[L], T.sun, L < 3 ? 0.22 : 0.1)); g.addColorStop(1, fx.mix(T.hills[L], T.sky[2], 0.12)); x.fillStyle = g; x.beginPath(); x.moveTo(0, h); for (let px = 0; px <= w + 14; px += 14) x.lineTo(px, f(px)); x.lineTo(w + 14, h); x.fill()
+    // Things standing on the hills.
+    const gapx = [150, 210, 170, 250][L], i0 = Math.floor(off / gapx) - 1; for (let i = i0; i < i0 + w / gapx + 3; i++) { const r = hash(i * 13 + L * 77), px = i * gapx + r * gapx * 0.7 - off, z = (0.34 + L * 0.27) * (h / 720), py = f(px) + 5, c = T.hills[Math.min(3, L + 1)]; if (r < 0.25) continue; x.save(); x.translate(px, py); x.scale(z, z); x.fillStyle = L === 3 ? fx.mix(T.hills[3], T.ink, 0.45) : c
+      if (T.bg === 'mill' && r > 0.66) { x.beginPath(); x.moveTo(-15, 0); x.lineTo(-9, -88); x.lineTo(9, -88); x.lineTo(15, 0); x.fill(); x.save(); x.translate(0, -88); x.rotate(time * 0.7 + i); for (let b = 0; b < 4; b++) { x.rotate(TAU / 4); x.fillRect(-2, 0, 4, 66); x.globalAlpha = 0.7; x.fillRect(2, 14, 14, 50); x.globalAlpha = 1 } x.restore() }
+      else if (T.bg === 'sail' && r > 0.6) { x.translate(0, -120 - r * 150 + Math.sin(time * 0.5 + i) * 8); x.fillStyle = ['#ff8a7a', '#ffd070', '#8ad0f0'][Math.abs(i) % 3]; x.globalAlpha = 0.5 + L * 0.15; x.beginPath(); x.arc(0, 0, 32, Math.PI * 0.86, Math.PI * 0.14); x.lineTo(8, 42); x.lineTo(-8, 42); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.ellipse(0, 0, 12, 32, 0, 0, TAU); x.fill(); x.fillStyle = T.ink; x.fillRect(-7, 49, 14, 9); x.globalAlpha = 1 }
+      else if (T.bg === 'lamp' && r > 0.55) { x.fillStyle = T.hills[3]; for (const q of [-26, 0, 24]) { const hh = 40 + hash(i + q) * 50; x.fillRect(q - 12, -hh, 25, hh + 6); poly(x, T.hills[3], q - 18, -hh, q, -hh - 24, q + 19, -hh); x.fillStyle = '#ffcf6a'; if (hash(i * 3 + q) > 0.3) x.fillRect(q - 4, -hh + 10, 8, 10); x.fillStyle = T.hills[3] } }
+      else { const hh = 34 + r * 46; if (T.bg === 'tree' || r > 0.45) { x.fillRect(-2.5, -hh, 5, hh); x.beginPath(); x.ellipse(0, -hh - 14, 21, 30, 0, 0, TAU); x.fill(); x.beginPath(); x.ellipse(13, -hh + 2, 14, 18, 0, 0, TAU); x.fill() } else { x.beginPath(); x.ellipse(0, 0, 32, 20, 0, 0, TAU); x.fill() } } x.restore() }
+    x.globalAlpha = 0.14; x.fillStyle = T.sky[2]; x.fillRect(0, base, w, h); x.globalAlpha = 1
+  }
+}
+function draw() {
+  V.pace(); const { x, w, h } = V; if (!G) return; const { T, C, s, cam } = G, tall = h > w
+  const base = tall ? Math.max(w / 620, h / 1250) : h / 700, k = base * cam.z, px = w * (tall ? 0.3 : 0.32), py = h * (tall ? 0.6 : 0.64), [kx, ky] = fx.shake(0.016, 12)
+  x.drawImage(sky(T), 0, 0, w, h); scenery(x, w, h, T, h * 0.52)
+  if (T.rain) { if (hash(Math.floor(time * 1.4)) > 0.86) { x.fillStyle = `rgba(255,255,240,${0.16 * (1 - ((time * 1.4) % 1))})`; x.fillRect(0, 0, w, h) } }
+  x.save(); x.translate(px + kx, py + ky); x.scale(k, k); x.translate(-cam.x, -cam.y)
+  const x0 = cam.x - px / k - 40, x1 = x0 + w / k + 80, yb = cam.y + (h - py) / k + 60, yt = cam.y - py / k
+  for (const u of C.ups) if (u.x < x1 && u.x + u.w > x0) { const g = x.createLinearGradient(0, u.y, 0, u.y - u.h); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(u.x, u.y - u.h, u.w, u.h + 400); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineCap = 'round'; x.lineWidth = 3; for (let i = 0; i < 11; i++) { const q = (hash(i) + time * (0.5 + hash(i + 3) * 0.4)) % 1, ax = u.x + 16 + hash(i + 8) * (u.w - 32), ay = u.y + 60 - q * (u.h + 60); x.globalAlpha = Math.sin(q * Math.PI) * 0.9; x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo(ax + 9, ay - 26, ax, ay - 52); x.quadraticCurveTo(ax - 8, ay - 74, ax + 2, ay - 94); x.stroke() } x.globalAlpha = 1 }
+  // Back half of each loop, then the ground.
+  for (const L of C.loops) if (Math.abs(L.x - cam.x) < 1600) { x.lineWidth = 34; x.strokeStyle = T.soil[1]; x.beginPath(); x.arc(L.x, L.y - L.r - 13, L.r + 13, 0, TAU); x.stroke(); x.lineWidth = 20; x.strokeStyle = T.soil[0]; x.beginPath(); x.arc(L.x, L.y - L.r - 13, L.r + 11, 0, TAU); x.stroke(); x.lineWidth = 7; x.strokeStyle = T.grass[1]; x.beginPath(); x.arc(L.x, L.y - L.r - 0, L.r + 2, 0, TAU); x.stroke(); x.strokeStyle = T.grass[2]; x.lineWidth = 3; x.beginPath(); for (let i = 0; i < 74; i++) { const a = (i / 74) * TAU, r = L.r + 28, q = Math.sin(time * 3 + i) * 0.03; x.moveTo(L.x + Math.cos(a) * r, L.y - L.r - 13 + Math.sin(a) * r); x.lineTo(L.x + Math.cos(a + q) * (r + 13), L.y - L.r - 13 + Math.sin(a + q) * (r + 13)) } x.stroke() }
+  const i0 = Math.max(0, Math.floor(x0 / SP)), i1 = Math.min(C.ys.length - 1, Math.ceil(x1 / SP)); let a = i0
+  while (a < i1) { while (a < i1 && Number.isNaN(C.ys[a])) a++; let b = a; while (b < i1 && !Number.isNaN(C.ys[b + 1])) b++; if (b > a) earth(x, T, C, a, b, yb, a > i0, b < i1); a = b + 1 }
+  if (C.end > x0 && C.end < x1) { const y = land(C, C.end); for (const q of [-120, 120]) { line(x, T.ink, 10, C.end + q, y, C.end + q, y - 220); fx.star(x, C.end + q, y - 234, 17, 5, time); x.fillStyle = '#ffd84a'; x.fill() } for (let i = 0; i < 11; i++) { const u = (i + 0.5) / 11, ax = C.end - 120 + u * 240, ay = y - 212 + Math.sin(u * Math.PI) * 34; poly(x, RAIN[i % 6], ax - 11, ay, ax + 11, ay, ax + Math.sin(time * 4 + i) * 5, ay + 29) } }
+  for (const p of C.plats) if (p.x < x1 && p.x + p.w > x0) plat(x, T, p)
+  for (const b of C.blooms) if (Math.abs(b.x - cam.x) < 1500) { const q = b.b ? Math.sin(b.b * 9) * b.b * 0.35 : 0; x.save(); x.translate(b.x, b.y); line(x, '#3f8a3a', 9, 0, 4, 0, -22); oval(x, '#5ab04a', -17, -7, 16, 6, 0.4); oval(x, '#5ab04a', 17, -7, 16, 6, -0.4); x.translate(0, -28); x.scale(1 + q, 1 - q); for (let i = 0; i < 9; i++) { const an = Math.PI + (i / 8) * Math.PI; oval(x, i % 2 ? '#ff7aa8' : '#ff9ac0', Math.cos(an) * 34, Math.sin(an) * 9, 17, 10, an) } oval(x, '#ffb8d4', 0, -4, 43, 12); oval(x, '#ffd84a', 0, -6, 21, 7); x.restore() }
+  for (const b of C.lamps) if (Math.abs(b.x - cam.x) < 1600) { const q = (b.b ?? 0) * Math.sin((b.b ?? 0) * 10) * 9 + Math.sin(time * 1.4 + b.x) * 4; x.save(); x.translate(b.x, b.y + q); glow(x, '#ffb04a', 0, 8, 150, 0.75); x.fillStyle = '#e8502a'; x.beginPath(); x.ellipse(0, 6, 60, 37, 0, 0, TAU); x.fill(); x.fillStyle = '#ff8a3a'; x.beginPath(); x.ellipse(0, 6, 42, 36, 0, 0, TAU); x.fill(); x.fillStyle = '#ffd87a'; x.beginPath(); x.ellipse(0, 6, 19, 35, 0, 0, TAU); x.fill(); x.fillStyle = '#7a2418'; x.fillRect(-26, -34, 52, 8); x.fillRect(-22, 38, 44, 7); for (const d of [-12, 0, 12]) line(x, '#ffd84a', 3, d, 45, d + Math.sin(time * 3 + d) * 3, 66); x.restore() }
+  for (const b of C.brams) if (Math.abs(b.x - cam.x) < 1500) { x.save(); x.translate(b.x, b.y); x.strokeStyle = '#4a2440'; x.lineCap = 'round'; for (let i = 0; i < 4; i++) { x.lineWidth = 6; x.beginPath(); x.moveTo(-36 + i * 17, 5); x.quadraticCurveTo(-32 + i * 19, -48 - (i % 2) * 11, -6 + i * 15, 5); x.stroke() } for (let i = 0; i < 11; i++) { const ax = -34 + i * 7, ay = -8 - hash(i + b.x) * 28; poly(x, '#6a3458', ax - 4, ay + 3, ax + 4, ay + 3, ax + (hash(i) - 0.5) * 9, ay - 11) } for (let i = 0; i < 4; i++) disc(x, '#ff5a7a', -24 + i * 16, -15 - hash(i + b.x + 4) * 18, 5); x.restore() }
+  C.hay.forEach((b, i) => { if (Math.abs(b.x - cam.x) > 1500 || s.used.has('h' + i)) return; x.save(); x.translate(b.x, b.y - 28); disc(x, '#a8701c', 0, 0, 34); disc(x, '#f0b83c', 0, -1, 31); x.strokeStyle = '#b8801e'; x.lineWidth = 3; x.beginPath(); for (let q = 0; q < 40; q++) { const an = q * 0.42, r = 2 + q * 0.7; x.lineTo(Math.cos(an) * r, Math.sin(an) * r) } x.stroke(); for (let q = 0; q < 12; q++) line(x, '#ffd75e', 2.4, Math.cos(q) * 28, Math.sin(q) * 28, Math.cos(q + 0.2) * 38, Math.sin(q + 0.2) * 38); x.restore() })
+  C.rings.forEach((b, i) => { if (Math.abs(b.x - cam.x) > 1600) return; const got = s.used.has('o' + i), q = 1 + (b.b ?? 0) * 0.5; x.save(); x.translate(b.x, b.y); x.scale(q, q); x.globalAlpha = got ? 0.25 + (b.b ?? 0) * 0.7 : 1; for (let j = 0; j < 3; j++) { x.strokeStyle = ['rgba(255,255,255,.95)', T.sky[1], '#ffffff'][j]; x.lineWidth = [9, 5, 2.5][j]; x.beginPath(); x.ellipse(-j * 11, 0, 24 - j * 3, 82 - j * 8, 0, time * 3 + j * 2, time * 3 + j * 2 + 5); x.stroke() } x.restore() })
+  for (let i = lower(C.ribs, x0); i < C.ribs.length && C.ribs[i].x < x1; i++) if (!s.used.has('r' + i)) { const r = C.ribs[i], c = RAIN[Math.floor(r.x / 60) % 6], y = r.y + Math.sin(time * 3 + r.x * 0.02) * 5; if (!(i % 2)) glow(x, c, r.x, y, 26, 0.55); x.save(); x.translate(r.x, y); x.rotate(Math.sin(time * 2 + r.x) * 0.25); poly(x, c, 0, 0, -15, -10, -15, 10); poly(x, c, 0, 0, 15, -10, 15, 10); poly(x, 'rgba(255,255,255,.45)', 0, 0, -15, -10, -13, 0); disc(x, '#fff', 0, 0, 4.4); x.restore() }
+  if (G.ghost && G.mode === 'run') { const i = s.t * HI, j = Math.floor(i) * 2, g = G.ghost; if (g[j + 3] !== undefined) { const f = i % 1, gx = lerp(g[j], g[j + 2], f), gy = lerp(g[j + 1], g[j + 3], f), an = Math.atan2(g[j + 3] - g[j + 1], Math.max(1, g[j + 2] - g[j])); x.globalAlpha = 0.42; x.strokeStyle = '#eafcff'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); for (let q = 0; q < 7; q++) { const v = j - q * 2; if (v >= 0) x.lineTo(q ? g[v] : gx, (q ? g[v + 1] : gy) - 26) } x.stroke(); fox(x, gx, gy, an, { ghost: true, on: 0, v: 600 }); x.globalAlpha = 1 } }
+  // The tail, then the fox.
+  if (G.mode !== 'ready' || true) { const t = G.tail, n = Math.round(13 + s.flow * (t.length - 14)); x.lineCap = 'round'; for (let i = n - 1; i > 0; i--) { const u = i / n; x.strokeStyle = RAIN[Math.floor(i / 2.4) % 6]; x.lineWidth = (10 - u * 6) * (1 + s.flow * 0.35); x.beginPath(); x.moveTo(t[i].x, t[i].y); x.lineTo(t[i - 1].x, t[i - 1].y); x.stroke() } if (s.flow > 0.55) for (let i = 2; i < n; i += 5) glow(x, RAIN[Math.floor(i / 2.4) % 6], t[i].x, t[i].y, 26, (s.flow - 0.5) * 1.1); for (let i = 7; i < n; i += 8) { const an = Math.atan2(t[i].y - t[i - 1].y, t[i].x - t[i - 1].x) + 1.57; x.save(); x.translate(t[i].x, t[i].y); x.rotate(an); poly(x, '#fff8ea', 0, 0, -12, -7, -12, 7); poly(x, '#fff8ea', 0, 0, 12, -7, 12, 7); x.restore() } }
+  if (!(s.hurt > 0 && Math.sin(time * 40) > 0.3)) fox(x, s.x, s.y, s.a, s)
+  front(x, T, C, x0, x1, s); P.draw(x); x.restore()
+  if (T.rain) { x.strokeStyle = 'rgba(230,245,240,.3)'; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i < 90; i++) { const q = (hash(i) + time * (1.3 + hash(i + 5) * 0.6)) % 1, ax = ((hash(i + 9) * w * 1.3 - cam.x * 0.3 - q * 120) % (w * 1.2) + w * 1.2) % (w * 1.2), ay = q * h; x.moveTo(ax, ay); x.lineTo(ax - 9, ay + 30) } x.stroke() }
+  // Out-of-focus grass, close to the eye.
+  for (let i = 0; i < 9; i++) { const sp = w * 1.5, ax = (((hash(i) * sp - cam.x * 1.5 * k) % sp) + sp) % sp - w * 0.2; x.fillStyle = fx.a(T.ink, 0.55); x.beginPath(); for (let j = 0; j < 7; j++) { const q = j - 3, hh = h * (0.05 + hash(i * 9 + j) * 0.085), bx = ax + q * 11, tx = bx + q * 13 + Math.sin(time * 1.4 + i + j * 0.5) * 13; x.moveTo(bx - 8, h + 8); x.quadraticCurveTo(bx - 4, h - hh * 0.6, tx, h - hh); x.quadraticCurveTo(bx + 7, h - hh * 0.5, bx + 9, h + 8) } x.fill() }
+  glow(x, T.sun, w * 0.66, h * T.sy, Math.min(w, h) * 0.8, 0.13); fx.vignette(x, w, h, T.ink, 0.5)
+  const v = s.on !== null ? s.v : s.vx; if (v > 760) { x.strokeStyle = `rgba(255,255,255,${Math.min(0.4, (v - 760) / 900)})`; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < 16; i++) { const q = (hash(i) - time * 2.6) % 1, ax = ((q + 1) % 1) * w * 1.2, ay = hash(i + 7) * h; x.moveTo(ax, ay); x.lineTo(ax - 90, ay) } x.stroke() }
+  if (G.mode === 'ready') { const n = Math.ceil(G.wait * 2); x.textAlign = 'center'; x.fillStyle = '#fff8ea'; x.strokeStyle = T.ink; x.lineJoin = 'round'; const f = Math.min(w * 0.12, 92); x.font = `${f}px GameFont`; x.lineWidth = f * 0.14; x.strokeText(G.T.name, w / 2, h * 0.32); x.fillText(G.T.name, w / 2, h * 0.32); x.font = `${f * 0.5}px GameFont`; x.lineWidth = f * 0.09; x.strokeText(['Go!', 'Set', 'Ready', 'Ready'][n] ?? '', w / 2, h * 0.32 + f * 0.8); x.fillText(['Go!', 'Set', 'Ready', 'Ready'][n] ?? '', w / 2, h * 0.32 + f * 0.8) }
+}
+/** A stretch of ground, with bands that follow its shape. */
+function earth(x, T, C, a, b, yb, L, R) {
+  const path = (d) => { x.beginPath(); if (!a) x.moveTo(-1500, C.ys[0] + d); x.lineTo(a * SP, C.ys[a] + d); for (let i = a + 1; i <= b; i++) x.lineTo(i * SP, C.ys[i] + d); if (b >= C.ys.length - 1) x.lineTo(C.len + 2400, C.ys[b] + d) }
+  path(0); const ex = b >= C.ys.length - 1 ? C.len + 2400 : b * SP, sx = a ? a * SP : -1500; if (R) { x.quadraticCurveTo(ex + 16, C.ys[b] + 80, ex - 34, C.ys[b] + 260); x.lineTo(ex - 110, yb + 300) } else x.lineTo(ex, yb + 300); x.lineTo(L ? sx + 110 : sx, yb + 300); if (L) { x.lineTo(sx + 34, C.ys[a] + 260); x.quadraticCurveTo(sx - 16, C.ys[a] + 80, sx, C.ys[a]) } x.closePath()
+  const g = x.createLinearGradient(0, G.cam.y - 100, 0, G.cam.y + 560); g.addColorStop(0, T.soil[0]); g.addColorStop(1, T.soil[1]); x.fillStyle = g; x.fill(); x.save(); x.clip()
+  for (const [d, wd, al] of [[58, 13, 0.12], [100, 26, 0.1], [160, 17, 0.12], [236, 40, 0.09], [330, 24, 0.1]]) { path(d); x.strokeStyle = fx.a(fx.mix(T.soil[0], T.sun, 0.55), al * 1.5); x.lineWidth = wd; x.stroke() }
+  for (let i = Math.floor(a / 9) * 9; i < b; i += 9) if (i >= a) { const y = C.ys[i] + 60 + hash(i) * 260; oval(x, fx.a(fx.mix(T.soil[0], '#ffffff', 0.3), 0.35), i * SP + hash(i + 3) * 70, y, 7 + hash(i + 5) * 12, 5 + hash(i + 7) * 7, hash(i)) }
+  path(4); x.strokeStyle = T.grass[0]; x.lineWidth = 34; x.stroke(); path(2); x.strokeStyle = T.grass[1]; x.lineWidth = 17; x.stroke(); x.restore(); path(0); x.strokeStyle = T.grass[2]; x.lineWidth = 4; x.lineJoin = 'round'; x.stroke()
+}
+/** Swaying grass that parts around the fox. */
+function front(x, T, C, x0, x1, s) {
+  for (let q = 0; q < 3; q++) { x.strokeStyle = T.grass[q]; x.lineWidth = [4.6, 3.8, 3][q]; x.lineCap = 'round'; x.beginPath(); const st = 13; for (let i = Math.floor(x0 / st); i < x1 / st; i++) { const r = hash(i * 3 + q), px = (i + r) * st, y = land(C, px); if (Number.isNaN(y)) continue; const hh = (12 + hash(i + q * 50) * 20) * (q ? 0.92 : 1.12) * (0.8 + 0.5 * Math.abs(wave(px / 300, 8))), d = px - s.x, near = s.on !== null && Math.abs(d) < 90 ? (1 - Math.abs(d) / 90) * (d < 0 ? -26 : 20) : 0, bend = Math.sin(time * 2.1 + px * 0.012) * 7 + Math.sin(time * 5 + px * 0.05) * 2.4 - 4 + near; x.moveTo(px, y + 5); x.quadraticCurveTo(px + bend * 0.2, y - hh * 0.6, px + bend, y - hh + Math.abs(near) * 0.4) } x.stroke() }
+  for (let i = Math.floor(x0 / 62); i < x1 / 62; i++) { const r = hash(i + 500); if (r < 0.45) continue; const px = (i + r) * 62, y = land(C, px); if (Number.isNaN(y)) continue; const b = Math.sin(time * 2.1 + px * 0.012) * 7, hh = 22 + r * 18, c = ['#fff', T.grass[2], '#ff8aa0', '#ffd84a'][i & 3]; if (T.night) glow(x, '#8fe0ff', px + b, y - hh, 20, 0.6); for (let j = 0; j < 5; j++) { const a = (j / 5) * TAU + r * 5; disc(x, c, px + b + Math.cos(a) * 4.4, y - hh + Math.sin(a) * 4.4, 3.6) } disc(x, '#ffb02a', px + b, y - hh, 3) }
+}
+function plat(x, T, p) {
+  x.save(); x.translate(p.x, p.y)
+  if (p.k === 'log') { line(x, T.ink, 5, 24, 8, 34, 250); line(x, T.ink, 5, p.w - 24, 8, p.w - 34, 250); x.fillStyle = '#7a4a2c'; x.beginPath(); x.roundRect(-8, 0, p.w + 16, 27, 13); x.fill(); x.fillStyle = '#b87a48'; x.beginPath(); x.roundRect(-8, 0, p.w + 16, 15, 8); x.fill(); oval(x, '#e8c08a', p.w + 1, 13, 8, 13); oval(x, '#b87a48', p.w + 1, 13, 4, 7) }
+  else { const g = x.createLinearGradient(0, 0, 0, 120); g.addColorStop(0, T.soil[0]); g.addColorStop(1, T.soil[1]); x.fillStyle = g; x.beginPath(); x.moveTo(-10, 4); x.lineTo(p.w + 10, 4); x.quadraticCurveTo(p.w * 0.86, 50, p.w * 0.62, 76); x.quadraticCurveTo(p.w * 0.5, 130, p.w * 0.42, 84); x.quadraticCurveTo(p.w * 0.12, 50, -10, 4); x.fill(); x.lineCap = 'round'; line(x, T.grass[0], 21, 0, 10, p.w, 10); line(x, T.grass[1], 12, -4, 5, p.w + 4, 5) }
+  for (let q = 0; q < 2; q++) { x.strokeStyle = T.grass[q + 1]; x.lineWidth = 3.4; x.beginPath(); for (let i = 0; i < p.w / 11; i++) { const px = i * 11 + hash(i + q) * 9, b = Math.sin(time * 2.1 + (p.x + px) * 0.012) * 6; x.moveTo(px, 3); x.lineTo(px + b, -9 - hash(i + q * 9) * 12) } x.stroke() } x.restore()
+}
+/** Wick, a fox cub. The feet stand on (x, y). */
+function fox(x, fx0, fy, a, s) {
+  const v = s.v ?? 400, air = s.on === null, roll = (s.dive && !s.ghost) && (air || true), ph = s.ghost ? time * 16 : (G.legs = ((G.legs ?? 0) + (s.loop ? 0.2 : Math.min(0.34, v * 0.00036)))), O = '#f0803a', D = '#b84a22', W = '#fff4e0', B = '#4a2028'
+  x.save(); x.translate(fx0, fy); x.rotate(a)
+  if (roll) { x.translate(0, -23); x.rotate(air ? s.spin : fx0 * 0.045); disc(x, D, 0, 0, 24); disc(x, O, -1, -1, 21); x.fillStyle = W; x.beginPath(); x.arc(0, 0, 21, 0.2, 1.5); x.fill(); x.strokeStyle = D; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 13, -2.4, 0.9); x.stroke(); poly(x, O, -14, -18, -3, -32, 5, -20); poly(x, B, -6, -23, -3, -31, 1, -23); disc(x, B, 9, -7, 3); x.restore(); return }
+  const bob = air ? 0 : Math.abs(Math.sin(ph)) * 4; x.translate(0, -bob)
+  const leg = (px, o, c) => { const q = air ? (px > 0 ? 0.7 : -0.8) : Math.sin(ph + o) * 0.95, l = 17; x.save(); x.translate(px, -18); x.rotate(-q); x.strokeStyle = c; x.lineWidth = 8; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, l * 0.6); x.stroke(); x.strokeStyle = B; x.beginPath(); x.moveTo(0, l * 0.62); x.lineTo(3, l * 0.86); x.stroke(); x.restore() }
+  leg(-9, 2.4, D); leg(9, 5.4, D)
+  // brush of a tail
+  x.save(); x.translate(-17, -26); x.rotate(-0.35 + Math.sin(ph * 0.9) * 0.16 + (air ? 0.4 : 0)); x.fillStyle = O; x.beginPath(); x.moveTo(3, 6); x.quadraticCurveTo(-16, 17, -36, 1); x.quadraticCurveTo(-18, -17, 3, -6); x.fill(); x.fillStyle = W; x.beginPath(); x.moveTo(-23, 8); x.quadraticCurveTo(-30, 6, -37, 1); x.quadraticCurveTo(-30, -8, -23, -8); x.quadraticCurveTo(-28, 0, -23, 8); x.fill(); x.restore()
+  oval(x, D, -1, -26, 21, 13, -0.1); oval(x, O, 0, -28, 20, 12, -0.1); oval(x, W, 5, -21, 12, 6, -0.1); leg(-6, 5.4, O); leg(12, 2.4, O)
+  x.save(); x.translate(18, -41 + (air ? -2 : Math.sin(ph * 2) * 1.2)); x.rotate(-a * 0.5); poly(x, D, -12, -8, -13, -29, 0, -15); poly(x, O, 0, -14, 7, -30, 12, -9); poly(x, B, 4, -16, 7, -26, 10, -13); poly(x, B, -10, -15, -12, -26, -5, -16); disc(x, O, 0, -2, 15); x.fillStyle = W; x.beginPath(); x.moveTo(1, 3); x.quadraticCurveTo(14, -3, 25, 3); x.quadraticCurveTo(15, 14, 2, 12); x.fill(); disc(x, B, 25, 2, 3.4); const bl = (time * 0.4) % 1 > 0.96; bl ? line(x, B, 2.4, 6, -4, 12, -4) : (oval(x, B, 8, -4, 3, 4.4), disc(x, '#fff', 9, -5.6, 1.3)); oval(x, 'rgba(255,90,90,.4)', 3, 4, 4, 2.6); x.restore()
+  // scarf where the kite is tied
+  x.strokeStyle = '#fff8ea'; x.lineWidth = 8; x.beginPath(); x.moveTo(5, -36); x.quadraticCurveTo(12, -25, 22, -29); x.stroke(); x.strokeStyle = '#ff5a6a'; x.lineWidth = 5; x.stroke()
+  if (!s.ghost && G.kiteA > 0.04) { const u = G.kiteA; x.save(); x.rotate(-a); x.translate(8, -44); line(x, '#fff8ea', 1.6, 0, 6, -22 * u, -42 * u); line(x, '#fff8ea', 1.6, 0, 6, 34 * u, -44 * u); x.translate(6 * u, -52 * u); x.rotate(-0.14 + Math.sin(time * 7) * 0.05); x.scale(u, u * (0.92 + Math.sin(time * 14) * 0.04)); poly(x, '#ff5a6a', -58, 8, 0, -30, 0, 14); poly(x, '#ffd84a', 0, -30, 58, 8, 0, 14); poly(x, '#4ab8f0', -58, 8, 0, 14, -8, 26); poly(x, '#6ad87a', 58, 8, 0, 14, 8, 26); line(x, '#fff8ea', 2.5, 0, -30, 0, 16); line(x, '#fff8ea', 2.5, -58, 8, 0, 14); line(x, '#fff8ea', 2.5, 58, 8, 0, 14); x.restore() }
+  x.restore()
+}
+
+/* ---------- input ---------- */
+const touch = { j: false, d: false, ids: {} }
+const sync = () => { const v = Object.values(touch.ids); touch.j = v.includes('j'); touch.d = v.includes('d'); el('pj').classList.toggle('on', touch.j); el('pd').classList.toggle('on', touch.d) }
+V.c.addEventListener('pointerdown', (e) => { if (!G || kit.open() || G.mode === 'title') return; e.preventDefault(); touch.ids[e.pointerId] = e.pointerType === 'mouse' ? (e.button === 2 ? 'd' : 'j') : e.clientX < V.w / 2 ? 'd' : 'j'; sync() })
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => { delete touch.ids[e.pointerId]; sync() }); V.c.addEventListener('contextmenu', (e) => e.preventDefault())
+addEventListener('blur', () => { touch.ids = {}; keyJ = keyD = false; sync() })
+const JK = ['Space', 'ArrowUp', 'KeyW', 'KeyX', 'KeyZ'], DK = ['ArrowDown', 'KeyS', 'ShiftLeft']
+addEventListener('keydown', (e) => { if (!G || kit.open()) return; if (JK.includes(e.code)) { keyJ = true; e.preventDefault() } if (DK.includes(e.code)) { keyD = true; e.preventDefault() } if (e.code === 'KeyR' && !e.repeat && G.mode !== 'title') start(G.n, G.day) }); addEventListener('keyup', (e) => { if (JK.includes(e.code)) keyJ = false; if (DK.includes(e.code)) keyD = false })
+el('redo').addEventListener('click', (e) => { e.currentTarget.blur(); start(G.n, G.day) }); el('back').addEventListener('click', () => title())
+
+fx.music(112, (s, t, play) => { const bar = Math.floor(s / 16) % 8, c = [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [7, 11, 14, 17], [0, 4, 7, 11], [4, 7, 11, 14], [5, 9, 12, 16], [7, 11, 14, 19]][bar], i = s % 16; if ([0, 3, 6, 8, 11, 14].includes(i)) play({ f: fx.hz(c[[0, 2, 1, 3, 2, 1][[0, 3, 6, 8, 11, 14].indexOf(i)]]), d: 0.5, type: 'triangle', v: 0.055, t }); if (i === 0 || i === 10) play({ f: fx.hz(c[0] - 12), d: 0.55, type: 'sine', v: 0.11, t }); if (Math.floor(s / 128) % 2 && [0, 4, 6, 10, 12].includes(i)) play({ f: fx.hz(c[(s * 7 + bar) % 4] + 12), d: 0.6, type: 'sine', v: 0.05, t, soft: 0.05 }); if (G?.mode === 'run' && i % 4 === 2) kit.noise({ d: 0.04, v: 0.03, f: 7000, type: 'highpass' }) })
+let shown = 0
+function title2() { const T = COURSES[shown % 8], C = layout(T.run, shown % 8 + 1); C.ribs.sort((a, b) => a.x - b.x); const s = newRun(C); s.flow = 0.7; G = { mode: 'title', T, C, s, cam: { x: s.x, y: s.y, z: 0.9 }, tail: [], pop: 0, kiteA: 0, rec: [] }; tail0(); shown = (shown + 1) % (save.open + 1) }
+function title() {
+  hide(); shown = Math.min(save.open, 7); title2(); const grid = document.createElement('div'); grid.className = 'grid'
+  grid.innerHTML = COURSES.map((c, i) => { const t = save.best[i], m = t ? medal(t, PAR[i]) : 0; return `<button type="button" data-i="${i}" style="--a:${c.sky[0]};--b:${c.sky[1]}" aria-disabled="${i > save.open}">${c.name}<small>${m ? `<i style="background:${['', '#d08a4a', '#dfe6ee', '#ffd22e'][m]}"></i>` : ''}${t ? fmt(t) : i > save.open ? 'Locked' : 'New'}</small></button>` }).join('')
+  grid.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && +b.dataset.i <= save.open) fx.close(m, () => start(+b.dataset.i)) }); grid.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() })
+  const m = fx.menu({ title: 'Kitetail', cls: 'long', lines: ['Land smoothly, keep your flow, and your tail grows.'], after: Object.keys(save.best).length ? grid : undefined, buttons: [{ text: Object.keys(save.best).length ? COURSES[Math.min(7, save.open)].name : 'Run', go: () => start(Math.min(7, save.open)) }, { text: save.day === fx.today() && save.dayBest ? `Daily run ${fmt(save.dayBest)}` : 'Daily run', go: () => start(0, true) }] })
+}
+document.fonts.load('40px GameFont').finally(title)
+kit.loop(step, draw)
+</script>
+</body>
+</html>
