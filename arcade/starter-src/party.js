@@ -227,7 +227,7 @@
     function correct(S, p, v, age) {
       const from = P.draws(S, p.i), n = fields.length
       if (fields.some((f, j) => typeof p[f] === 'number' && !Number.isFinite(v[j]))) return
-      fields.forEach((f, j) => { p[f] = v[j] }); p.in = { x: v[n] || 0, y: v[n + 1] || 0, a: 0 }
+      fields.forEach((f, j) => { p[f] = v[j] }); def.got?.(S, p); p.in = { x: v[n] || 0, y: v[n + 1] || 0, a: 0 }
       p.x += p.vx * age; p.y += p.vy * age
       p._x = from[0] - p.x; p._y = from[1] - p.y; if (Math.hypot(p._x, p._y) > (def.jump ?? 160)) p._x = p._y = 0
     }

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gargoyle Grin</title>
+<meta name="claude:search" content="Face-pulling party game for one to four players. Drag the soft stone features of a gargoyle, brows, ears, horns, nose and mouth, until it matches the portrait before the candle burns down. Set on a cathedral roof at dusk. Climb a ladder of eight tricky rivals who sneeze, copy, send pigeons or blow out the light, or play online with a room code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Lettering: Macondo by John Vargas Beltrán, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2) format("woff2"); font-display: block }
+:root { --bg: #1a1c48; --fg: #f4ecff; --title: #ffd98a; --veil: rgb(18 16 56 / .62); --deep: rgb(18 16 56 / .88); --btn: #ffb84d; --btn-fg: #2a1240; --alt: rgb(66 52 128 / .94); --card: rgb(170 160 255 / .16); --card-on: rgb(170 160 255 / .34) }
+body .title { background: linear-gradient(rgb(18 16 56 / .05), rgb(18 16 56 / .6)) }
+body .title h1 { font-size: clamp(52px, min(20vmin, 15vw), 176px); color: #ffe0a0; text-shadow: 0 2px 0 #c06a3c, 0 5px 0 #5a2a5e, 0 14px 34px rgb(10 5 40 / .9) }
+body .title p { text-shadow: 0 2px 8px rgb(10 5 40 / .95); font-weight: 600 }
+</style>
+</head>
+<body>
+<script src="kit.js"></script>
+<script src="fx.js"></script>
+<script src="party.js"></script>
+<script>
+const { TAU, clamp, lerp } = kit, { mix, a: al, hash } = fx
+const TIME = 17
+
+/* ---------- a face you can pull ---------- */
+// Where each handle rests, and how far it can be pulled.
+const HANDLES = [
+  ['brow', -36, -42, 15, 20], ['brow', 36, -42, 15, 20], ['eye', -35, -14, 13, 11], ['eye', 35, -14, 13, 11], ['nose', 0, 14, 24, 19],
+  ['mouth', -31, 47, 20, 21], ['mouth', 31, 47, 20, 21], ['lip', 0, 60, 15, 20], ['ear', -98, -16, 24, 34], ['ear', 98, -16, 24, 34],
+  ['horn', -46, -100, 27, 24], ['horn', 46, -100, 27, 24], ['chin', 0, 98, 26, 17],
+]
+const N = HANDLES.length, still = () => HANDLES.map(() => [0, 0])
+const spot = (h, i) => [HANDLES[i][1] + h[i][0] * HANDLES[i][3], HANDLES[i][2] + h[i][1] * HANDLES[i][4]]
+const curve = (x, p) => { x.beginPath(); const n = p.length; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; i ? x.quadraticCurveTo(a[0], a[1], mx, my) : x.moveTo((p[n - 1][0] + a[0]) / 2, (p[n - 1][1] + a[1]) / 2) || x.quadraticCurveTo(a[0], a[1], mx, my) } x.closePath() }
+const shades = new Map()
+/** The head of one gargoyle, 200 by 210 around 0,0, pulled into shape h. */
+function head(x, c, h, o = {}) {
+  const { t = 0, look = [0, 0], blink, glow } = o, q = (i) => spot(h, i), INK = '#1c1636'
+  const lite = mix(c.c1, '#ffffff', 0.42), dark = mix(c.c1, c.c2, 0.75)
+  // horns
+  for (const s of [0, 1]) { const [a, b] = q(10 + s), f = s ? 1 : -1, bx = f * 42; x.beginPath(); x.moveTo(bx - 17, -58); x.quadraticCurveTo((bx + a) / 2 + f * 20 - 8, (b - 58) / 2 - 4, a, b); x.quadraticCurveTo((bx + a) / 2 + f * 20 + 10, (b - 58) / 2 + 10, bx + 17, -50); x.closePath(); x.fillStyle = c.horn; x.strokeStyle = INK; x.lineWidth = 4.5; x.lineJoin = 'round'; x.stroke(); x.fill(); x.strokeStyle = al(INK, 0.35); x.lineWidth = 2.4; for (let i = 1; i < 4; i++) { const u = i / 4.4, px = lerp(bx, a, u) + f * 7 * Math.sin(u * 3), py = lerp(-56, b, u); x.beginPath(); x.moveTo(px - 11 * (1 - u), py - 2); x.lineTo(px + 11 * (1 - u), py + 3); x.stroke() } }
+  // ears
+  for (const s of [0, 1]) { const [a, b] = q(8 + s), f = s ? 1 : -1; for (const [k, col] of [[1, dark], [0.62, c.in ?? mix(c.c1, '#ff7a8a', 0.4)]]) { x.beginPath(); x.moveTo(f * 58, -34 * k - 4); x.quadraticCurveTo(lerp(f * 66, a, 0.6 * k), lerp(-26, b, k) - 8 * k, lerp(f * 60, a, k), lerp(-8, b, k)); x.quadraticCurveTo(lerp(f * 66, a, 0.7 * k), lerp(12, b, 0.5 * k) + 10 * k, f * 58, 20 * k); x.closePath(); if (k === 1) { x.strokeStyle = INK; x.lineWidth = 9; x.stroke() } x.fillStyle = col; x.fill() } }
+  // skull: cheeks follow the mouth, the jaw follows the chin
+  const L = q(5), R = q(6), C = q(12), out = [[0, -76], [-46, -76], [-74, -44], [-72 + (L[0] + 31) * 0.35, 2], [L[0] * 0.5 - 56, 40 + (L[1] - 47) * 0.4], [C[0] - 40, C[1] - 16], [C[0], C[1] + 8], [C[0] + 40, C[1] - 16], [R[0] * 0.5 + 56, 40 + (R[1] - 47) * 0.4], [72 + (R[0] - 31) * 0.35, 2], [74, -44], [46, -76]]
+  curve(x, out); x.strokeStyle = INK; x.lineWidth = 9; x.lineJoin = 'round'; x.stroke()
+  let g = shades.get(c.id); if (!g) { g = x.createRadialGradient(-28, -48, 8, 4, 8, 122); g.addColorStop(0, lite); g.addColorStop(0.42, c.c1); g.addColorStop(1, c.c2); shades.set(c.id, g) }
+  x.fillStyle = g; x.fill(); x.save(); x.clip()
+  for (let i = 0; i < 24; i++) { x.globalAlpha = 0.2; fx.disc(x, i % 2 ? '#ffffff' : INK, (hash(i + c.s) - 0.5) * 160, (hash(i + 40 + c.s) - 0.5) * 190, 1 + hash(i + 7) * 2.4) } x.globalAlpha = 0.3; fx.line(x, INK, 2.4, 52, -66, 44, -52, 51, -44, 43, -32); fx.line(x, INK, 2, -60, 30, -50, 34, -54, 44); x.globalAlpha = 1
+  fx.oval(x, al(c.c2, 0.5), 0, 110, 90, 26)
+  if (c.moss) for (let i = 0; i < 12; i++) fx.disc(x, i % 3 ? c.moss : mix(c.moss, '#ffffff', 0.3), -60 + i * 11, -72 + Math.abs(i - 5.5) * 3.4, 9 + hash(i) * 6)
+  x.restore()
+  // eye sockets, eyes
+  for (const s of [0, 1]) { const [a, b] = q(2 + s), f = s ? 1 : -1; fx.oval(x, al(c.c2, 0.85), a, b, 23, 21); if (blink) { x.strokeStyle = INK; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.arc(a, b - 5, 13, 0.3, Math.PI - 0.3); x.stroke(); continue } if (glow) fx.glow(x, glow, a, b, 52, 0.9); fx.disc(x, INK, a, b, 17.5); fx.disc(x, glow ?? c.eye, a, b, 14.6); fx.disc(x, mix(glow ?? c.eye, '#ffffff', 0.55), a - 3, b - 4, 8); const lx = a + look[0] * 5, ly = b + look[1] * 5; c.slit ? fx.oval(x, INK, lx, ly, 3.6, 9.5) : fx.disc(x, INK, lx, ly, 6.6); fx.disc(x, '#ffffff', lx - 2.6, ly - 3.4, 2.5); if (c.mono && s) { x.strokeStyle = '#ffd98a'; x.lineWidth = 4; x.beginPath(); x.arc(a, b, 21, 0, TAU); x.stroke(); fx.line(x, '#ffd98a', 2.5, a + 20, b + 8, a + 27, b + 44) } void f }
+  // brows
+  for (const s of [0, 1]) { const [a, b] = q(s), f = s ? 1 : -1; x.lineCap = 'round'; for (const [w, col, d] of [[17, INK, 0], [10, mix(c.c1, c.moss ?? '#ffffff', 0.35), -1]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(f * 13, -33 + d); x.quadraticCurveTo(f * 24, (b - 33) / 2 - 6 + d, a + f * 12, b + d); x.stroke() } }
+  // mouth
+  const [mx, my] = q(7), top = (L[1] + R[1]) / 2 - 2, mid = (L[0] + R[0]) / 2, open = Math.max(6, my - top + 4)
+  x.beginPath(); x.moveTo(L[0], L[1]); x.quadraticCurveTo((mx + mid) / 2, top + (my - 60) * 0.25 + 3, R[0], R[1]); x.quadraticCurveTo(mx + 6, my + open * 0.85, L[0], L[1]); x.closePath(); x.strokeStyle = INK; x.lineWidth = 7; x.lineJoin = 'round'; x.stroke(); x.fillStyle = '#5a1838'; x.fill(); x.save(); x.clip(); fx.oval(x, '#e8627a', mx, my + 14, 20, 12); x.fillStyle = '#fff6e0'; for (const u of c.teeth ?? [0.22, 0.78]) { const a = lerp(L[0], R[0], u), b = lerp(L[1], R[1], u) + (0.25 - (u - 0.5) ** 2) * 2 * (top + 3 - (L[1] + R[1]) / 2); x.beginPath(); x.moveTo(a - 7, b - 9); x.lineTo(a + 7, b - 9); x.lineTo(a, b + 13); x.fill() } x.restore()
+  for (const [a, b, f] of [[L[0], L[1], -1], [R[0], R[1], 1]]) { x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.arc(a + f * 1, b, 7, f > 0 ? -1.1 : Math.PI - 1.1 + 0.6, f > 0 ? 0.6 : Math.PI + 1.1); x.stroke() }
+  // nose
+  const [nx, ny] = q(4); x.beginPath(); x.moveTo(-9, -22); x.quadraticCurveTo(nx - 13, ny - 14, nx - 21, ny + 4); x.quadraticCurveTo(nx - 20, ny + 17, nx, ny + 15); x.quadraticCurveTo(nx + 20, ny + 17, nx + 21, ny + 4); x.quadraticCurveTo(nx + 13, ny - 14, 9, -22); x.strokeStyle = INK; x.lineWidth = 7; x.stroke(); const ng = x.createRadialGradient(nx - 6, ny - 5, 2, nx, ny, 27); ng.addColorStop(0, lite); ng.addColorStop(1, dark); x.fillStyle = ng; x.fill(); for (const s of [-1, 1]) fx.oval(x, INK, nx + s * 9, ny + 8, 4.6, 3.4, s * 0.4); x.globalAlpha = 0.6; fx.oval(x, '#ffffff', nx - 7, ny - 4, 5, 3, -0.6); x.globalAlpha = 1
+  c.deco?.(x, t)
+}
+const MOOD = {
+  idle: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [-0.2, -0.3], [0.2, -0.3], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]],
+  cheer: [[0, -0.9], [0, -0.9], [0, -0.3], [0, -0.3], [0, -0.3], [-0.9, -0.9], [0.9, -0.9], [0, 0.7], [-0.6, -0.8], [0.6, -0.8], [-0.2, -0.4], [0.2, -0.4], [0, 0.3]],
+  sad: [[0, 0.1], [0, 0.1], [0, 0.4], [0, 0.4], [0, 0.3], [-0.2, 0.7], [0.2, 0.7], [0, -0.4], [-0.1, 0.9], [0.1, 0.9], [-0.5, 0.5], [0.5, 0.5], [0, -0.3]],
+  taunt: [[0.5, -0.8], [0, 0.6], [0, 0], [0, 0.2], [0.2, -0.1], [-0.1, 0.2], [0.8, -0.9], [0.3, 0.1], [-0.4, -0.4], [0.5, -0.6], [0.1, 0], [0.1, -0.3], [0.3, 0]],
+}
+/** The whole creature, about 118 tall, standing at 0,0 on its plinth. */
+function gargoyle(x, c, o = {}) {
+  const { t = 0, pose = 'idle' } = o, INK = '#1c1636', flap = pose === 'cheer' ? Math.sin(t * 11) * 0.35 : Math.sin(t * 1.8) * 0.06, hop = pose === 'cheer' ? Math.abs(Math.sin(t * 5)) * 7 : 0
+  x.save(); fx.poly(x, '#6a6a94', -38, 0, 38, 0, 33, -11, -33, -11); fx.poly(x, '#8a8ab4', -33, -11, 33, -11, 30, -16, -30, -16); x.translate(0, -14 - hop)
+  for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.translate(17, -26); x.rotate(-flap - (pose === 'sad' ? -0.5 : 0.1)); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(14, -36, 43, -36); x.quadraticCurveTo(36, -26, 41, -17); x.quadraticCurveTo(29, -16, 30, -3); x.quadraticCurveTo(18, -7, 13, 8); x.closePath(); x.strokeStyle = INK; x.lineWidth = 4; x.lineJoin = 'round'; x.stroke(); x.fillStyle = mix(c.c2, c.c1, 0.35); x.fill(); fx.line(x, al(INK, 0.4), 2, 4, -3, 38, -32); fx.line(x, al(INK, 0.4), 2, 7, 0, 28, -8); x.restore() }
+  const g = x.createLinearGradient(0, -46, 0, 2); g.addColorStop(0, c.c1); g.addColorStop(1, c.c2); x.fillStyle = g; x.strokeStyle = INK; x.lineWidth = 4; fx.round(x, -20, -42, 40, 43, 17); x.stroke(); x.fill(); fx.oval(x, al('#ffffff', 0.18), 0, -18, 12, 15)
+  for (const s of [-1, 1]) { fx.oval(x, INK, s * 14, 0, 12, 6.6); fx.oval(x, c.c1, s * 14, -1, 10, 5); fx.oval(x, INK, s * 19, -17, 7.6, 10.6, s * 0.4); fx.oval(x, c.c1, s * 19, -17, 5.6, 8.6, s * 0.4) }
+  x.translate(0, -66 + Math.sin(t * 2.2) * 1.2); x.rotate(Math.sin(t * 1.4) * 0.04); x.scale(0.4, 0.4); head(x, c, MOOD[pose] ?? MOOD.idle, { t, blink: Math.sin(t * 1.7 + c.s) > 0.98, look: pose === 'taunt' ? [-0.8, 0] : [0, 0] }); x.restore()
+}
+
+const CAST = [
+  { id: 'pudge', s: 1, name: 'Pudge', from: 'From the drainpipe on the left', c1: '#8fb4c8', c2: '#3f5f86', horn: '#d8d0e0', eye: '#fff0a0',
+    say: 'Is my face on straight?', again: 'I found my other eyebrow!', win: 'I did it? With THIS face?', lose: 'I had it, but then I scratched my nose.', tips: ['Pudge is slow. Do the big features first and you will beat him.', 'Start with ears and horns. They are far out and easy to see.', 'Nobody needs perfect. Close on every handle wins.'], ai: { skill: 0.6 } },
+  { id: 'gale', s: 9, name: 'Gale', from: 'From the windy corner', c1: '#b8a8e8', c2: '#5a4a9a', horn: '#fff0d8', eye: '#c8f4ff', teeth: [0.3, 0.7],
+    say: 'Pardon me. I have a slight… ah… AH…', again: 'My cold got worse. Lucky me.', win: 'Bless ME.', lose: 'Has anyone seen my nose?', tips: ['Gale sneezes. You will hear it coming.', 'Let go of your face before the sneeze. What you are holding gets thrown.', 'At “Ah… AH…” lift your finger, wait for the wind, and carry on.'], ai: { skill: 0.68, trick: 'sneeze', every: 5 } },
+  { id: 'coo', s: 17, name: 'Madame Coo', from: 'From under the pigeons', c1: '#e8a8a0', c2: '#8a4260', horn: '#8a7a9a', eye: '#ffd05a', moss: '#f4f0ea', mono: 1,
+    say: 'My darlings simply adore a new perch.', again: 'I brought the cousins, too.', win: 'Clean yourself up, dear.', lose: 'Come, darlings. We shall sulk on the bell.', tips: ['Her pigeons sit down on your face.', 'Tap a pigeon to shoo it. It hides whatever is under it.', 'Shoo them the moment they land, before they get comfortable.'], ai: { skill: 0.74, trick: 'pigeons', every: 3.4 } },
+  { id: 'drip', s: 25, name: 'Drip', from: 'From the north gutter', c1: '#7ac8a8', c2: '#1f6a6a', horn: '#e0f0d8', eye: '#eaffb0', moss: '#5a9a3a',
+    say: 'Plip. Plip. Slip.', again: 'It is really coming down now.', win: 'You look a little runny.', lose: 'I shall dry out. Eventually.', tips: ['His rain makes stone slippery. Everything you shape sinks back slowly.', 'Do not finish early. What you did first slides the furthest.', 'Go round all the handles once, then round again in the last six seconds.'], ai: { skill: 0.79, trick: 'rain' } },
+  { id: 'echo', s: 33, name: 'Echo', from: 'From the whispering gallery', c1: '#d8d0f0', c2: '#6a5aa8', horn: '#b8a8e8', eye: '#ff9ad8', slit: 1,
+    say: 'Lovely face. Mine now.', again: 'Lovely face. Mine again.', win: 'Thank you for doing all the work.', lose: 'You tricked me. You tricked me. Me.', tips: ['Echo does not look at the portrait. Echo looks at you.', 'Whatever you make, Echo makes too, a few seconds later.', 'Keep one ear badly wrong until the last two seconds, then fix it.'], ai: { skill: 0.97, trick: 'copy', late: 2.3 } },
+  { id: 'vesper', s: 41, name: 'Vesper', from: 'From the inside of the big bell', c1: '#7a6ab8', c2: '#2a1c5e', horn: '#ff9a6a', eye: '#ffe45e', slit: 1, teeth: [0.16, 0.3, 0.7, 0.84],
+    say: 'You will not need the light, will you?', again: 'Tonight there is no moon either.', win: 'I could see you squinting.', lose: 'Ow. Who lit that?', tips: ['Vesper blows out the candle. Look hard at the portrait before it goes dark.', 'When the flame flickers, stop shaping and study the portrait.', 'In the dark there is a little light around your finger. Use it to check one feature at a time.'], ai: { skill: 0.85, trick: 'dark', every: 5.2 } },
+  { id: 'twist', s: 49, name: 'Topsy Twist', from: 'From wherever the wall ends', c1: '#f0b05a', c2: '#a8482a', horn: '#6ad0d8', eye: '#ffffff', teeth: [0.5],
+    say: 'Left is right, if you ask me!', again: 'Left is right is UP!', win: 'Which way did you go?', lose: 'I am dizzy, and it is my own fault.', tips: ['The portrait turns around when the bell rings.', 'After the bell, left and right have swapped. Swap your ears first.', 'Do the middle first: nose, lip and chin. They hardly change.'], ai: { skill: 0.88, trick: 'flip', every: 5.6 } },
+  { id: 'grimm', s: 57, name: 'Master Grimm', from: 'The first one they ever carved', c1: '#8a8a9c', c2: '#2c2a48', horn: '#ffd98a', eye: '#ff7a4a', slit: 1, moss: '#ffd98a', teeth: [0.14, 0.32, 0.68, 0.86],
+    say: 'I was making faces when this roof was a hill.', again: 'This time I will not smile.', win: 'Come back in a hundred years.', lose: 'Hm. Hm! HA! Good face. Good face.', tips: ['When his eyes glow, the portrait is about to change.', 'Only a few features change. Look for them, do not start again.', 'He changes it twice. Save your last five seconds for the second one.'], ai: { skill: 0.93, trick: 'change', every: 5.8 } },
+]
+
+/* ---------- the rules ---------- */
+const near = (h, g, on) => { let sum = 0; for (const i of on) { const d = Math.hypot(h[i][0] - g[i][0], h[i][1] - g[i][1]); sum += clamp(1 - Math.max(0, d - 0.05) / 1.05, 0, 1) } return (sum / on.length) * 100 }
+function wish(rnd, on) { const h = still(); for (const i of on) { const a = rnd() * TAU, r = 0.62 + rnd() * 0.38; h[i] = [clamp(Math.cos(a) * r * 1.2, -1, 1), clamp(Math.sin(a) * r * 1.2, -1, 1)] } return h }
+const flip = (h) => h.map((_, i) => { const j = [1, 0, 3, 2, 4, 6, 5, 7, 9, 8, 11, 10, 12][i]; return [-h[j][0], h[j][1]] })
+function make(S, P, M) {
+  const rung = M.rung ?? 5, many = S.demo ? 11 : clamp(6 + Math.floor(rung * 0.7) + (S.hard ? 1 : 0), 6, 12), all = HANDLES.map((_, i) => i)
+  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(S.rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]] }
+  S.on = all.slice(0, many).sort((a, b) => a - b); S.goal = wish(S.rnd, S.on); S.rival = M.players.findIndex((q) => q.rival); S.rule = S.rival >= 0 ? S.p[S.rival].c.ai : {}; S.next = S.rule.every ? S.rule.every * 0.8 : 99; S.warn = 0; S.dark = 0; S.birds = []; S.wind = 0; S.turn = 1; S.changes = 0
+  S.p.forEach((p) => { p.x = p.y = p.vx = p.vy = 0; p.h = still(); p.vis = still(); p.grab = -1 }); S.sel = S.on[0]; S.trail = []
+}
+function step(S, dt, P) {
+  for (const p of S.p) { for (let i = 0; i < N; i++) for (const a of [0, 1]) p.vis[i][a] += (p.h[i][a] - p.vis[i][a]) * 0.3 }
+  if (S.t > TIME) { if (!S.shut) { S.shut = true; for (const p of S.p) p.grab = -1; if (!S.demo) { kit.tone({ f: 196, d: 1.6, type: 'triangle', v: 0.28 }); kit.tone({ f: 392, d: 1.2, type: 'sine', v: 0.1 }); fx.kick(0.4) } } return }
+  if (S.t > 0 && Math.ceil(TIME - S.t) !== S.tick) { S.tick = Math.ceil(TIME - S.t); if (S.tick <= 5 && !S.demo) kit.tone({ f: 520 + (5 - S.tick) * 40, d: 0.07, type: 'triangle', v: 0.14 }) }
+  tricks(S, dt, P); for (const p of S.p) if (P.mine(p.i)) p.pts = near(p.h, S.goal, S.on)
+}
+function tricks(S, dt, P) {
+  const A = S.rule; if (!A.trick || S.demo) return
+  const foe = S.p[S.rival], me = S.p[P.me], hard = S.hard ? 1 : 0; S.dark = clamp(S.dark + (S.lamp > 0 ? dt * 5 : -dt * 3), 0, 1); S.lamp = Math.max(0, (S.lamp ?? 0) - dt); S.wind = Math.max(0, S.wind - dt); foe.glow = undefined
+  if (A.trick === 'rain') { for (const i of S.on) if (me.grab !== i) for (const a of [0, 1]) me.h[i][a] *= Math.exp(-dt * (0.045 + hard * 0.03)); return }
+  if (A.trick === 'copy') { S.trail.push(me.h.map((q) => q.slice())); if (S.trail.length > (A.late - hard * 0.9) * 60) { const old = S.trail.shift(); for (let i = 0; i < N; i++) for (const a of [0, 1]) foe.h[i][a] += (old[i][a] - foe.h[i][a]) * 0.12 } return }
+  if (S.t > TIME - 1.6 && !S.warn) return
+  const lead = { sneeze: 1.15, pigeons: 0, dark: 1.2, flip: 0.9, change: 1.1 }[A.trick] * (hard ? 0.75 : 1)
+  if (!S.warn && S.t > S.next) { S.warn = lead || 0.01; if (lead) { P.tell(); if (A.trick === 'sneeze') { kit.tone({ f: 300, to: 520, d: 0.35, type: 'sawtooth', v: 0.05 }); kit.tone({ f: 340, to: 640, d: 0.4, type: 'sawtooth', v: 0.06, at: 0.5 }) } } }
+  if (!S.warn) return
+  S.warn -= dt; if (A.trick === 'change') foe.glow = '#ffd23c'; if (S.warn > 0) return
+  S.warn = 0; S.next = S.t + A.every * (hard ? 0.8 : 1)
+  if (A.trick === 'sneeze') { S.wind = 0.8; fx.kick(0.8); kit.noise({ d: 0.6, v: 0.4, f: 2400, to: 300 }); if (me.grab >= 0) { const i = me.grab, a = Math.random() * TAU; me.h[i] = [Math.cos(a), Math.sin(a)]; me.grab = -1; for (const j of S.on) if (Math.random() < 0.35) me.h[j] = [clamp(me.h[j][0] + kit.rand(-0.7, 0.7), -1, 1), clamp(me.h[j][1] + kit.rand(-0.7, 0.7), -1, 1)] } }
+  if (A.trick === 'pigeons') for (let k = 0; k < 2 + hard; k++) { const free = S.on.filter((i) => !S.birds.some((b) => b.i === i)); if (!free.length) break; S.birds.push({ i: kit.pick(free), t: 0, from: Math.random() < 0.5 ? -1 : 1 }); kit.tone({ f: 420, to: 330, d: 0.22, type: 'sine', v: 0.14, at: k * 0.12 }) }
+  if (A.trick === 'dark') { S.lamp = 3 + hard * 1.2; kit.noise({ d: 0.35, v: 0.22, f: 900, to: 200 }) }
+  if (A.trick === 'flip') { S.goal = flip(S.goal); const on = new Set(S.on); for (const i of S.on) on.add([1, 0, 3, 2, 4, 6, 5, 7, 9, 8, 11, 10, 12][i]); S.on = [...on].sort((a, b) => a - b); S.turn = 0; for (const [f, v] of [[392, 0.2], [784, 0.1], [1180, 0.05]]) kit.tone({ f, d: 1, type: 'sine', v }) }
+  if (A.trick === 'change' && S.changes < 2 + hard) { S.changes++; const on = S.on.slice().sort(() => S.rnd() - 0.5).slice(0, 3), w = wish(S.rnd, on); for (const i of on) S.goal[i] = w[i]; S.flash = 1; kit.tone({ f: 220, to: 660, d: 0.4, type: 'triangle', v: 0.2 }) }
+}
+/** Rivals and bots work through the face one handle at a time, about as well as their skill allows. */
+function think(P, S, i, who, dt) {
+  const p = S.p[i], m = p.ai, A = who.rival ? p.c.ai : { skill: 0.5 + who.lvl * 0.42 }; if (A.trick === 'copy' && who.rival && !S.demo) return p.in
+  if (S.t > TIME) return p.in
+  const skill = clamp(A.skill + (S.hard && who.rival ? 0.035 : 0), 0, 0.975)
+  m.err ??= still().map(() => { const a = Math.random() * TAU, r = (1 - skill) * kit.rand(0.75, 1.35) * 1.05 + 0.04; return [Math.cos(a) * r, Math.sin(a) * r] })
+  m.wait = (m.wait ?? 0.8) - dt; if (m.wait > 0) return p.in
+  if (m.at === undefined) { const todo = S.on.filter((j) => Math.hypot(p.h[j][0] - S.goal[j][0] - m.err[j][0], p.h[j][1] - S.goal[j][1] - m.err[j][1]) > 0.06); if (!todo.length) { p.grab = -1; return p.in } m.at = todo[Math.floor(Math.random() * todo.length)]; m.t = 0 }
+  const j = m.at, tx = clamp(S.goal[j][0] + m.err[j][0], -1, 1), ty = clamp(S.goal[j][1] + m.err[j][1], -1, 1), pace = (S.on.length + 1.5) / (TIME - 4); p.grab = j; m.t += dt * pace * 1.7; const k = 1 - Math.exp(-dt * 7 * pace * 1.6); p.h[j] = [p.h[j][0] + (tx - p.h[j][0]) * k, p.h[j][1] + (ty - p.h[j][1]) * k]
+  if (m.t >= 1) { p.h[j] = [tx, ty]; m.at = undefined; m.wait = kit.rand(0.1, 0.5) / pace * 0.5; p.grab = -1 }
+  return p.in
+}
+
+/* ---------- hands ---------- */
+let boxes = { mine: [0, 0, 1], goal: [0, 0, 1], rest: [] }
+function touch(P, what, px, py) {
+  const S = P.S, me = S?.p[P.me]; if (!me || S.demo || S.t < 0 || S.shut) { if (me) me.grab = -1; return }
+  const [cx, cy, k] = boxes.mine, u = (px - cx) / k, v = (py - cy) / k
+  if (what === 'down') {
+    const bird = S.birds.find((b) => { const q = spot(me.h, b.i); return Math.hypot(q[0] - u, q[1] - 12 - v) < 30 && b.t > 0.2 })
+    if (bird) { S.birds.splice(S.birds.indexOf(bird), 1); const q = spot(me.h, bird.i); kit.noise({ d: 0.25, v: 0.2, f: 1500, to: 500, type: 'bandpass' }); for (let i = 0; i < 9; i++) P.fx.add({ x: cx + q[0] * k, y: cy + q[1] * k, vx: kit.rand(-120, 120), vy: kit.rand(-170, 20), g: 160, drag: 2, r: 4, life: 1, c: '#e8ecff' }); P.fx.add({ x: cx + q[0] * k, y: cy + (q[1] - 12) * k, vx: kit.pick([-1, 1]) * 330, vy: -300, life: 1.2, r: 1, spin: 0, rot: 0, k: 'fly', draw: (x, p) => { x.scale(k * 0.9, k * 0.9); pigeon(x, p.t * 30, true) } }); return }
+    let best = -1, d0 = Math.max(30, 34 / k); for (const i of S.on) { const q = spot(me.h, i), d = Math.hypot(q[0] - u, q[1] - v); if (d < d0) { d0 = d; best = i } }
+    if (best >= 0) { me.grab = best; S.sel = best; me.off = [spot(me.h, best)[0] - u, spot(me.h, best)[1] - v]; kit.tone({ f: 260 + best * 18, d: 0.05, type: 'triangle', v: 0.16 }) }
+  }
+  if (what === 'move' && me.grab >= 0) { const i = me.grab, H = HANDLES[i]; me.h[i] = [clamp((u + me.off[0] - H[1]) / H[3], -1, 1), clamp((v + me.off[1] - H[2]) / H[4], -1, 1)]; if (Math.random() < 0.12) kit.noise({ d: 0.05, v: 0.04, f: 500 }) }
+  if (what === 'up' && me.grab >= 0) { me.grab = -1; kit.tone({ f: 180, d: 0.06, type: 'triangle', v: 0.16 }) }
+}
+function read(P, S, i) {
+  const me = S.p[i], k = kit.axis(); if (P.hit()) { S.sel = S.on[(S.on.indexOf(S.sel) + 1) % S.on.length]; S.keys = true; kit.tone({ f: 420, d: 0.04, type: 'triangle', v: 0.12 }) }
+  if ((k.x || k.y) && S.t < TIME) { S.keys = true; const h = me.h[S.sel]; me.h[S.sel] = [clamp(h[0] + k.x * 0.022, -1, 1), clamp(h[1] + k.y * 0.026, -1, 1)] }
+  return { x: 0, y: 0, a: 0 }
+}
+
+/* ---------- painting ---------- */
+function pigeon(x, t, fly) { const w = fly ? Math.sin(t) : 0.1 + Math.sin(t * 0.3) * 0.05; fx.oval(x, '#1c1636', 0, 0, 25, 17); fx.oval(x, '#aab4d8', 0, 0, 22, 14.5); fx.disc(x, '#1c1636', 19, -14, 12); fx.disc(x, '#7a88b8', 19, -14, 9.6); fx.oval(x, '#7ad8b0', 13, -5, 8, 4.5, 0.6); fx.poly(x, '#ffb84d', 28, -16, 39, -12, 28, -10); fx.disc(x, '#ff7a4a', 22, -16, 3.2); fx.disc(x, '#1c1636', 22, -16, 1.6); x.save(); x.translate(-2, -4); x.rotate(-w); fx.oval(x, '#1c1636', -9, 0, 20, 9.5); fx.oval(x, '#8a98c8', -9, 0, 17.6, 7.2); x.restore(); fx.poly(x, '#8a98c8', -19, -4, -39, 3, -21, 8); for (const s of [-3, 6]) fx.line(x, '#ff9a6a', 3, s, 13, s, 21) }
+let back = null
+function size(P) {
+  const w = innerWidth, h = innerHeight
+  back = fx.sheet(w, h, (x) => {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#14143e'); g.addColorStop(0.35, '#3a2c78'); g.addColorStop(0.62, '#a8528a'); g.addColorStop(0.8, '#ff9a6a'); g.addColorStop(1, '#ffd98a'); x.fillStyle = g; x.fillRect(0, 0, w, h)
+    for (let i = 0; i < 110; i++) { x.globalAlpha = hash(i) * 0.9; fx.disc(x, '#ffffff', hash(i + 5) * w, hash(i + 55) * h * 0.5, 0.5 + hash(i + 9) * 1.4) } x.globalAlpha = 1
+    const mr = Math.min(w, h) * 0.12, mx = w * 0.83, my = h * 0.21; fx.glow(x, '#fff0c0', mx, my, mr * 3.6, 0.6); fx.disc(x, '#fff4d4', mx, my, mr); for (const [a, b, r] of [[-0.3, -0.2, 0.2], [0.25, 0.3, 0.26], [0.35, -0.35, 0.13], [-0.4, 0.4, 0.12]]) fx.disc(x, '#f0dcb0', mx + a * mr, my + b * mr, r * mr)
+    for (let i = 0; i < 8; i++) { const cy = h * (0.3 + hash(i + 3) * 0.36), cx = hash(i + 13) * w, cw = 120 + hash(i + 23) * 260; x.globalAlpha = 0.24; for (let j = 0; j < 5; j++) fx.oval(x, i % 2 ? '#ffb0a0' : '#c07ab8', cx + (j - 2) * cw * 0.24, cy + (j % 2) * 7, cw * 0.28, 9 + hash(i + j) * 7) } x.globalAlpha = 1
+    // the town and its towers
+    const spire = (bx, by, s, c, lit) => { x.fillStyle = c; x.fillRect(bx - 26 * s, by - 150 * s, 52 * s, 400 * s); fx.poly(x, c, bx - 32 * s, by - 150 * s, bx, by - 290 * s, bx + 32 * s, by - 150 * s); for (const q of [-26, 26]) fx.poly(x, c, bx + (q - 8) * s, by - 150 * s, bx + q * s, by - 200 * s, bx + (q + 8) * s, by - 150 * s); fx.line(x, c, 3 * s, bx, by - 290 * s, bx, by - 316 * s); fx.line(x, c, 3 * s, bx - 7 * s, by - 306 * s, bx + 7 * s, by - 306 * s); for (let r = 0; r < 4; r++) { x.fillStyle = hash(r + bx) > 0.35 ? lit : mix(c, '#000000', 0.25); x.beginPath(); x.arc(bx, by - (118 - r * 62) * s, 9 * s, Math.PI, 0); x.lineTo(bx + 9 * s, by - (92 - r * 62) * s); x.lineTo(bx - 9 * s, by - (92 - r * 62) * s); x.fill() } }
+    const u = Math.min(w, h * 1.5) / 1000; for (let i = 0; i < 22; i++) { const bx = (i / 21) * w, bh = (60 + hash(i + 2) * 90) * u; fx.poly(x, '#7a4488', bx - 34 * u, h * 0.86, bx - 34 * u, h * 0.8 - bh, bx, h * 0.8 - bh - 34 * u, bx + 34 * u, h * 0.8 - bh, bx + 34 * u, h * 0.86) ; if (hash(i + 77) > 0.4) { x.fillStyle = '#ffd98a'; x.fillRect(bx - 5 * u, h * 0.8 - bh * 0.6, 9 * u, 12 * u) } }
+    spire(w * 0.08, h * 0.86, 1.25 * u, '#4c3478', '#ffcf7a'); spire(w * 0.95, h * 0.9, 1.05 * u, '#54387e', '#ffcf7a'); spire(w * 0.22, h * 0.92, 0.8 * u, '#5e3e86', '#ffcf7a'); spire(w * 0.7, h * 0.95, 0.72 * u, '#5e3e86', '#ffcf7a')
+    // our roof
+    const ry = h * 0.86, rg = x.createLinearGradient(0, ry, 0, h); rg.addColorStop(0, '#4a4486'); rg.addColorStop(1, '#1e1a4a'); x.fillStyle = rg; x.fillRect(0, ry, w, h); x.fillStyle = '#6a62a8'; x.fillRect(0, ry - 12, w, 14); x.fillStyle = '#8a82c4'; x.fillRect(0, ry - 14, w, 4)
+    for (let r = 0; r < 7; r++) for (let c = -1; c < w / 46 + 1; c++) { x.strokeStyle = al('#14143e', 0.4); x.lineWidth = 2; x.beginPath(); x.arc(c * 46 + (r % 2) * 23, ry + 6 + r * 24, 23, 0, Math.PI); x.stroke() }
+  }, Math.min(2, devicePixelRatio || 1))
+}
+function frame(x, cx, cy, k, gold) { const w = 128 * k, h = 136 * k; x.fillStyle = 'rgba(10,6,40,.4)'; fx.round(x, cx - w + 5 * k, cy - h + 10 * k, w * 2, h * 2, 26 * k); x.fill(); const g = x.createLinearGradient(cx - w, cy - h, cx + w, cy + h); if (gold) { g.addColorStop(0, '#ffe9a8'); g.addColorStop(0.5, '#d8923c'); g.addColorStop(1, '#ffd98a') } else { g.addColorStop(0, '#8a86c0'); g.addColorStop(1, '#4a4486') } x.fillStyle = g; fx.round(x, cx - w, cy - h, w * 2, h * 2, 26 * k); x.fill(); const q = x.createRadialGradient(cx, cy, 10, cx, cy, w * 1.3); if (gold) { q.addColorStop(0, '#8a3a5e'); q.addColorStop(1, '#3a1648') } else { q.addColorStop(0, '#5e5aa8'); q.addColorStop(1, '#26224e') } x.fillStyle = q; fx.round(x, cx - w + 11 * k, cy - h + 11 * k, w * 2 - 22 * k, h * 2 - 22 * k, 17 * k); x.fill(); if (gold) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { x.fillStyle = '#fff0c0'; fx.star(x, cx + a * (w - 8 * k), cy + b * (h - 8 * k), 11 * k, 6, 0, 0.5); x.fill() } }
+function draw(x, P, S) {
+  const { V, time } = P, w = V.w, h = V.h; if (!back || back.w !== w || back.h !== h) size(P)
+  const [sx, sy] = fx.shake(1 / 60, 15); x.drawImage(back, 0, 0, w, h); x.translate(sx, sy)
+  for (let i = 0; i < 5; i++) { const q = (time * (0.02 + i * 0.004) + i * 0.23) % 1.2 - 0.1, bx = q * w, by = h * (0.16 + i * 0.07) + Math.sin(time * 1.7 + i) * 14; x.save(); x.translate(bx, by); x.scale(0.34, 0.34); x.strokeStyle = '#241a4a'; x.lineWidth = 9; const f = Math.sin(time * 9 + i * 2) * 16; x.beginPath(); x.moveTo(-34, -f); x.quadraticCurveTo(-14, -12 - f * 0.4, 0, 0); x.quadraticCurveTo(14, -12 - f * 0.4, 34, -f); x.stroke(); x.restore() }
+  const n = S.n, others = S.p.filter((p) => p.i !== P.me), up = h > w * 1.05, top = S.demo ? 10 : 66
+  if (S.demo) {
+    // On the title screen four of them pull faces at you.
+    const k = up ? Math.min(w / 560, h / 900) : Math.min(w / 1000, h / 520), pos = up ? [[0.27, 0.2], [0.73, 0.2], [0.27, 0.82], [0.73, 0.82]] : [[0.11, 0.31], [0.89, 0.31], [0.14, 0.8], [0.86, 0.8]]
+    S.p.forEach((p, i) => { x.save(); x.translate(w * pos[i][0], h * pos[i][1] + Math.sin(time * 1.3 + i * 2) * 8); x.scale(k, k); x.rotate(Math.sin(time + i) * 0.05); head(x, p.c, p.vis, { t: time, blink: Math.sin(time * 1.6 + i * 2) > 0.98, look: [Math.sin(time * 0.6 + i), 0] }); x.restore() }); fx.vignette(x, w, h, '#0c0a30', 0.55); return
+  }
+  if (up) { const k = Math.min(w / 285, (h - top - 40) / 500), small = k * 0.62; boxes = { mine: [w / 2, h - 44 - 138 * k, k], goal: [n === 2 ? w * 0.29 : w * 0.27, top + 12 + 140 * small, small], rest: others.map((_, i) => n === 2 ? [w * 0.77, top + 12 + 140 * small, small * 0.8] : [w * (0.62 + (i % 2) * 0.25), top + 12 + (i < 2 ? 70 : 210) * small, small * 0.47]) } }
+  else { const k = Math.min(w / 880, (h - top - 30) / 292), y = top + (h - top) / 2 - 4, c = w / 2 + 20 * k; boxes = { goal: [c - 268 * k, y, k * 0.93], mine: [c, y, k], rest: others.map((_, i) => n === 2 ? [c + 258 * k, y, k * 0.84] : [c + 240 * k, y + (i - 1) * 93 * k, k * 0.32]) } }
+  const [gx, gy, gk] = boxes.goal, me = S.p[P.me], [mx, my, mk] = boxes.mine, [rx, ry, rk] = boxes.rest[0] ?? boxes.goal; void rx, ry, rk
+  // the portrait
+  frame(x, gx, gy, gk, true); S.turn = Math.min(1, S.turn + 0.05); S.flash = Math.max(0, (S.flash ?? 0) - 0.03)
+  x.save(); x.translate(gx, gy + 5 * gk); x.scale(gk * 0.93 * Math.abs(Math.cos((1 - S.turn) * Math.PI)), gk * 0.93); if (S.t >= -1.6) head(x, me?.c ?? S.p[0].c, S.goal, { t: time }); else { x.fillStyle = '#ffd98a'; x.font = '90px GameFont'; x.textAlign = 'center'; x.fillText('?', 0, 30) } x.restore()
+  if (S.flash) { x.globalAlpha = S.flash; fx.glow(x, '#ffd23c', gx, gy, 200 * gk, 1); x.globalAlpha = 1 }
+  const show = S.shut ? clamp((S.t - TIME - 0.3) / 1.1, 0, 1) : 0
+  // everyone else
+  others.forEach((p, i) => { const [cx, cy, k] = boxes.rest[i]; frame(x, cx, cy, k); x.save(); x.translate(cx, cy + 5 * k); x.scale(k * 0.93, k * 0.93); if (p.glow || (S.warn && S.rival === p.i)) x.translate(Math.sin(time * 60) * 3, 0); head(x, p.c, S.done !== undefined && S.win === p.i ? MOOD.cheer : p.vis, { t: time, glow: p.glow, blink: S.rule.trick === 'sneeze' && S.warn > 0, look: [-0.7, 0] }); x.restore(); tag(x, S, p, cx, cy, k, show, P) })
+  // your own soft stone
+  if (me) {
+    frame(x, mx, my, mk); x.save(); x.translate(mx, my + 5 * mk); x.scale(mk, mk); head(x, me.c, S.done !== undefined && S.win === P.me ? MOOD.cheer : me.vis, { t: time }); x.restore(); boxes.mine = [mx, my + 5 * mk, mk]
+    if (!S.shut && S.t >= 0) for (const i of S.on) { const q = spot(me.h, i), a = mx + q[0] * mk, b = my + (5 + q[1]) * mk, hot = me.grab === i || (S.keys && S.sel === i), r = (hot ? 11 : 7.5) * Math.max(0.85, Math.min(1.25, mk)); fx.glow(x, hot ? '#ffffff' : '#ffd98a', a, b, r * 3.2, 0.7 + Math.sin(time * 5 + i) * 0.2); fx.disc(x, '#2a1240', a, b, r + 2.5); fx.disc(x, hot ? '#ffffff' : '#ffc55a', a, b, r) }
+    for (const b of S.birds) { b.t += 1 / 60; const q = spot(me.h, b.i), u = fx.out(clamp(b.t / 0.5, 0, 1)); x.save(); x.translate(mx + (q[0] + b.from * (1 - u) * 260) * mk, my + (q[1] - 12 - (1 - u) * 160) * mk); x.scale(mk * 0.95 * -b.from, mk * 0.95); pigeon(x, time * (u < 1 ? 26 : 5), u < 1); x.restore() }
+    tag(x, S, me, mx, my, mk, show, P)
+  }
+  if (S.rule.trick === 'rain') for (let i = 0; i < 70; i++) { const q = (time * (1.1 + hash(i)) + hash(i + 9)) % 1; x.strokeStyle = 'rgba(190,220,255,.45)'; x.lineWidth = 1.6; const a = hash(i + 33) * w * 1.1, b = q * h; x.beginPath(); x.moveTo(a, b); x.lineTo(a - 5, b + 22); x.stroke() }
+  if (S.wind > 0) for (let i = 0; i < 26; i++) { const q = 1 - S.wind / 0.8, a = w * (1.1 - (q * 1.6 + hash(i) * 0.7)), b = hash(i + 4) * h; x.globalAlpha = 0.6; fx.line(x, '#ffffff', 3, a, b, a + 90, b + Math.sin(i) * 8); x.globalAlpha = 1 }
+  if (S.dark > 0) { const p = P.input, u = me && me.grab >= 0, g = x.createRadialGradient(p.px, p.py, 10, p.px, p.py, 95); x.save(); x.beginPath(); x.rect(-30, top - 4, w + 60, h); x.clip(); g.addColorStop(0, al('#0a0828', u || p.py ? 0.1 : 0.9)); g.addColorStop(1, al('#0a0828', 0.95 * S.dark)); x.fillStyle = g; x.fillRect(-30, 0, w + 60, h + 30); x.restore() }
+  if (S.warn > 0 && ['sneeze', 'dark'].includes(S.rule.trick)) { const text = S.rule.trick === 'sneeze' ? (S.warn > 0.5 ? 'Ah…' : 'Ah… AH…') : 'The flame flickers', s = Math.min(46, w * 0.07); x.font = `${s}px GameFont`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = s * 0.25; x.strokeStyle = '#1c1636'; const [a, b] = S.rule.trick === 'sneeze' ? [boxes.rest[0][0], boxes.rest[0][1] - 150 * boxes.rest[0][2]] : [w / 2, top + s]; x.strokeText(text, a, Math.max(top + s, b)); x.fillStyle = '#ffe9a8'; x.fillText(text, a, Math.max(top + s, b)) }
+  candle(x, S, up ? w * 0.5 : gx, up ? gy + 118 * gk : gy, up ? gk * 0.62 : gk, time, up)
+  P.fx.draw(x); fx.vignette(x, w, h, '#0c0a30', 0.42)
+}
+/** The time left, as a candle. */
+function candle(x, S, cx, cy, k, t, up) { const u = clamp(1 - S.t / TIME, 0, 1), bx = up ? cx + 4 * k : cx - 158 * k, by = up ? cy : cy + 128 * k, H = 200 * k * u + 8 * k, low = u < 0.3, fl = S.rule.trick === 'dark' && S.warn > 0 ? 0.3 + Math.abs(Math.sin(t * 40)) * 0.5 : S.lamp > 0 ? 0 : 1; fx.oval(x, '#d8923c', bx, by + 3 * k, 25 * k, 9 * k); const g = x.createLinearGradient(bx - 13 * k, 0, bx + 13 * k, 0); g.addColorStop(0, '#fff6e0'); g.addColorStop(1, low ? '#ff9a7a' : '#e8c8a8'); x.fillStyle = g; fx.round(x, bx - 13 * k, by - H, 26 * k, H + 2, 7 * k); x.fill(); if (u > 0 && fl) { const fy = by - H - 13 * k; fx.glow(x, '#ffb84d', bx, fy, 74 * k * fl, 0.8); fx.oval(x, '#ff9a3c', bx + Math.sin(t * 9) * 1.5 * k, fy, 7 * k * fl, 14 * k * fl); fx.oval(x, '#fff0b0', bx, fy + 3 * k, 3.6 * k * fl, 8 * k * fl) } if (S.t >= 0) { x.font = `${Math.round(30 * k + 4)}px GameFont`; x.textAlign = 'center'; x.fillStyle = low ? '#ffb0a0' : '#ffffff'; x.strokeStyle = '#1c1636'; x.lineWidth = 6 * k; x.lineJoin = 'round'; const s = String(Math.ceil(Math.max(0, TIME - S.t))); x.strokeText(s, bx, by + 40 * k); x.fillText(s, bx, by + 40 * k) } }
+function tag(x, S, p, cx, cy, k, show, P) { if (!show) return; const s = Math.max(20, 54 * k), text = `${Math.round(p.pts * show)}%`; x.font = `${s}px GameFont`; x.textAlign = 'center'; const w = x.measureText(text).width + s; x.fillStyle = P.seats[p.i]; fx.round(x, cx - w / 2, cy + 78 * k, w, s * 1.2, s * 0.6); x.fill(); x.fillStyle = '#1c1636'; x.fillText(text, cx, cy + 78 * k + s * 0.94) }
+
+/* ---------- music: a music box in the belfry ---------- */
+const TUNE = [0, , 7, , 12, , 11, , 8, , 7, , 3, , 5, , 7, , 3, , 0, , 2, , 3, , , , -1, , , ,], TUNE2 = [12, , 15, , 14, , 12, , 11, , 8, , 7, , 8, , 5, , 8, , 7, , 3, , 2, , , , 0, , , ,]
+function beat(s, t, play, P) {
+  const i = s % 32, bar = Math.floor(s / 8) % 8, r = [0, -4, -5, 0, 5, 3, -5, 0][bar], live = P.S && !P.S.demo && !kit.open(), hurry = live && P.S.t > TIME - 6, n = (Math.floor(s / 32) % 4 > 1 ? TUNE2 : TUNE)[i]
+  if (s % 4 === 0) play({ f: fx.hz(r - 21 + (s % 8 ? 12 : 0)), d: 0.32, type: 'triangle', v: 0.13, t }); if (s % 4 === 2) for (const q of [3, 7]) play({ f: fx.hz(r - 9 + q - (r === -5 && q === 3 ? -1 : 0)), d: 0.1, type: 'triangle', v: 0.035, t })
+  if (n !== undefined) { play({ f: fx.hz(n + 3), d: 0.7, type: 'sine', v: 0.075, t }); play({ f: fx.hz(n + 15), d: 0.35, type: 'sine', v: 0.022, t }) }
+  if (hurry && s % 2 === 0) play({ f: 1900, d: 0.02, type: 'square', v: 0.014, t })
+}
+
+party({
+  slug: 'gargoyle-grin', title: 'Gargoyle Grin', tagline: 'Pull a face. Set it in stone.', cup: 'Climb the Cathedral', cup2: 'Keep the High Perch', coach: 'The Mason', go: 'Sculpt!', accent: '#ffd98a', ink: '#1c1636', barColor: '#1c1846', stick: false, pointer: true,
+  tiers: [{ from: 0, name: 'The Gutters' }, { from: 3, name: 'The Gallery' }, { from: 6, name: 'The High Perch' }],
+  prize: 'Best face on the roof', prize2: 'Carved into history', ending: 'Master Grimm moves over. There is a warm spot beside him, facing the moon.',
+  how: ['Pull the glowing dots until your face matches the golden portrait. Every dot counts the same.', 'Drag with the mouse or a finger. With keys: Space picks the next dot, the arrow keys move it.', 'When the candle is gone, the closest face wins the round. Two rounds win the match.', 'Rivals play tricks. Each trick has a warning, and a way around it.'],
+  cast: CAST, sync: ['h', 'pts', 'grab'], limit: TIME + 3, make, step, think, draw, read, touch, beat, bpm: 104, size,
+  portrait: (x, c, o) => gargoyle(x, c, o),
+  got: (S, p) => { if (!Array.isArray(p.h) || p.h.length !== N || !p.h.every((q) => Array.isArray(q) && Number.isFinite(q[0] + q[1]))) p.h = still(); p.h = p.h.map((q) => [clamp(q[0], -1, 1), clamp(q[1], -1, 1)]) },
+  over: (S) => S.t > TIME + 2, rank: (S) => S.p.map((p) => p.i).sort((a, b) => S.p[b].pts - S.p[a].pts), tie: (S, a, b) => Math.abs(S.p[a].pts - S.p[b].pts) < 0.02,
+  extra: (S, i) => clamp((S.p[i].pts - 50) * 20, 0, 1000),
+})
+</script>
+</body>
+</html>
