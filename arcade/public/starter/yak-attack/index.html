@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yak Attack</title>
+<meta name="claude:search" content="Stampede survival party game for one to four players. Small mountain animals in scarves dodge a herd of enormous woolly yaks on a snowy ledge above the clouds. Slip through the gaps, leap over their backs, and outlast eight mountain rivals, or play online with a room code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Lettering: Chango by Fontstage, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2) format("woff2"); font-display: block }
+:root { --bg: #24325e; --fg: #fdf6ff; --title: #ffe08a; --veil: rgb(28 34 86 / .5); --deep: rgb(28 32 82 / .88); --btn: #ffb52e; --btn-fg: #3a1a30; --alt: rgb(58 70 142 / .95); --card: rgb(200 214 255 / .18); --card-on: rgb(200 214 255 / .38) }
+body .title { background: linear-gradient(rgb(28 34 86 / .06), rgb(28 34 86 / .55)) }
+body .title h1 { font-size: clamp(46px, min(20vmin, 14.5vw), 176px); color: #fff; text-shadow: 0 3px 0 #ff9a5a, 0 7px 0 #d2416a, 0 11px 0 #5a2a78, 0 20px 36px rgb(20 10 60 / .8); line-height: .98 }
+body .title p { text-shadow: 0 2px 8px rgb(20 10 60 / .95); font-weight: 600 }
+</style>
+</head>
+<body>
+<script src="kit.js"></script>
+<script src="fx.js"></script>
+<script src="party.js"></script>
+<script>
+const { TAU, clamp, lerp } = kit, { mix, a: al, hash } = fx
+const W = 236, H = 190, INK = '#2b1f4a'
+let SQ = 0.66
+
+/* ---------- mountain animals ---------- */
+const EARS = {
+  goat: (x, c, t) => { for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.beginPath(); x.moveTo(8, -99); x.quadraticCurveTo(12, -122, 28, -120); x.quadraticCurveTo(20, -112, 21, -96); x.closePath(); fill(x, '#ffe9c0', 4); x.translate(27, -86); x.rotate(0.35 + Math.sin(t * 2) * 0.06); fx.oval(x, INK, 11, 0, 16, 8.4); fx.oval(x, c.c1, 11, 0, 12.6, 5.4); fx.oval(x, '#ffb0b8', 12, 1, 8, 2.8); x.restore() } },
+  round: (x, c) => { for (const s of [-1, 1]) { fx.disc(x, INK, s * 24, -104, 14); fx.disc(x, c.c1, s * 24, -104, 10.8); fx.disc(x, c.in ?? '#ffb0b8', s * 24, -102, 6) } },
+  long: (x, c, t) => { for (const s of [-1, 1]) { x.save(); x.translate(s * 11, -102); x.rotate(s * 0.16 + Math.sin(t * 1.7 + s) * 0.05); fx.oval(x, INK, 0, -23, 11.6, 29); fx.oval(x, c.c1, 0, -23, 8.4, 25.6); fx.oval(x, '#ffb0c8', 0, -21, 4.4, 18); x.restore() } },
+  cat: (x, c) => { for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.beginPath(); x.moveTo(7, -108); x.lineTo(29, -124); x.lineTo(33, -91); x.closePath(); fill(x, c.c1, 7); fx.poly(x, c.in ?? '#ffb0b8', 16, -106, 27, -114, 28, -97); x.restore() } },
+  tuft: (x, c) => { for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.beginPath(); x.moveTo(6, -106); x.quadraticCurveTo(20, -114, 36, -128); x.quadraticCurveTo(34, -106, 28, -94); x.closePath(); fill(x, c.c2, 6); x.restore() } },
+  horn: (x, c) => { for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.beginPath(); x.moveTo(18, -103); x.quadraticCurveTo(43, -104, 40, -128); x.quadraticCurveTo(57, -92, 24, -88); x.closePath(); fill(x, '#ffe9c0', 6); x.restore() } },
+}
+const fill = (x, c, w) => { x.lineJoin = 'round'; if (w) { x.strokeStyle = INK; x.lineWidth = w; x.stroke() } x.fillStyle = c; x.fill() }
+function critter(x, c, o = {}) {
+  const { t = 0, pose = 'idle', run = 0, look = 0.3, spin = 0 } = o, hop = pose === 'cheer' ? Math.abs(Math.sin(t * 6)) * 12 : 0, sw = pose === 'run' ? Math.sin(run * 0.15) : 0
+  x.save(); x.lineCap = x.lineJoin = 'round'; x.scale(c.big ?? 1, c.big ?? 1); x.translate(0, -hop); if (spin) { x.translate(0, -50); x.rotate(spin); x.translate(0, 50) }
+  if (c.tail) { x.strokeStyle = INK; x.lineWidth = c.tail + 6; x.beginPath(); x.moveTo(-14, -18); x.bezierCurveTo(-58, -8, -62, -52 + Math.sin(t * 2.6) * 7, -44, -68 + Math.sin(t * 2.6) * 9); x.stroke(); x.strokeStyle = c.c1; x.lineWidth = c.tail; x.stroke(); x.setLineDash([9, 13]); x.lineCap = 'butt'; x.strokeStyle = c.c2; x.stroke(); x.setLineDash([]); x.lineCap = 'round' }
+  if (c.wings) for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.translate(20, -48); x.rotate(pose === 'cheer' ? Math.sin(t * 12) * 0.4 - 0.7 : pose === 'taunt' ? -0.5 : 0.35 + Math.sin(t * 2) * 0.05); x.beginPath(); x.moveTo(-4, -8); x.quadraticCurveTo(34, -20, 52, 8); x.lineTo(40, 9); x.lineTo(42, 20); x.lineTo(28, 17); x.lineTo(28, 27); x.quadraticCurveTo(4, 24, -4, 10); x.closePath(); fill(x, c.c2, 6); x.restore() }
+  for (const s of [-1, 1]) { const lift = Math.max(0, sw * s) * 8; fx.oval(x, INK, s * 13 + sw * s * 5, -5 - lift, 14.5, 9); fx.oval(x, c.foot ?? c.c2, s * 13 + sw * s * 5, -6 - lift, 11.5, 6.4) }
+  x.rotate(pose === 'run' ? look * 0.09 : Math.sin(t * 2.1) * 0.025); x.translate(0, pose === 'run' ? -Math.abs(Math.cos(run * 0.15)) * 4 : Math.sin(t * 3) * 0.8)
+  // body
+  const g = x.createRadialGradient(-10, -62, 4, 0, -36, 48); g.addColorStop(0, mix(c.c1, '#ffffff', 0.35)); g.addColorStop(0.6, c.c1); g.addColorStop(1, mix(c.c1, c.c2, 0.7)); x.beginPath(); x.ellipse(0, -34, 29, 29, 0, 0, TAU); fill(x, g, 8); fx.oval(x, c.belly ?? '#fff6ea', 0, -28, 18, 20)
+  if (c.spots) for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.4; fx.oval(x, c.c2, Math.cos(a) * 23, -34 + Math.sin(a) * 21, 4.4, 3.2, a) }
+  if (!c.wings) for (const s of [-1, 1]) { const up = pose === 'cheer' ? -34 : pose === 'taunt' ? 6 : 14 + sw * s * 9, ax = s * (pose === 'taunt' ? 25 : 38); for (const [w, col] of [[18, INK], [11, c.c1]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(s * 23, -44); x.quadraticCurveTo(s * 37, -40, ax, -42 + up); x.stroke() } fx.disc(x, c.foot ?? c.c2, ax, -42 + up, 5) }
+  // head
+  EARS[c.ears]?.(x, c, t); x.beginPath(); x.ellipse(0, -82, 35, 28, 0, 0, TAU); const h = x.createRadialGradient(-12, -97, 5, 0, -82, 44); h.addColorStop(0, mix(c.c1, '#ffffff', 0.45)); h.addColorStop(0.55, c.c1); h.addColorStop(1, mix(c.c1, c.c2, 0.55)); fill(x, h, 8); x.save(); x.beginPath(); x.ellipse(0, -82, 35, 28, 0, 0, TAU); x.clip(); c.face?.(x, t); x.restore()
+  const lx = look * 6, blink = Math.sin(t * 1.8 + c.s) > 0.985; fx.oval(x, c.belly ?? '#fff6ea', lx, -72, 15, 11)
+  for (const s of [-1, 1]) { const ex = s * 14 + lx, ey = -84; if (pose === 'flat') { fx.line(x, INK, 3.6, ex - 5, ey - 5, ex + 5, ey + 5); fx.line(x, INK, 3.6, ex + 5, ey - 5, ex - 5, ey + 5) } else if (pose === 'cheer' || blink) { x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.arc(ex, ey + 2, 6, Math.PI + 0.3, -0.3); x.stroke() } else { fx.oval(x, '#ffffff', ex, ey, 7.6, 9); fx.oval(x, INK, ex + look * 2.4, ey + 1, 4.8, 6.2); fx.disc(x, '#ffffff', ex + look * 2.4 - 1.7, ey - 1.8, 2); if (pose === 'taunt' || c.mean) fx.line(x, INK, 4.8, ex + s * 9, ey - 14, ex - s * 6, ey - 8); if (pose === 'sad') fx.line(x, INK, 4, ex + s * 9, ey - 9, ex - s * 5, ey - 14) } }
+  for (const s of [-1, 1]) fx.oval(x, al('#ff6a8a', 0.5), lx + s * 24, -73, 5.4, 3.6)
+  if (c.beak) { x.beginPath(); x.moveTo(lx - 9, -79); x.quadraticCurveTo(lx + 2, -88, lx + 11, -78); x.quadraticCurveTo(lx + 9, -62, lx + 1, -60); x.quadraticCurveTo(lx - 3, -68, lx - 9, -70); x.closePath(); fill(x, '#ffb52e', 4) } else { fx.oval(x, INK, lx, -77, 5.2, 3.8); x.strokeStyle = INK; x.lineWidth = 3.4; x.beginPath(); if (pose === 'sad' || pose === 'flat') x.arc(lx, -61, 6, Math.PI + 0.4, -0.4); else if (pose === 'cheer') { x.arc(lx, -71, 7, 0, Math.PI); x.closePath(); x.fillStyle = '#a02a4a'; x.fill() } else { x.arc(lx - 4, -72, 4, 0.2, Math.PI - 0.2); x.moveTo(lx + 8, -71); x.arc(lx + 4, -72, 4, 0.2, Math.PI - 0.2) } x.stroke(); if (c.fang) for (const s of [-1, 1]) fx.poly(x, '#fff', lx + s * 9 - 3, -68, lx + s * 9 + 3, -68, lx + s * 9, -78) }
+  // scarf
+  const w = pose === 'run' ? -look * 16 : Math.sin(t * 2.4) * 4; x.beginPath(); x.moveTo(-17, -54); x.quadraticCurveTo(-32 + w, -44, -31 + w * 1.6, -26 + Math.sin(t * 6) * 2); x.lineTo(-19 + w * 1.6, -25 + Math.sin(t * 6 + 1) * 2); x.quadraticCurveTo(-18 + w, -40, -6, -51); x.closePath(); fill(x, mix(c.scarf, '#30104a', 0.2), 5); fx.round(x, -27, -61, 54, 13, 6.5); fill(x, c.scarf, 5); for (let i = 0; i < 4; i++) fx.line(x, al('#ffffff', 0.7), 3, -17 + i * 12, -60, -20 + i * 12, -50)
+  c.hat?.(x, t); x.restore()
+}
+const CAST = [
+  { id: 'tilly', s: 1, name: 'Tilly', from: 'Up here for the first time', ears: 'goat', c1: '#fff4e6', c2: '#c8a890', scarf: '#ff5d6a', foot: '#6a4a58', hat: (x) => { fx.poly(x, '#fff', -7, -108, 0, -120, 8, -107) },
+    say: 'Are those cows? I like cows!', again: 'Those are not cows. I know that now.', win: 'They tickle!', lose: 'I was looking at the view.', tips: ['Look up the pass, not at yourself. The gap you need is still far away.', 'Tilly drifts to the middle and stays there. The edges are free.', 'Leap clears one yak. Save it for when there is no gap.'], ai: { sense: 0.08, pace: 0.8 } },
+  { id: 'otto', s: 9, name: 'Otto', from: 'Lifeguard at the frozen lake', ears: 'round', c1: '#e8a35a', c2: '#8a4a34', scarf: '#ffd23c', hat: (x) => { fx.line(x, INK, 6, -14, -52, 0, -34); fx.line(x, INK, 6, 14, -52, 0, -34); fx.disc(x, INK, 0, -32, 8); fx.disc(x, '#d8e0f0', 0, -32, 5) },
+    say: 'No running! Except the yaks.', again: 'I bought a louder whistle.', win: 'Pool’s closed!', lose: 'I need a longer whistle break.', tips: ['When Otto takes a breath, the herd is about to run.', 'After the whistle they come nearly twice as fast. Pick your gap before it.', 'Keep away from the edge while his cheeks are full.'], ai: { sense: 0.3, pace: 0.92, trick: 'whistle', every: 6 } },
+  { id: 'nell', s: 17, name: 'Snowball Nell', from: 'Undefeated since kindergarten', ears: 'long', c1: '#f4f2ff', c2: '#a8a0d8', scarf: '#4fc3e8', hat: (x) => { x.beginPath(); x.arc(0, -96, 30, Math.PI + 0.25, -0.25); x.closePath(); fill(x, '#e8447a', 6); fx.disc(x, '#fff', 0, -126, 8) },
+    say: 'One for you, one for you, one for you…', again: 'I put a pebble in this one. Joke! Maybe.', win: 'Bullseye.', lose: 'I ran out of snow. How?', tips: ['Nell winds up before each throw. Watch for the “!”.', 'She throws where you are, not where you are going. Keep moving sideways.', 'One step is enough. Do not leap, save it for the yaks.'], ai: { sense: 0.4, pace: 0.95, trick: 'snow', every: 2.7 } },
+  { id: 'bell', s: 25, name: 'Brother Bell', from: 'From the temple of 900 steps', ears: 'round', in: '#ffffff', c1: '#d8623a', c2: '#4a2030', scarf: '#ffb52e', tail: 13, face: (x) => { for (const s of [-1, 1]) { fx.oval(x, '#fff4e6', s * 25, -92, 9, 6, s * 0.5); fx.oval(x, '#fff4e6', s * 27, -70, 10, 8) } },
+    say: 'They come when I ring. It is very peaceful.', again: 'Listen. Do you hear dinner?', win: 'Be the mountain. Not under it.', lose: 'The bell is empty, and so am I.', tips: ['When he rings, the whole herd turns toward where you are standing.', 'Stand at one side, let him ring, then run to the other side.', 'They turn slowly. The later you run, the more of them you fool.'], ai: { sense: 0.6, pace: 0.99, trick: 'bell', every: 4 } },
+  { id: 'edda', s: 33, name: 'Edda', from: 'Nobody ever hears her arrive', ears: 'cat', c1: '#dfe4f4', c2: '#5a6288', scarf: '#8a5ae8', tail: 15, spots: 1, mean: 1, face: (x) => { for (let i = 0; i < 5; i++) fx.oval(x, '#5a6288', -20 + i * 10, -104 + (i % 2) * 5, 3.6, 2.6) },
+    say: 'You may run. I prefer it.', again: 'I let you win. Now I am bored.', win: 'Soft paws, hard landing.', lose: 'I meant to do that.', tips: ['Edda crouches, then pounces. Step aside and she sails past.', 'After a pounce she needs a moment. That is your turn to shove.', 'Stand with a yak behind you. She cannot resist, and she hits the yak.'], ai: { sense: 0.58, pace: 1, shove: 0.7, wind: 0.5 } },
+  { id: 'boreas', s: 41, name: 'Old Boreas', from: 'Older than the weather', ears: 'tuft', c1: '#c8a47a', c2: '#5a3e4a', scarf: '#e8447a', wings: 1, beak: 1, mean: 1, belly: '#ffe9cc', foot: '#ffb52e',
+    say: 'I shall simply open a window.', again: 'Feel that? It is only a breeze.', win: 'Gone with me.', lose: 'I am out of puff.', tips: ['The streamers show which way the wind will blow, just before it does.', 'Go to the side the wind comes from, and let it carry you to the middle.', 'Push against the wind, or you will slide into the next yak.'], ai: { sense: 0.72, pace: 1.02, trick: 'wind', every: 3.6 } },
+  { id: 'grum', s: 49, name: 'Grumbla', from: 'Was asleep. Is not now', ears: 'round', c1: '#6a5478', c2: '#33264e', scarf: '#5ac88a', big: 1.12, mean: 1, fang: 1, belly: '#c8a8c0', face: (x) => { fx.poly(x, '#fff0c8', -12, -112, 0, -96, 12, -112) },
+    say: 'WHO. WOKE. ME.', again: 'I had ONE more month.', win: 'Good night.', lose: 'Fine. Five more minutes.', tips: ['Every time she stomps, a piece of the ledge breaks off.', 'The crack shows first. Be above it before it goes.', 'There is less room each time, so stay high and trust your leap.'], ai: { sense: 0.84, pace: 1, shove: 0.55, wind: 0.45, trick: 'crack', every: 5.5 } },
+  { id: 'mo', s: 57, name: 'Mother Mo', from: 'It is her mountain, and her herd', ears: 'horn', c1: '#a8e4f4', c2: '#4a86c8', scarf: '#ffd23c', big: 1.2, fang: 1, belly: '#eefcff', hat: (x) => { for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(-20 + i * 9, -104); x.quadraticCurveTo(-18 + i * 9, -122 - (i % 2) * 8, -9 + i * 6, -125); x.quadraticCurveTo(-8 + i * 9, -114, -10 + i * 9, -104); x.closePath(); fill(x, '#eefcff', 4) } fx.oval(x, '#eefcff', 0, -103, 22, 6) },
+    say: 'My babies just want to say hello.', again: 'I told the big one about you.', win: 'Down you go, sweetheart.', lose: 'My babies like you. So I like you.', tips: ['Her king yak charges down the red stripe. Get off it at once.', 'Right after the charge there is a wide empty lane behind the king.', 'She calls the king to where you stand. Lead it away from the gap you want.'], ai: { sense: 0.93, pace: 1.06, shove: 0.75, wind: 0.32, trick: 'king', every: 4 } },
+]
+
+/* ---------- the rules ---------- */
+function make(S, P, M) {
+  S.rival = M.players.findIndex((q) => q.rival); S.rule = S.rival >= 0 && !S.demo ? S.p[S.rival].c.ai : {}; const rung = M.rung ?? 4; S.yaks = []; S.balls = []; S.edge = H; S.rush = 1; S.wind = 0; S.next = 2.6; S.warn = 0; S.falls = []; let t = 0.2, open = 2, id = 0
+  while (t < 70) {
+    const k = t / 60, lanes = 5, step = (W * 2) / lanes, v = (S.n === 2 ? 98 : 92) + t * 1.9 + rung * 3.5 + (S.hard ? 16 : 0), shut = clamp(1 + Math.floor(t / 5.6 + rung * 0.12 + S.rnd() * 1.4), 1, 4), order = [0, 1, 2, 3, 4]; for (let i = 4; i > 0; i--) { const j = Math.floor(S.rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
+    // One lane always stays open, and never far from the one before it.
+    open = clamp(open + Math.floor(S.rnd() * 3 - 1) * (t > 14 && S.rnd() < 0.4 ? 2 : 1), 0, 4); let put = 0
+    for (const l of order) { if (l === open || put >= shut) continue; put++; const big = S.rnd() < 0.08 + k * 0.1, calf = !big && S.rnd() < 0.14; S.yaks.push({ id: id++, t: t + S.rnd() * 0.45, x: -W + (l + 0.5) * step + (S.rnd() - 0.5) * 22, y: -H - 110, r: big ? 44 : calf ? 24 : 36, v: v * (calf ? 1.35 : big ? 0.86 : 1) * (0.94 + S.rnd() * 0.12), w: S.rnd() * 9, c: Math.floor(S.rnd() * 4), sway: S.rnd() < 0.3 + k ? 14 * S.rnd() : 0 }) }
+    t += clamp(1.75 - t * 0.021 - rung * 0.03 - (S.hard ? 0.12 : 0), 0.74, 1.8)
+  }
+  S.p.forEach((p, i) => { p.x = ((i + 0.5) / S.n - 0.5) * 300; p.y = 30; p.vx = p.vy = 0; p.air = 0; p.face = p.x < 0 ? 1 : -1; p.big = p.c.big && !S.demo ? 1.1 : 1; p.fall = 0; p.rode = 0 })
+}
+const RUN = (P, S) => ({ speed: 205, dash: 395, cd: 1.9, push: 380, r: 18, pace: (p) => (S.players[p.i].rival && !S.demo ? p.c.ai.pace : 1),
+  power: (p) => p.big,
+  keep: (p) => { const a = W - 12; if (Math.abs(p.x) > a) { p.x = Math.sign(p.x) * a; p.vx *= -0.2 } if (p.y < -H + 6) { p.y = -H + 6; p.vy = Math.max(0, p.vy) } },
+  dashed: (p) => { p.leap = 0.52; for (let i = 0; i < 8; i++) P.fx.add({ k: 'puff', layer: 'w', x: p.x + kit.rand(-10, 10), y: p.y + kit.rand(-6, 6), vx: kit.rand(-60, 60), vy: kit.rand(-40, 40), r: 8, c: '#ffffff', a: 0.9, life: 0.5 }); if (!S.demo) kit.tone({ f: 260, to: 620, d: 0.2, type: 'triangle', v: 0.16 }) },
+  bumped: (a, b, x, y) => { P.fx.burst(12, x, y * SQ - 24, { layer: 'up', c: ['#ffffff', '#d8e8ff', a.c.scarf], lo: 60, hi: 260, r: 4, life: 0.6, g: 200 }); if (!S.demo) { kit.tone({ f: 170, to: 70, d: 0.16, type: 'triangle', v: 0.36 }); kit.noise({ d: 0.1, v: 0.2, f: 1100 }); fx.kick(0.4) } } })
+function step(S, dt, P) {
+  tricks(S, dt, P)
+  for (const y of S.yaks) if (S.t > y.t && y.y < H + 500) { y.y += y.v * (y.king ? 1 : S.rush) * dt; if (y.pull) y.x += clamp(y.pull - y.x, -1, 1) * 62 * dt; if (y.y > S.edge + 8 && !y.gone) y.gone = true; if (y.gone) y.fall = (y.fall ?? 0) + dt }
+  P.run(S, dt, RUN(P, S))
+  for (const p of S.p) {
+    if (p.out !== undefined) { p.fall += dt; continue }
+    if (p.leap > 0) { p.leap -= dt; p.air = Math.sin((1 - Math.max(0, p.leap) / 0.52) * Math.PI) * 44 * (p.boing ? 1.35 : 1); p.dash = p.air < 14 ? p.dash : 0; if (p.leap <= 0) { p.air = 0; p.boing = 0; for (const y of S.yaks) if (S.t > y.t && !y.gone && Math.hypot(y.x - p.x, y.y - p.y) < y.r * 0.8 && P.mine(p.i)) { p.leap = 0.52; p.boing = 1; p.rode++; p.pts = p.rode; const d = Math.hypot(p.vx, p.vy) || 1; p.vx = (p.vx / d) * 260 + p.in.x * 90; p.vy = (p.vy / d) * 200 + p.in.y * 90 - 60; if (!S.demo) { kit.tone({ f: 180, to: 560, d: 0.25, type: 'sine', v: 0.25 }); if (p.i === P.me) P.shout('Boing!', { life: 0.7 }) } break } } }
+    if (p.leap > 0) { p.vx *= 1 - dt * 0.4; continue }
+    for (const y of S.yaks) {
+      if (S.t < y.t || y.gone) continue; const dx = p.x - y.x, dy = p.y - y.y, r = y.r + 14, d = Math.hypot(dx, dy); if (d >= r) continue
+      const nx = d ? dx / d : 0, ny = d ? dy / d : 1; p.x = y.x + nx * r; p.y = y.y + ny * r; const v = y.v * (y.king ? 1 : S.rush); if (p.vy < v && ny > 0) p.vy = lerp(p.vy, v, 0.35); if (!p.shoved) { p.shoved = 0.4; if (p.i === P.me && !S.demo) { kit.noise({ d: 0.12, v: 0.2, f: 340 }); kit.tone({ f: 120, to: 90, d: 0.15, type: 'sawtooth', v: 0.08 }) } } if (y.king) { p.stun = 0.4; p.vy = v * 1.1 }
+    }
+    p.shoved = Math.max(0, (p.shoved ?? 0) - dt); p.x = clamp(p.x, -W + 10, W - 10)
+    if (p.y > S.edge + 4 && P.mine(p.i)) P.out(S, p.i, 'edge')
+  }
+  if (!S.demo && Math.floor(S.t * 7) !== S.hoof) { S.hoof = Math.floor(S.t * 7); const n = S.yaks.filter((y) => S.t > y.t && !y.gone).length; if (n) kit.noise({ d: 0.06, v: Math.min(0.09, n * 0.012), f: 130 + (S.hoof % 3) * 30 }) }
+}
+function tricks(S, dt, P) {
+  const A = S.rule; if (!A.trick) return; const foe = S.p[S.rival], me = S.p[P.me], hard = S.hard ? 1 : 0
+  S.rush += ((S.hurry > 0 ? 1.75 : 1) - S.rush) * dt * 5; S.hurry = Math.max(0, (S.hurry ?? 0) - dt); if (S.blow > 0) { S.blow -= dt; for (const p of S.p) if (P.mine(p.i) && !S.players[p.i].rival && p.out === undefined) p.x += S.wind * (p.air ? 1.5 : 1) * dt }
+  for (const b of S.balls) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; if (me && !b.hit && b.t > 0.12 && me.out === undefined && !(me.air > 20) && Math.hypot(me.x - b.x, me.y - b.y) < 27) { b.hit = true; me.vx = b.vx * 1.1; me.vy = b.vy * 1.1 + 60; me.stun = 0.36; P.fx.burst(16, b.x, b.y * SQ - 30, { layer: 'up', c: ['#ffffff', '#d8e8ff'], lo: 60, hi: 260, r: 5, life: 0.6, g: 300 }); if (!S.demo) { kit.noise({ d: 0.12, v: 0.3, f: 1900 }); fx.kick(0.35) } } } S.balls = S.balls.filter((b) => !b.hit && b.t < 2.4)
+  if (foe.out !== undefined || !me || me.out !== undefined) return
+  if (!S.warn && S.t > S.next) { S.warn = { whistle: 0.95, snow: 0.55, bell: 0.7, wind: 0.95, crack: 1.3, king: 0.95 }[A.trick] * (hard ? 0.8 : 1); S.of = S.warn; P.tell(); if (A.trick === 'wind') S.wind = (Math.random() < 0.5 ? -1 : 1) * (185 + hard * 30); if (A.trick === 'king') S.lane = clamp(me.x, -W + 60, W - 60); if (A.trick === 'whistle' && !S.demo) kit.noise({ d: 0.7, v: 0.12, f: 500, to: 2400, type: 'bandpass' }) }
+  if (!S.warn) return; S.warn -= dt; if (S.warn > 0) return; S.warn = 0; S.next = S.t + A.every * (hard ? 0.78 : 1) * kit.rand(0.85, 1.15)
+  if (A.trick === 'whistle') { S.hurry = 2; if (!S.demo) for (const a of [0, 0.22]) kit.tone({ f: 2100, to: 2300, d: 0.2, type: 'square', v: 0.045, at: a }) }
+  if (A.trick === 'snow') { const n = hard ? 3 : 1; for (let i = 0; i < n; i++) { const a = Math.atan2(me.y - foe.y, me.x - foe.x) + (i - (n - 1) / 2) * 0.24; S.balls.push({ x: foe.x, y: foe.y, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340, t: 0 }) } if (!S.demo) kit.noise({ d: 0.18, v: 0.14, f: 700, to: 2000, type: 'bandpass' }) }
+  if (A.trick === 'bell') { S.rung = S.t; for (const y of S.yaks) if (S.t > y.t - 1 && y.y < me.y - 10) y.pull = clamp(me.x + kit.rand(-46, 46), -W + 36, W - 36); if (!S.demo) for (const [f, v] of [[523, 0.18], [1310, 0.08], [2093, 0.04]]) kit.tone({ f, d: 1.4, type: 'sine', v }) }
+  if (A.trick === 'wind') { S.blow = 1.5; if (!S.demo) kit.noise({ d: 1.5, v: 0.22, f: 500, to: 1100, type: 'bandpass' }) }
+  if (A.trick === 'crack' && S.edge > 20) { S.falls.push({ from: S.edge, to: S.edge - 44, t: S.t }); S.edge -= 44; fx.kick(1); if (!S.demo) { kit.noise({ d: 0.8, v: 0.5, f: 500, to: 60 }); kit.tone({ f: 70, to: 35, d: 0.5, type: 'sine', v: 0.5 }) } }
+  if (A.trick === 'king') { S.yaks.push({ id: 900 + Math.floor(S.t * 10), t: S.t, x: S.lane, y: -H - 130, r: 58, v: 470, w: 0, c: 4, sway: 0, king: true }); fx.kick(0.7); if (!S.demo) kit.tone({ f: 150, to: 60, d: 0.9, type: 'sawtooth', v: 0.18 }) }
+}
+/** Bots read the herd: how long until each strip of ground is trampled? */
+function think(P, S, i, who, dt) {
+  const p = S.p[i], m = p.ai, A = who.rival && !S.demo ? p.c.ai : { sense: 0.3 + who.lvl * 0.5, shove: who.lvl * 0.5, wind: 0.35 }, hard = S.hard && who.rival ? 0.08 : 0; m.cd = Math.max(0, (m.cd ?? kit.rand(1, 3)) - dt)
+  if (m.wind > 0) { m.wind -= dt; if (m.wind <= 0) { const d = Math.hypot(...m.aim) || 1; return { x: m.aim[0] / d, y: m.aim[1] / d, a: 1 } } return { x: 0, y: 0, a: 0 } }
+  const sense = Math.min(0.95, A.sense + hard)
+  if ((m.t = (m.t ?? 0) - dt) <= 0) {
+    m.t = 0.42 - sense * 0.32 + Math.random() * 0.1; let best = 1e9; const far = 90 + sense * 260
+    for (let k = 0; k <= 16; k++) { const x = -W + 20 + (k / 16) * (W * 2 - 40); let bad = Math.abs(x - p.x) * 0.5 + Math.abs(x) * 0.05 + Math.random() * (1 - sense) * 130; for (const y of S.yaks) { if (S.t < y.t - 0.2 || y.gone) continue; const up = p.y - y.y, off = Math.abs(x - y.x) - y.r - 18, between = (y.x - p.x) * (y.x - x) < 0; if (up > -y.r - 12 && up < far && off < 0) bad += 420 * (1 - up / (far + 40)) + 40; if (between && Math.abs(up) < y.r + 22) bad += 300 } if (S.lane !== undefined && S.warn && Math.abs(x - S.lane) < 74) bad += 0; if (bad < best) { best = bad; m.x = x } } m.bad = best }
+  let gx = m.x - p.x, gy = clamp(-38 - p.y, -90, 90); const top = S.edge < 100 ? -100 : -38; gy = top - p.y; const near = S.yaks.find((y) => S.t > y.t && !y.gone && Math.abs(y.x - p.x) < y.r + 12 && p.y - y.y > 0 && p.y - y.y < y.r + 34), d = Math.hypot(gx, gy * 0.6) || 1, k = Math.min(1, d / 22)
+  if (near && p.cd <= 0 && !p.leap && (Math.abs(gx) > 26 || p.y > S.edge - 70) && Math.random() < dt * (1 + sense * 9)) return { x: clamp(gx / 60, -0.7, 0.7), y: -1, a: 1 }
+  if (A.shove && p.cd <= 0 && m.cd <= 0 && !near) for (const q of S.p) { if (q === p || q.out !== undefined || q.air || Math.hypot(q.x - p.x, q.y - p.y) > 118) continue; m.cd = kit.rand(1.4, 3) - hard * 5; if (Math.random() < A.shove + hard * 2) { m.wind = A.wind * (hard ? 0.8 : 1); m.aim = [q.x + q.vx * 0.12 - p.x, q.y - p.y + 10]; if (who.rival) P.tell() } break }
+  return { x: (gx / d) * k, y: ((gy * 0.6) / d) * k, a: 0 }
+}
+
+/* ---------- painting ---------- */
+let back = null, view = [1, (v) => v, (v) => v], yaks = {}
+const COATS = [['#7a4a3a', '#4a2a34', '#e8447a'], ['#e8e0f0', '#9a90b8', '#4fa8e8'], ['#4a3a5a', '#2a1f3e', '#ffb52e'], ['#b8744a', '#6e3e3a', '#5ac88a'], ['#3a2a58', '#1c1236', '#ff3d5a']]
+/** One yak from the front, 100 wide, feet at 0,0. Drawn once per coat and step, then stamped. */
+function yakArt(x, c, f, king) {
+  const [a, b, rug] = COATS[c], st = Math.sin((f / 4) * TAU)
+  for (const s of [-1, 1]) { const l = Math.max(0, s * st) * 9; fx.round(x, s * 20 - 9, -24 - l, 18, 24, 7); fill(x, b, 5); fx.round(x, s * 20 - 9, -9 - l, 18, 9, 4); fill(x, '#2b1f4a') }
+  x.save(); x.translate(st * 1.6, -Math.abs(st) * 3); x.beginPath(); x.moveTo(-46, -22); x.quadraticCurveTo(-54, -92, 0, -96); x.quadraticCurveTo(54, -92, 46, -22); for (let i = 0; i < 9; i++) { const q = 46 - i * 10.2; x.lineTo(q - 5, -12 + (i % 2) * 5); x.lineTo(q - 10.2, -24) } x.closePath(); const g = x.createLinearGradient(-20, -96, 14, -10); g.addColorStop(0, mix(a, '#ffffff', 0.25)); g.addColorStop(0.5, a); g.addColorStop(1, b); fill(x, g, 6)
+  // blanket
+  x.save(); x.beginPath(); x.moveTo(-40, -70); x.quadraticCurveTo(0, -108, 40, -70); x.quadraticCurveTo(0, -84, -40, -70); x.closePath(); fill(x, rug, 4); x.clip(); for (let i = 0; i < 9; i++) fx.poly(x, i % 2 ? '#ffe08a' : '#ffffff', -44 + i * 10, -76, -39 + i * 10, -88, -34 + i * 10, -76); x.restore(); for (const s of [-1, 1]) { fx.line(x, '#ffe08a', 3, s * 40, -70, s * 43, -58); fx.disc(x, rug, s * 43, -55, 5) }
+  // head
+  for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.beginPath(); x.moveTo(20, -62); x.quadraticCurveTo(48, -60, 46, -92); x.quadraticCurveTo(62, -52, 24, -48); x.closePath(); fill(x, king ? '#ffd23c' : '#fff0d0', 5); x.beginPath(); x.ellipse(31, -45, 11, 6, 0.3, 0, TAU); fill(x, b, 4); x.restore() }
+  x.beginPath(); x.ellipse(0, -44, 25, 26, 0, 0, TAU); fill(x, mix(a, b, 0.4), 6); fx.round(x, -18, -36, 36, 22, 11); fill(x, '#ffc8c0', 4.5); for (const s of [-1, 1]) fx.oval(x, INK, s * 7.5, -27, 3, 4.2); x.strokeStyle = INK; x.lineWidth = 2.4; x.beginPath(); x.arc(0, -22, 5, 0.3, Math.PI - 0.3); x.stroke()
+  if (king) for (const s of [-1, 1]) { fx.disc(x, '#ff3d5a', s * 11, -45, 5); fx.disc(x, '#ffe08a', s * 11, -46, 2.2) } x.beginPath(); x.moveTo(-24, -58); for (let i = 0; i < 6; i++) { x.lineTo(-20 + i * 8, (king ? -50 : -39) + (i % 2) * 6); x.lineTo(-16 + i * 8, -52) } x.quadraticCurveTo(22, -76, 0, -76); x.quadraticCurveTo(-22, -76, -24, -58); x.closePath(); fill(x, mix(a, '#ffffff', 0.18), 4.5)
+  if (king) { x.beginPath(); x.moveTo(-17, -74); x.lineTo(-21, -96); x.lineTo(-9, -84); x.lineTo(0, -102); x.lineTo(9, -84); x.lineTo(21, -96); x.lineTo(17, -74); x.closePath(); fill(x, '#ffd23c', 5) } x.restore()
+}
+const yakSheet = (c, f) => (yaks[c * 4 + f] ??= fx.sheet(136, 124, (x) => { x.translate(68, 116); yakArt(x, c, f, c === 4) }, 3))
+function size(P, w, h) {
+  void P; back = fx.sheet(w, h, (x) => {
+    const [k, X, Y] = view, topY = Y(-H), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a4aa8'); g.addColorStop(clamp((topY / h) * 0.55, 0.05, 0.5), '#a86ac0'); g.addColorStop(clamp(topY / h, 0.12, 0.8), '#ffb08a'); g.addColorStop(1, '#8a78d0'); x.fillStyle = g; x.fillRect(0, 0, w, h)
+    const sx = w * 0.74, sy = topY - 74 * k; fx.glow(x, '#fff0b0', sx, sy, 330 * k, 0.8); fx.disc(x, '#fff8dc', sx, sy, 34 * k)
+    // peaks, near ones darker, lit from the right
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const bx = ((i + 0.5 + (hash(i + r * 9) - 0.5) * 0.7) / 7) * w * 1.1 - w * 0.05, hh = (120 + hash(i * 3 + r) * 130 - r * 34) * k * (h > w ? 1.05 : 0.95), by = topY + 46 * k, bw = hh * (0.72 + hash(i + 4) * 0.3), c = ['#c48ac8', '#8a6abc', '#5e54a4'][r]; fx.poly(x, c, bx - bw, by, bx, by - hh, bx + bw, by); fx.poly(x, mix(c, '#ffc0a0', 0.55), bx, by - hh, bx + bw, by, bx + bw * 0.22, by); x.beginPath(); x.moveTo(bx, by - hh); x.lineTo(bx - bw * 0.3, by - hh * 0.7); x.lineTo(bx - bw * 0.16, by - hh * 0.74); x.lineTo(bx - bw * 0.06, by - hh * 0.62); x.lineTo(bx + bw * 0.08, by - hh * 0.74); x.lineTo(bx + bw * 0.18, by - hh * 0.66); x.lineTo(bx + bw * 0.3, by - hh * 0.7); x.closePath(); x.fillStyle = ['#ffe4e8', '#fff0f0', '#ffffff'][r]; x.fill() }
+    // clouds far below
+    const lo = Y(H) + 30 * k; const cg = x.createLinearGradient(0, topY + 40 * k, 0, h); cg.addColorStop(0, '#ffc8a8'); cg.addColorStop(0.5, '#e8a8d0'); cg.addColorStop(1, '#8a80d8'); x.fillStyle = cg; x.fillRect(0, topY + 40 * k, w, h); for (let i = 0; i < 90; i++) { const q = hash(i + 2), cy = lerp(topY + 50 * k, h + 30, hash(i + 70) ** 0.8), s = (24 + q * 60) * (0.5 + (cy - topY) / h) * k; x.globalAlpha = 0.5; fx.oval(x, i % 3 ? '#fff0f6' : '#ffd0c8', hash(i + 140) * w, cy, s * 1.7, s * 0.55) } x.globalAlpha = 1; void lo
+    // rock walls beside the pass
+    for (const s of [-1, 1]) { const e = X(s * (W + 4)), o = s < 0 ? -20 : w + 20; x.beginPath(); x.moveTo(e, Y(H) + 4 * k); for (let i = 0; i <= 9; i++) { const v = i / 9; x.lineTo(e + s * (4 + hash(i + s * 5) * 24 + v * 10) * k, lerp(Y(H), topY - 60 * k, v)) } x.lineTo(e - s * 20 * k, topY - 80 * k); x.lineTo(e + s * 60 * k, topY - 150 * k); x.lineTo(e + s * 150 * k, topY - 90 * k); x.lineTo(e + s * 250 * k, topY + 10 * k); x.lineTo(e + s * 210 * k, Y(H) + 50 * k); x.lineTo(e + s * 60 * k, Y(H) + 160 * k); x.closePath(); const rg = x.createLinearGradient(e, 0, e + s * 200 * k, 0); rg.addColorStop(0, '#6a5a9a'); rg.addColorStop(1, '#3e3a78'); x.fillStyle = rg; x.fill(); x.save(); x.clip(); for (let i = 0; i < 26; i++) { const a = e + s * hash(i + 3) * 200 * k, b = lerp(topY - 130 * k, Y(H) + 120 * k, hash(i + 31)); fx.poly(x, i % 3 ? '#7e70b0' : '#4c4488', a, b, a + 34 * k, b + 12 * k, a + 10 * k, b + 40 * k, a - 16 * k, b + 22 * k) } for (let i = 0; i < 9; i++) { const a = e + s * (26 + hash(i + 50) * 170) * k, b = lerp(topY - 70 * k, Y(H) + 40 * k, i / 8), q = (22 + hash(i + 8) * 26) * k; fx.oval(x, '#b8a8e0', a, b + 5 * k, q, 7 * k); fx.oval(x, '#ffffff', a, b, q, 6.5 * k); fx.oval(x, '#ffffff', a - q * 0.2, b - 4 * k, q * 0.5, 7 * k) } x.restore(); void o }
+    // the pass itself
+    x.beginPath(); x.moveTo(X(-W - 14), Y(H) + 4 * k); x.lineTo(X(-W - 10), topY - 20 * k); x.quadraticCurveTo(X(-W * 0.7), topY - 74 * k, X(-W * 0.5), topY - 84 * k); x.lineTo(X(W * 0.5), topY - 84 * k); x.quadraticCurveTo(X(W * 0.7), topY - 74 * k, X(W + 10), topY - 20 * k); x.lineTo(X(W + 14), Y(H) + 4 * k); x.closePath(); const sg = x.createLinearGradient(0, topY - 80 * k, 0, Y(H)); sg.addColorStop(0, '#d8b8e4'); sg.addColorStop(0.4, '#f4ecff'); sg.addColorStop(1, '#ffffff'); x.fillStyle = sg; x.fill(); x.save(); x.clip(); for (let i = 0; i < 40; i++) { x.globalAlpha = 0.35; fx.oval(x, i % 2 ? '#c8c4f0' : '#ffe0d8', X((hash(i + 6) - 0.5) * 2 * W), lerp(topY - 60 * k, Y(H), hash(i + 91)), (20 + hash(i) * 46) * k, (4 + hash(i + 8) * 8) * k) } x.globalAlpha = 1; for (let i = 0; i < 46; i++) { const a = X((hash(i + 206) - 0.5) * 1.9 * W), b = lerp(topY - 50 * k, Y(H), hash(i + 291)); for (const s of [-3, 3]) fx.oval(x, 'rgba(138,120,200,.3)', a + s * k, b, 2.6 * k, 3.4 * k) } x.restore()
+  }, Math.min(2, devicePixelRatio || 1)); back.key = `${w}x${h}`
+}
+function ledge(x, S, X, Y, k, t) {
+  // the front of the ledge, and pieces that have broken off
+  const face = (y0, dy, a, seed) => { x.save(); x.globalAlpha = a; x.translate(0, dy); const e = Y(y0); x.beginPath(); x.moveTo(X(-W - 14), e - 1); for (let i = 0; i <= 14; i++) { const q = i / 14; x.lineTo(lerp(X(-W - 14), X(W + 14), q), e + (52 + hash(i + seed) * 58 + (i % 2) * 14) * k) } x.lineTo(X(W + 14), e - 1); x.closePath(); const g = x.createLinearGradient(0, e, 0, e + 110 * k); g.addColorStop(0, '#8a7ac0'); g.addColorStop(1, '#4a3f86'); x.fillStyle = g; x.fill(); x.save(); x.clip(); for (let i = 0; i < 16; i++) fx.poly(x, i % 2 ? '#a090d0' : '#6a5ca4', lerp(X(-W), X(W), hash(i + 5 + seed)), e + hash(i) * 70 * k, lerp(X(-W), X(W), hash(i + 5 + seed)) + 30 * k, e + hash(i + 2) * 70 * k, lerp(X(-W), X(W), hash(i + 5 + seed)) + 8 * k, e + 90 * k); x.restore(); for (let i = 0; i < 17; i++) { const q = lerp(X(-W - 10), X(W + 10), i / 16), l = (12 + hash(i + 77 + seed) * 32) * k; fx.poly(x, i % 3 ? '#d8f0ff' : '#ffffff', q - 6 * k, e + 5 * k, q + 6 * k, e + 5 * k, q, e + 5 * k + l) } fx.round(x, X(-W - 16), e - 7 * k, (W * 2 + 32) * k, 15 * k, 7 * k); x.fillStyle = '#ffffff'; x.fill(); x.restore() }
+  for (const f of S.falls) { const q = t - f.t; if (q < 1.4) { x.save(); x.globalAlpha = clamp(1.4 - q, 0, 1); x.translate(0, q * q * 620 * k); x.fillStyle = '#f0eaff'; x.fillRect(X(-W - 14), Y(f.to), (W * 2 + 28) * k, (f.from - f.to) * SQ * k); x.restore(); face(f.from, q * q * 620 * k, clamp(1.4 - q, 0, 1), 3) } }
+  if (S.edge < H) { /* what fell away shows the clouds again */ const e = Y(S.edge), b = Y(H) + 130 * k, g = x.createLinearGradient(0, e, 0, b); g.addColorStop(0, '#f0b8d0'); g.addColorStop(1, 'rgba(200,160,220,0)'); x.fillStyle = g; x.fillRect(X(-W - 16), e, (W * 2 + 32) * k, b - e) }
+  face(S.edge, 0, 1, 9)
+}
+function flags(x, S, X, Y, k, t) { const cols = ['#4fa8e8', '#ffffff', '#ff5d6a', '#5ac88a', '#ffd23c'], ax = X(-W - 30), bx = X(W + 30), y = Y(-H) - 92 * k, blow = S.warn > 0 && S.rule.trick === 'wind' ? Math.sign(S.wind) * 1.2 : S.blow > 0 ? Math.sign(S.wind) * 1.5 : 0, at = (q) => [lerp(ax, bx, q), y + Math.sin(q * Math.PI) * 38 * k]; x.strokeStyle = INK; x.lineWidth = 2 * k; x.beginPath(); for (let i = 0; i <= 20; i++) x.lineTo(...at(i / 20)); x.stroke(); for (let i = 1; i < 18; i++) { const [a, b] = at(i / 18), sw = blow * 0.8 + Math.sin(t * (4 + Math.abs(blow) * 6) + i) * (0.14 + Math.abs(blow) * 0.12); x.save(); x.translate(a, b); x.rotate(-sw); x.fillStyle = cols[i % 5]; x.fillRect(-8 * k, 0, 16 * k, 21 * k); x.fillStyle = 'rgba(43,31,74,.35)'; for (let j = 0; j < 3; j++) x.fillRect(-5 * k, (5 + j * 5) * k, 10 * k, 1.6 * k); x.restore() } for (const q of [ax, bx]) { fx.line(x, INK, 9 * k, q, y - 12 * k, q, y + 90 * k); fx.line(x, '#d2416a', 5 * k, q, y - 12 * k, q, y + 90 * k); fx.disc(x, '#ffd23c', q, y - 15 * k, 6 * k) } }
+function draw(x, P, S) {
+  const { V, time } = P, w = V.w, h = V.h, up = h > w; SQ = up ? clamp((h - 380) / (H * 2 * (w / (W * 2 + 64))), 0.66, 1.02) : 0.66
+  const [k, ox, oy] = P.fit(W * 2 + 64, H * 2 * SQ + 150, 62, up ? 96 : 22), X = (v) => ox + (v + W + 32) * k, Y = (v) => oy + 86 * k + (v + H) * SQ * k; view = [k, X, Y]; if (!back || back.key !== `${w}x${h}`) size(P, w, h)
+  const [sx, sy] = fx.shake(1 / 60, 14); x.drawImage(back, 0, 0, w, h); x.translate(sx, sy)
+  // who is falling behind the ledge is drawn first
+  const t = S.t, herd = S.yaks.filter((y) => t > y.t && y.y < H + 480)
+  for (const y of herd) if (y.gone) yak(x, S, y, X, Y, k, t); ledge(x, S, X, Y, k, t); flags(x, S, X, Y, k, time)
+  if (S.rule.trick === 'crack' && S.warn > 0 && S.edge > 20) { const e = Y(S.edge - 44), n = Math.ceil((1 - S.warn / S.of) * 22); x.strokeStyle = '#5a3f9a'; x.lineWidth = 4 * k; x.lineJoin = 'round'; x.beginPath(); for (let i = 0; i <= n; i++) x.lineTo(X(-W - 10 + (i / 22) * (W * 2 + 20)), e + (hash(i + 3) - 0.5) * 18 * k); x.stroke(); x.fillStyle = `rgba(255,61,90,${0.16 + 0.12 * Math.sin(time * 20)})`; x.fillRect(X(-W - 10), e, (W * 2 + 20) * k, 44 * SQ * k) }
+  if (S.rule.trick === 'king' && S.warn > 0) { x.fillStyle = `rgba(255,61,90,${0.3 + 0.18 * Math.sin(time * 22)})`; x.fillRect(X(S.lane - 62), Y(-H - 40), 124 * k, (S.edge + H + 40) * SQ * k); for (let i = 0; i < 4; i++) { const q = ((time * 1.6 + i / 4) % 1) * (S.edge + H); fx.poly(x, '#ffffff', X(S.lane - 22), Y(-H + q) - 10 * k, X(S.lane + 22), Y(-H + q) - 10 * k, X(S.lane), Y(-H + q) + 10 * k) } }
+  P.fx.draw && ground(x, P, 'w', k, SQ)
+  const all = [...herd.filter((y) => !y.gone).map((y) => ({ y: y.y + y.r * 0.4, yak: y })), ...S.p.filter((p) => p.out === undefined).map((p) => ({ y: p.y, p }))].sort((a, b) => a.y - b.y)
+  for (const q of all) q.yak ? yak(x, S, q.yak, X, Y, k, t) : one(x, P, S, q.p, X, Y, k)
+  for (const p of S.p) if (p.out !== undefined && p.fall < 2.2) { const q = p.fall; x.save(); x.globalAlpha = clamp(2.2 - q, 0, 1); x.translate(X(p.x) + p.vx * q * 0.2 * k, Y(p.y) + (q * q * 520 - 60 * Math.sin(Math.min(1, q * 3) * Math.PI)) * k); const s = k * 0.6 * Math.max(0.3, 1 - q * 0.3); x.scale(s, s); critter(x, p.c, { pose: 'flat', spin: q * 5, t: q }); x.restore() }
+  for (const b of S.balls) { fx.oval(x, 'rgba(80,60,150,.3)', X(b.x), Y(b.y), 9 * k, 4 * k); fx.disc(x, INK, X(b.x), Y(b.y) - 30 * k, 11 * k); fx.disc(x, '#ffffff', X(b.x), Y(b.y) - 30 * k, 9 * k); fx.disc(x, '#d8e4ff', X(b.x) + 2 * k, Y(b.y) - 28 * k, 5 * k) }
+  ground(x, P, 'up', k, 1)
+  const gust = S.blow > 0 ? Math.sign(S.wind) : 0; for (let i = 0; i < 60; i++) { const f = 0.5 + hash(i) * 0.8, q = (time * 0.09 * f + hash(i + 9)) % 1, a = ((hash(i + 33) + time * (0.02 + gust * 0.5) * f) % 1 + 1) % 1; x.globalAlpha = 0.85; fx.disc(x, '#ffffff', a * w, q * h, 1.2 + f * 1.8); if (gust) fx.line(x, 'rgba(255,255,255,.6)', 1.6, a * w, q * h, a * w - gust * 60 * f, q * h) } x.globalAlpha = 1
+  if (S.rush > 1.2) for (let i = 0; i < 14; i++) { const a = X((hash(i + 3) - 0.5) * 2 * W), q = (time * 2 + hash(i)) % 1, b = lerp(Y(-H), Y(S.edge), q); x.globalAlpha = 0.5; fx.line(x, '#ff9a5a', 3 * k, a, b, a, b - 50 * k) } x.globalAlpha = 1
+  fx.vignette(x, w, h, '#1c1650', 0.38)
+}
+function yak(x, S, y, X, Y, k, t) { const s = (y.r / 36) * k * 0.86, f = Math.floor((t * (y.v * S.rush) * 0.045 + y.w) % 4 + 4) % 4, a = yakSheet(y.c, f), cx = X(y.x), cy = Y(y.y + y.r * 0.45), q = y.fall ?? 0; if (!q) fx.oval(x, 'rgba(70,50,140,.32)', cx, cy, y.r * 1.12 * k, y.r * 0.5 * k); else if (q > 1.6) return; x.save(); x.translate(cx, cy + q * q * 640 * k); if (q) { x.globalAlpha = clamp(1.6 - q, 0, 1); x.rotate(Math.sin(y.id) * q * 0.6) } x.drawImage(a, -68 * s, -116 * s, 136 * s, 124 * s); x.restore() }
+/** Particles that live in the world rather than on the glass. */
+function ground(x, P, layer, k, sq) { x.save(); x.translate(view[1](0), view[2](0)); x.scale(k, k * sq); P.fx.draw(x, layer); x.restore() }
+function one(x, P, S, p, X, Y, k) {
+  const [qx, qy] = P.draws(S, p.i), v = Math.hypot(p.vx, p.vy), trick = p.i === S.rival && S.warn > 0, wind = p.ai?.wind > 0 || trick, cx = X(qx), cy = Y(qy), me = p.i === P.me && !S.demo; fx.oval(x, 'rgba(70,50,140,.34)', cx, cy, 20 * k, 9 * k); x.lineWidth = (me ? 4 : 3) * k; x.strokeStyle = P.seats[p.i]; x.beginPath(); x.ellipse(cx, cy, 24 * k, 12 * k, 0, 0, TAU); x.stroke()
+  x.save(); x.translate(cx, cy + 3 * k - p.air * k); if (wind) x.translate(Math.sin(P.time * 60) * 1.6 * k, 0); const sq = p.ai?.wind > 0 ? 0.82 : 1; x.scale(k * 0.56, k * 0.56 * sq); critter(x, p.c, { t: P.time + p.i, pose: S.done !== undefined && S.win === p.i ? 'cheer' : p.stun > 0 ? 'sad' : p.air > 2 ? 'cheer' : trick ? 'taunt' : v > 30 ? 'run' : 'idle', run: p.step ?? 0, look: clamp(p.vx / 140, -1, 1) || (p.face ?? 1) * 0.3 }); x.restore()
+  if (S.rung && t0(S) < 0.8 && p.i === S.rival) { x.strokeStyle = '#ffd23c'; x.lineWidth = 4 * k; x.globalAlpha = 1 - t0(S) / 0.8; x.beginPath(); x.ellipse(cx, cy, t0(S) * 420 * k, t0(S) * 420 * SQ * k, 0, 0, TAU); x.stroke(); x.globalAlpha = 1 }
+  if (wind) { x.font = `${32 * k}px GameFont`; x.textAlign = 'center'; x.lineWidth = 8 * k; x.lineJoin = 'round'; x.strokeStyle = INK; x.strokeText('!', cx, cy - 78 * k); x.fillStyle = '#ffd23c'; x.fillText('!', cx, cy - 78 * k) }
+}
+const t0 = (S) => S.t - S.rung
+
+/* ---------- music: a march on five notes ---------- */
+const TUNE = [0, , 2, , 4, , 7, , 9, , 7, 4, 7, , , , 12, , 9, , 7, , 4, , 2, , 4, 2, 0, , , ,], TUNE2 = [7, , 7, 9, 12, , 9, , 14, , 12, 9, 7, , , , 9, , 9, 7, 4, , 7, , 2, , 0, 2, 4, , , ,]
+function beat(s, t, play, P) {
+  const i = s % 32, bar = Math.floor(s / 16) % 4, r = [0, -5, -3, -5][bar], live = P.S && !P.S.demo && !kit.open(), n = (Math.floor(s / 32) % 4 > 1 ? TUNE2 : TUNE)[i], q = P.S?.t ?? 0
+  if (s % 4 === 0) { play({ f: fx.hz(r - 26 + (s % 8 ? 7 : 0)), d: 0.22, type: 'triangle', v: 0.2, t }); if (live) play({ f: 92, to: 42, d: 0.16, type: 'sine', v: 0.32, t }) } if (live && (s % 8 === 6 || s % 8 === 7)) play({ f: 130, to: 80, d: 0.09, type: 'sine', v: 0.2, t }); if (s % 4 === 2) play({ n: true, d: 0.04, v: 0.05, f: 6400, type: 'highpass', t }); if (live && q > 20 && s % 2) play({ n: true, d: 0.025, v: 0.03, f: 7400, type: 'highpass', t })
+  if (n !== undefined) { play({ f: fx.hz(n - 2), d: 0.24, type: 'sawtooth', v: 0.022, t }); play({ f: fx.hz(n + 10), d: 0.18, type: 'triangle', v: 0.07, t }) } if (s % 16 === 0) for (const v of [0, 7]) play({ f: fx.hz(r - 14 + v), d: 1.6, type: 'sawtooth', v: 0.012, t })
+}
+
+party({
+  slug: 'yak-attack', title: 'Yak Attack', tagline: 'Hold your ground. It is a narrow ground.', cup: 'Climb the Mountain', cup2: 'Hold the Summit', coach: 'Sherpa Mim', go: 'Yaks!', button: 'Leap', accent: '#ffe08a', ink: INK, barColor: '#2e3a7a',
+  tiers: [{ from: 0, name: 'Base Camp' }, { from: 3, name: 'The Pass' }, { from: 6, name: 'The Summit' }],
+  prize: 'King of the mountain', prize2: 'Yak whisperer', ending: 'Mother Mo knits you a scarf. It takes one yak and all winter.',
+  how: ['Yaks come down the pass and push whatever is in their way off the ledge. Slip through the gaps.', 'Move with the arrow keys, WASD, the mouse held down, or your thumb.', 'Space or the Leap button jumps over a yak, or shoves whoever stands in front of you. Land on a yak and you bounce again.', 'The last one on the ledge wins the round, and two rounds win the match.', 'Every rival has a trick with a warning. Learn it and use it.'],
+  cast: CAST, sync: ['dash', 'stun', 'leap', 'air', 'boing', 'rode'], limit: 66, make, step, think, draw, beat, bpm: 124, size: () => { back = null },
+  on: (P, S, name, d) => P.runOn(S, name, d, RUN(P, S)),
+  portrait: (x, c, o) => critter(x, c, { ...o, look: o.pose === 'taunt' ? 0.6 : 0.3 }),
+  read: (P, S, i) => { const p = S.p[i], s = P.stick([view[1](p.x), view[2](p.y) - 20 * view[0]]); return { x: s.x, y: s.y, a: p.cd <= 0 && !(p.leap > 0) && P.hit() ? 1 : 0 } },
+  onOut: (P, S, i) => { S.p[i].fall = 0; if (!S.demo) { kit.tone({ f: 740, to: 130, d: 0.8, type: 'triangle', v: 0.18 }); fx.kick(0.5); P.slow(0.35, 0.4) } },
+  over: (S, P) => P.alive(S).length <= 1, extra: (S, i) => clamp(300 + (S.p[i].rode ?? 0) * 120 + S.done * 6, 0, 1000),
+})
+</script>
+</body>
+</html>

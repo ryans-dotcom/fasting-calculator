@@ -95,7 +95,7 @@
     /** Takes one of our own characters out of the round. */
     P.out = (S, i, why = '') => {
       const p = S.p[i]; if (p.out !== undefined || !P.mine(i) || S.done || S.demo) { if (S.demo && p.out === undefined) { p.out = S.t; p.why = why; def.onOut?.(P, S, i, why) } return }
-      p.out = S.t; p.why = why; net.send({ k: 'out', i, t: S.t, why, n: S.round }); def.onOut?.(P, S, i, why)
+      p.out = S.t; p.why = why; net.send({ k: 'out', i, t: S.t, why, n: S.round, x: Math.round(p.x), y: Math.round(p.y) }); def.onOut?.(P, S, i, why)
     }
     /** Tells the other computers about something that happened to one of our characters. */
     P.emit = (name, data) => { if (!P.S?.demo) net.send({ k: 'ev', name, data, n: P.S?.round }) }
@@ -104,7 +104,7 @@
     P.shout = (text, o = {}) => { shout = { text, t: 0, life: 1.3, c: '#ffffff', ...o } }
 
     function begin(M, demo) {
-      const S = { t: demo ? 0 : -2.9, seed: M.seed + M.round * 977, round: M.round, demo, n: M.players.length, limit: def.limit ?? 60, hard: !!M.hard, p: M.players.map((q, i) => ({ i, cast: q.cast, c: cast[q.cast], in: { x: 0, y: 0, a: 0 }, pts: 0, ai: {} })) }
+      const S = { t: demo ? 0 : -2.9, seed: M.seed + M.round * 977, round: M.round, demo, n: M.players.length, players: M.players, limit: def.limit ?? 60, hard: !!M.hard, p: M.players.map((q, i) => ({ i, cast: q.cast, c: cast[q.cast], in: { x: 0, y: 0, a: 0 }, pts: 0, ai: {} })) }
       S.rnd = kit.seeded(S.seed); P.S = S; P.M = M; P.fx.list.length = 0; I.hit = 0; I.taps.length = 0; I.stick = null; I.down = false
       P.me = demo ? -1 : M.players.findIndex((q) => q.uid === uid || q.me)
       def.make(S, P, M)
@@ -215,7 +215,7 @@
         case 'round': if (live && m.round > M.round) nextRound(m); break
         case 'over': if (live) matchOver(m); break
         case 'end': if (live) { if (S.done === undefined) finish(m) } break
-        case 'out': if (live && m.n === S.round && S.p[m.i] && S.p[m.i].out === undefined && !P.mine(m.i)) { S.p[m.i].out = m.t; S.p[m.i].why = m.why; def.onOut?.(P, S, m.i, m.why) } break
+        case 'out': if (live && m.n === S.round && S.p[m.i] && S.p[m.i].out === undefined && !P.mine(m.i)) { S.p[m.i].out = m.t; S.p[m.i].why = m.why; if (Number.isFinite(m.x + m.y)) { S.p[m.i].x = m.x; S.p[m.i].y = m.y } def.onOut?.(P, S, m.i, m.why) } break
         case 'ev': if (live && m.n === S.round) def.on?.(P, S, m.name, m.data, from); break
         case 's': if (live && m.n === S.round && S.t >= 0) for (const [i, ...v] of m.q) { if (P.mine(i) || !S.p[i] || S.p[i].out !== undefined) continue; correct(S, S.p[i], v, clamp(S.t - m.t, 0, 0.35)) } break
         case 'wave': q.wave = P.time; lobbyDraw?.(); break
@@ -407,6 +407,31 @@
 
     /* ---------- drawing ---------- */
     /** Fits a stage of w by h into the window, leaving room for the names at the top. Returns [scale, left, top]. */
+    /** Characters on foot: running, dashing into each other, being pushed. o: speed, grip(p), dash, cd, r, pace(p), push, keep(p), bumped(a,b,x,y,force), dashed(p) */
+    P.run = (S, dt, o) => {
+      const top = o.speed ?? 215, R = o.r ?? 21
+      for (const p of S.p) {
+        p.cd = Math.max(0, (p.cd ?? 0) - dt); p.stun = Math.max(0, (p.stun ?? 0) - dt); p.nudge = Math.max(0, (p.nudge ?? 0) - dt); p.dash = Math.max(0, (p.dash ?? 0) - dt)
+        if (p.out !== undefined) continue
+        const grip = (o.grip?.(p) ?? 1) * (p.stun > 0 ? 0.12 : p.dash > 0 ? 0.3 : 1), pace = top * (o.pace?.(p) ?? 1), k = 1 - Math.exp(-dt * 11 * grip)
+        p.vx += (p.in.x * pace - p.vx) * k; p.vy += (p.in.y * pace - p.vy) * k
+        if (p.in.a && p.cd <= 0 && p.stun <= 0) { let dx = p.in.dx ?? p.in.x, dy = p.in.dy ?? p.in.y; if (!dx && !dy) { dx = p.face ?? 1; dy = 0 } const q = Math.hypot(dx, dy) || 1, f = (o.dash ?? 430) * (p.in.p ?? 1); p.vx = (dx / q) * f; p.vy = (dy / q) * f; p.dash = 0.26; p.cd = p.in.cd ?? o.cd ?? 1.1; o.dashed?.(p); if (P.mine(p.i)) P.emit('dash', p.i) }
+        p.x += p.vx * dt; p.y += p.vy * dt; if (Math.abs(p.vx) > 12) p.face = Math.sign(p.vx); p.step = (p.step ?? 0) + Math.hypot(p.vx, p.vy) * dt; o.keep?.(p)
+      }
+      for (let i = 0; i < S.n; i++) for (let j = i + 1; j < S.n; j++) {
+        const a = S.p[i], b = S.p[j]; if (a.out !== undefined || b.out !== undefined || a.air > 14 || b.air > 14) continue
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, r = R * (a.big ?? 1) + R * (b.big ?? 1); if (d >= r) continue
+        const nx = dx / d, ny = dy / d, h = (r - d) / 2; a.x -= nx * h; a.y -= ny * h; b.x += nx * h; b.y += ny * h
+        const shove = (q, n, by) => { const f = (o.push ?? 400) * (o.power?.(by) ?? 1); q.vx = nx * f * n; q.vy = ny * f * n; q.stun = o.daze ?? 0.42; q.nudge = 0.3; q.hitBy = by.i; if (P.mine(by.i) && !P.mine(q.i)) P.emit('hit', [q.i, by.i, q.vx, q.vy]) }
+        const da = a.dash > 0, db = b.dash > 0; if (!da && !db) { o.touch?.(a, b, nx, ny); continue }
+        if (da && b.nudge <= 0) { shove(b, 1, a); if (!db) { a.vx *= 0.25; a.vy *= 0.25; a.dash = 0 } o.bumped?.(a, b, (a.x + b.x) / 2, (a.y + b.y) / 2) } if (db && a.nudge <= 0) { shove(a, -1, b); if (!da) { b.vx *= 0.25; b.vy *= 0.25; b.dash = 0 } o.bumped?.(b, a, (a.x + b.x) / 2, (a.y + b.y) / 2) }
+      }
+    }
+    /** What the others' computers saw. Returns true if it was about running or shoving. */
+    P.runOn = (S, name, d, o) => {
+      if (name === 'dash') { const p = S.p[d]; if (p && !P.mine(d)) { p.dash = 0.26; o.dashed?.(p) } return true }
+      if (name === 'hit') { const [i, j, vx, vy] = d, p = S.p[i], q = S.p[j]; if (p && q && P.mine(i) && p.out === undefined && p.nudge <= 0 && Number.isFinite(vx + vy)) { p.vx = clamp(vx, -900, 900); p.vy = clamp(vy, -900, 900); p.stun = o.daze ?? 0.42; p.nudge = 0.3; p.hitBy = j; o.bumped?.(q, p, (p.x + q.x) / 2, (p.y + q.y) / 2) } return true }
+    }
     P.fit = (w, h, padTop = 74, padBottom = 14) => { const k = Math.min(V.w / w, (V.h - padTop - padBottom) / h); return [k, (V.w - w * k) / 2, padTop + (V.h - padTop - padBottom - h * k) / 2] }
     const faces = new Map()
     const face = (c, sad) => { const k = `${c}${sad}`; let s = faces.get(k); if (!s) { s = fx.sheet(56, 56, (x) => { x.save(); x.beginPath(); x.arc(28, 28, 28, 0, TAU); x.clip(); x.translate(28, 62); x.scale(0.56, 0.56); def.portrait(x, cast[c], { t: 0, pose: sad ? 'sad' : 'idle' }); x.restore() }, 3); faces.set(k, s) } return s }
