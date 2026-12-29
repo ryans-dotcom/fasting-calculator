@@ -1,6 +1,6 @@
 [
  {"slug": "swell", "cuts": [["swell_cathedral_tube", 0.2, 3.4], ["swell_leviathan_29.2", 3.3, 6.5], ["swell_cathedral_44.7", 0, 3.8]]},
- {"slug": "last-train-tokyo", "cuts": [["tokyo_48.3", 0, 4.2], ["tokyo_5.3", 0, 3.8], ["tokyo_20", 0, 5]]},
+ {"slug": "last-train-tokyo", "cuts": [["tokyo_48.3", 0, 4.2], ["tokyo_20", 0, 4.8], ["tokyo_5.3", 0.5, 3.8]]},
  {"slug": "slowlight", "cuts": [["slow_ringed_301_blackhole_77", 1.8, 7.4], ["slow_ringed_301_blackhole_77", 9.6, 17]]},
  {"slug": "dustbowl-dillo", "cuts": [["dillo_Dry-Gulch_1.4", 1.15, 11.3]]},
  {"slug": "foldfall", "cuts": [["fold", 0.3, 12.8]]}
