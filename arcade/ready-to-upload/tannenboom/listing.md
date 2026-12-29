@@ -9,7 +9,7 @@
 | Title | O Tannenboom |
 | Category | Arcade |
 | Built with | Claude |
-| Tags | christmas, launch, cannon, explosions, upgrades, distance, funny, one button |
+| Tags | christmas, launch, cannon, explosions, upgrades, distance, funny, flying |
 | Screen shape | Fits any shape |
 | On phones and tablets | It works with touch |
 | Leaderboard, if asked | Highest score wins, counted in meters |
