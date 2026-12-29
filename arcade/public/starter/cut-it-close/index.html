@@ -130,7 +130,7 @@ function think(P, S, i, who, dt) {
   const h = m.hole, [hx, hy] = holeAt(w, h, seen), gx = hx + m.e[0] * h.r * m.er * 0.7, gy = hy + m.e[1] * h.r * m.er * 0.7, dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy), left = w.hit - t
   if (d > 5) { const k = Math.min(1, d / 16); x = (dx / d) * k; y = (dy / d) * k } if (d > 60 && left < d / 215 && p.cd <= 0) return { x: dx / d, y: dy / d, a: 1 }
   // shove whoever shares the hole
-  if (A.shove && p.cd <= 0 && m.cd <= 0 && left > (A.wind ?? 0.3) + 0.1) for (const q of S.p) { if (q === p || q.out !== undefined || Math.hypot(q.x - p.x, q.y - p.y) > 105 || Math.hypot(q.x - hx, q.y - hy) > h.r + 24) continue; m.cd = 0.5; if (Math.random() < A.shove + hard * 0.2) { m.wind = (A.wind ?? 0.3) * (hard ? 0.75 : 1); m.at = q.i; m.aim = [q.x + q.vx * 0.12 - p.x, q.y + q.vy * 0.12 - p.y]; if (who.rival) P.tell() } break }
+  if (A.shove && p.cd <= 0 && m.cd <= 0 && left > (A.wind ?? 0.3) + 0.1) for (const q of P.near(S, p)) { if (q === p || q.out !== undefined || Math.hypot(q.x - p.x, q.y - p.y) > 105 || Math.hypot(q.x - hx, q.y - hy) > h.r + 24) continue; m.cd = 0.5; if (Math.random() < A.shove + hard * 0.2) { m.wind = (A.wind ?? 0.3) * (hard ? 0.75 : 1); m.at = q.i; m.aim = [q.x + q.vx * 0.12 - p.x, q.y + q.vy * 0.12 - p.y]; if (who.rival) P.tell() } break }
   return { x, y, a }
 }
 

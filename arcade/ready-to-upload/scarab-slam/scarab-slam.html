@@ -342,6 +342,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
     P.total = () => Object.values(save.best).reduce((a, b) => a + b, 0)
 
     /* ---------- pictures of the cast ---------- */
+    const small = () => (V.h < 760 ? 58 : 84)
     const thumb = (i, size, pose = 'idle', dark = false) => {
       const c = fx.sheet(size, size, (x) => { x.translate(size / 2, size * 0.93); const k = size / 128; x.scale(k, k); def.portrait(x, cast[i], { t: 0.6, pose, me: false }) }, 2)
       c.style.cssText = `width:${size}px;height:${size}px;display:block${dark ? ';filter:brightness(0) opacity(.45)' : ''}`
@@ -410,7 +411,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
     /** Takes one of our own characters out of the round. */
     P.out = (S, i, why = '') => {
       const p = S.p[i]; if (p.out !== undefined || !P.mine(i) || S.done || S.demo) { if (S.demo && p.out === undefined) { p.out = S.t; p.why = why; def.onOut?.(P, S, i, why) } return }
-      p.out = S.t; p.why = why; net.send({ k: 'out', i, t: S.t, why, n: S.round }); def.onOut?.(P, S, i, why)
+      p.out = S.t; p.why = why; net.send({ k: 'out', i, t: S.t, why, n: S.round, x: Math.round(p.x), y: Math.round(p.y) }); def.onOut?.(P, S, i, why)
     }
     /** Tells the other computers about something that happened to one of our characters. */
     P.emit = (name, data) => { if (!P.S?.demo) net.send({ k: 'ev', name, data, n: P.S?.round }) }
@@ -419,7 +420,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
     P.shout = (text, o = {}) => { shout = { text, t: 0, life: 1.3, c: '#ffffff', ...o } }
 
     function begin(M, demo) {
-      const S = { t: demo ? 0 : -2.9, seed: M.seed + M.round * 977, round: M.round, demo, n: M.players.length, limit: def.limit ?? 60, hard: !!M.hard, p: M.players.map((q, i) => ({ i, cast: q.cast, c: cast[q.cast], in: { x: 0, y: 0, a: 0 }, pts: 0, ai: {} })) }
+      const S = { t: demo ? 0 : -2.9, seed: M.seed + M.round * 977, round: M.round, demo, n: M.players.length, players: M.players, limit: def.limit ?? 60, hard: !!M.hard, p: M.players.map((q, i) => ({ i, cast: q.cast, c: cast[q.cast], in: { x: 0, y: 0, a: 0 }, pts: 0, ai: {} })) }
       S.rnd = kit.seeded(S.seed); P.S = S; P.M = M; P.fx.list.length = 0; I.hit = 0; I.taps.length = 0; I.stick = null; I.down = false
       P.me = demo ? -1 : M.players.findIndex((q) => q.uid === uid || q.me)
       def.make(S, P, M)
@@ -530,7 +531,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
         case 'round': if (live && m.round > M.round) nextRound(m); break
         case 'over': if (live) matchOver(m); break
         case 'end': if (live) { if (S.done === undefined) finish(m) } break
-        case 'out': if (live && m.n === S.round && S.p[m.i] && S.p[m.i].out === undefined && !P.mine(m.i)) { S.p[m.i].out = m.t; S.p[m.i].why = m.why; def.onOut?.(P, S, m.i, m.why) } break
+        case 'out': if (live && m.n === S.round && S.p[m.i] && S.p[m.i].out === undefined && !P.mine(m.i)) { S.p[m.i].out = m.t; S.p[m.i].why = m.why; if (Number.isFinite(m.x + m.y)) { S.p[m.i].x = m.x; S.p[m.i].y = m.y } def.onOut?.(P, S, m.i, m.why) } break
         case 'ev': if (live && m.n === S.round) def.on?.(P, S, m.name, m.data, from); break
         case 's': if (live && m.n === S.round && S.t >= 0) for (const [i, ...v] of m.q) { if (P.mine(i) || !S.p[i] || S.p[i].out !== undefined) continue; correct(S, S.p[i], v, clamp(S.t - m.t, 0, 0.35)) } break
         case 'wave': q.wave = P.time; lobbyDraw?.(); break
@@ -542,7 +543,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
     function correct(S, p, v, age) {
       const from = P.draws(S, p.i), n = fields.length
       if (fields.some((f, j) => typeof p[f] === 'number' && !Number.isFinite(v[j]))) return
-      fields.forEach((f, j) => { p[f] = v[j] }); p.in = { x: v[n] || 0, y: v[n + 1] || 0, a: 0 }
+      fields.forEach((f, j) => { p[f] = v[j] }); def.got?.(S, p); p.in = { x: v[n] || 0, y: v[n + 1] || 0, a: 0 }
       p.x += p.vx * age; p.y += p.vy * age
       p._x = from[0] - p.x; p._y = from[1] - p.y; if (Math.hypot(p._x, p._y) > (def.jump ?? 160)) p._x = p._y = 0
     }
@@ -599,7 +600,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
     function choose(head, go, back) {
       const grid = el('div', 'cast')
       cast.forEach((c, i) => {
-        const ok = usable(i), b = el('button', `who${i === save.pick ? ' on' : ''}`, thumb(i, 84, 'idle', !ok), el('b', '', ok ? c.name : '?')); b.type = 'button'
+        const ok = usable(i), b = el('button', `who${i === save.pick ? ' on' : ''}`, thumb(i, small(), 'idle', !ok), el('b', '', ok ? c.name : '?')); b.type = 'button'
         b.setAttribute('aria-label', ok ? c.name : `Beat ${c.name} to play as them`); b.disabled = !ok
         b.addEventListener('click', () => { save.pick = i; keep(); for (const o of grid.children) o.classList.toggle('on', o === b); kit.tone({ f: 420 + i * 40, d: 0.09, type: 'triangle', v: 0.18 }) })
         b.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() }); grid.append(b)
@@ -621,7 +622,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
         const row = el('div', 'tier', el('h2', '', t.name)), line = el('div', 'cast')
         cast.forEach((c, i) => {
           if (tier(i) !== t) return
-          const open = i <= save.rung, b = el('button', `who${i === now ? ' on' : ''}${i < save.rung ? ' won' : ''}`, thumb(i, V.h < 760 ? 58 : 84, i < save.rung ? 'sad' : 'idle', !open && !save.hard), el('b', '', open || save.hard ? c.name : '?'), el('i', '', save.best[(save.hard ? 'h' : '') + i] ? save.best[(save.hard ? 'h' : '') + i].toLocaleString('en-US') : i === now ? 'Next' : ''))
+          const open = i <= save.rung, b = el('button', `who${i === now ? ' on' : ''}${i < save.rung ? ' won' : ''}`, thumb(i, small(), i < save.rung ? 'sad' : 'idle', !open && !save.hard), el('b', '', open || save.hard ? c.name : '?'), el('i', '', save.best[(save.hard ? 'h' : '') + i] ? save.best[(save.hard ? 'h' : '') + i].toLocaleString('en-US') : i === now ? 'Next' : ''))
           b.type = 'button'; b.disabled = !open; b.setAttribute('aria-label', open ? `Play ${c.name}` : 'Locked')
           b.addEventListener('click', () => fx.close(screen, () => { screen = null; fight(i) })); b.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() }); line.append(b)
         })
@@ -644,7 +645,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
       const won = m.winner === P.me; tools.hidden = true
       if (M.kind === 'ladder') return ladderResult(M, won)
       const order = M.players.map((_, i) => i).sort((a, b) => M.wins[b] - M.wins[a] || (b === m.winner) - (a === m.winner)), list = el('div', 'cast podium')
-      order.forEach((i, r) => { const d = el('div', `who${i === P.me ? ' on' : ''}`, thumb(M.players[i].cast, r ? 84 : 116, r ? 'sad' : 'cheer'), el('b', '', i === P.me ? 'You' : cast[M.players[i].cast].name), el('i', '', `${M.wins[i]} ${M.wins[i] === 1 ? 'round' : 'rounds'}`)); d.style.setProperty('--seat', SEATS[i]); list.append(d) })
+      order.forEach((i, r) => { const d = el('div', `who${i === P.me ? ' on' : ''}`, thumb(M.players[i].cast, r ? small() : small() * 1.35, r ? 'sad' : 'cheer'), el('b', '', i === P.me ? 'You' : cast[M.players[i].cast].name), el('i', '', `${M.wins[i]} ${M.wins[i] === 1 ? 'round' : 'rounds'}`)); d.style.setProperty('--seat', SEATS[i]); list.append(d) })
       ;(won ? cheer : sigh)()
       const online = !!net.room, back = () => { P.M = null; if (net.room) { demo(); lobby() } else title() }
       if (M.kind === 'party' && won) { const b = 400; if (b > (save.best.party ?? 0)) { save.best.party = b; keep() } fx.post(P.total()) }
@@ -708,7 +709,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
         const all = people(), boss = net.boss(), busy = all.some((q) => q.busy)
         start.hidden = !boss || busy; info.textContent = busy ? 'They are in the middle of a match. You are in the next one.' : !boss ? 'Waiting for the first player to start' : all.length < 4 ? 'Bots take the empty places' : 'Everyone is here'
         const key = JSON.stringify(all.map((q) => [q.uid, q.cast, waving(q)])); if (key === was) return; was = key
-        seats.replaceChildren(...[0, 1, 2, 3].map((i) => { const q = all[i], d = el('div', `who${q?.me ? ' on' : ''}${q ? '' : ' empty'}`, ...(q ? [thumb(q.cast, 84, waving(q) ? 'cheer' : 'idle'), el('b', '', q.me ? 'You' : `Player ${i + 1}`)] : [el('b', '', 'Bot')])); d.style.setProperty('--seat', SEATS[i]); return d }))
+        seats.replaceChildren(...[0, 1, 2, 3].map((i) => { const q = all[i], d = el('div', `who${q?.me ? ' on' : ''}${q ? '' : ' empty'}`, ...(q ? [thumb(q.cast, small(), waving(q) ? 'cheer' : 'idle'), el('b', '', q.me ? 'You' : `Player ${i + 1}`)] : [el('b', '', 'Bot')])); d.style.setProperty('--seat', SEATS[i]); return d }))
       }
       const waving = (q) => P.time - (q.me ? mine : net.peers.get(q.id)?.wave ?? -9) < 1.2
       lobbyDraw(); net.room?.list(true && net.stranger)
@@ -722,6 +723,35 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
 
     /* ---------- drawing ---------- */
     /** Fits a stage of w by h into the window, leaving room for the names at the top. Returns [scale, left, top]. */
+    /** Characters on foot: running, dashing into each other, being pushed. o: speed, grip(p), dash, cd, r, pace(p), push, keep(p), bumped(a,b,x,y,force), dashed(p) */
+    P.run = (S, dt, o) => {
+      const top = o.speed ?? 215, R = o.r ?? 21
+      for (const p of S.p) {
+        p.cd = Math.max(0, (p.cd ?? 0) - dt); p.stun = Math.max(0, (p.stun ?? 0) - dt); p.nudge = Math.max(0, (p.nudge ?? 0) - dt); p.dash = Math.max(0, (p.dash ?? 0) - dt)
+        if (p.out !== undefined) continue
+        const grip = (o.grip?.(p) ?? 1) * (p.stun > 0 ? 0.12 : p.dash > 0 ? 0.3 : 1), pace = top * (o.pace?.(p) ?? 1), k = 1 - Math.exp(-dt * 11 * grip)
+        p.vx += (p.in.x * pace - p.vx) * k; p.vy += (p.in.y * pace - p.vy) * k
+        if (p.in.a && p.cd <= 0 && p.stun <= 0) { let dx = p.in.dx ?? p.in.x, dy = p.in.dy ?? p.in.y; if (!dx && !dy) { dx = p.face ?? 1; dy = 0 } const q = Math.hypot(dx, dy) || 1, f = (o.dash ?? 430) * (p.in.p ?? 1); p.vx = (dx / q) * f; p.vy = (dy / q) * f; p.dash = 0.26; p.cd = p.in.cd ?? o.cd ?? 1.1; o.dashed?.(p); if (P.mine(p.i)) P.emit('dash', p.i) }
+        p.x += p.vx * dt; p.y += p.vy * dt; if (Math.abs(p.vx) > 12) p.face = Math.sign(p.vx); p.step = (p.step ?? 0) + Math.hypot(p.vx, p.vy) * dt; o.keep?.(p)
+      }
+      // Whoever is sorted out first in a crowd gets pushed about the most, so take turns.
+      const from = Math.round(S.t / H) % S.n
+      for (let g = 0; g < S.n; g++) for (let h = g + 1; h < S.n; h++) {
+        const i = (g + from) % S.n, j = (h + from) % S.n, a = S.p[i], b = S.p[j]; if (a.out !== undefined || b.out !== undefined || a.air > 14 || b.air > 14) continue
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, r = R * (a.big ?? 1) + R * (b.big ?? 1); if (d >= r) continue
+        const nx = dx / d, ny = dy / d, half = (r - d) / 2; a.x -= nx * half; a.y -= ny * half; b.x += nx * half; b.y += ny * half
+        const shove = (q, n, by) => { const f = (o.push ?? 400) * (o.power?.(by) ?? 1); q.vx = nx * f * n; q.vy = ny * f * n; q.stun = o.daze ?? 0.42; q.nudge = 0.3; q.hitBy = by.i; if (P.mine(by.i) && !P.mine(q.i)) P.emit('hit', [q.i, by.i, q.vx, q.vy]) }
+        const da = a.dash > 0, db = b.dash > 0; if (!da && !db) { o.touch?.(a, b, nx, ny); continue }
+        if (da && b.nudge <= 0) { shove(b, 1, a); if (!db) { a.vx *= 0.25; a.vy *= 0.25; a.dash = 0 } o.bumped?.(a, b, (a.x + b.x) / 2, (a.y + b.y) / 2) } if (db && a.nudge <= 0) { shove(a, -1, b); if (!da) { b.vx *= 0.25; b.vy *= 0.25; b.dash = 0 } o.bumped?.(b, a, (a.x + b.x) / 2, (a.y + b.y) / 2) }
+      }
+    }
+    /** Everyone else still playing, nearest first, so that bots do not always pick on the same seat. */
+    P.near = (S, p) => S.p.filter((q) => q !== p && q.out === undefined).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))
+    /** What the others' computers saw. Returns true if it was about running or shoving. */
+    P.runOn = (S, name, d, o) => {
+      if (name === 'dash') { const p = S.p[d]; if (p && !P.mine(d)) { p.dash = 0.26; o.dashed?.(p) } return true }
+      if (name === 'hit') { const [i, j, vx, vy] = d, p = S.p[i], q = S.p[j]; if (p && q && P.mine(i) && p.out === undefined && p.nudge <= 0 && Number.isFinite(vx + vy)) { p.vx = clamp(vx, -900, 900); p.vy = clamp(vy, -900, 900); p.stun = o.daze ?? 0.42; p.nudge = 0.3; p.hitBy = j; o.bumped?.(q, p, (p.x + q.x) / 2, (p.y + q.y) / 2) } return true }
+    }
     P.fit = (w, h, padTop = 74, padBottom = 14) => { const k = Math.min(V.w / w, (V.h - padTop - padBottom) / h); return [k, (V.w - w * k) / 2, padTop + (V.h - padTop - padBottom - h * k) / 2] }
     const faces = new Map()
     const face = (c, sad) => { const k = `${c}${sad}`; let s = faces.get(k); if (!s) { s = fx.sheet(56, 56, (x) => { x.save(); x.beginPath(); x.arc(28, 28, 28, 0, TAU); x.clip(); x.translate(28, 62); x.scale(0.56, 0.56); def.portrait(x, cast[c], { t: 0, pose: sad ? 'sad' : 'idle' }); x.restore() }, 3); faces.set(k, s) } return s }
@@ -734,7 +764,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
         x.globalAlpha = p.out !== undefined ? 0.5 : 1
         x.fillStyle = fx.a(def.barColor ?? '#1a1030', 0.72); fx.round(x, px + 2, 7, each - 4, r * 2 + 6, r + 3); x.fill()
         fx.disc(x, SEATS[i], cx, cy, r + 2); fx.disc(x, '#fff6e4', cx, cy, r - 0.5); x.drawImage(face(p.cast, p.out !== undefined), cx - r, cy - r, r * 2, r * 2)
-        const tx = flip ? cx - r - 9 : cx + r + 8, name = q.uid === uid || q.me ? 'You' : cast[p.cast].name
+        const tx = flip ? cx - r - 9 : cx + r + 8, name = q.uid === uid || q.me ? 'You' : tight && n > 2 ? cast[p.cast].name.split(' ')[0] : cast[p.cast].name
         x.textAlign = flip ? 'right' : 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffffff'
         let fs = tight ? 13 : 18; x.font = `${fs}px GameFont, sans-serif`; const room = each - r * 2 - 22; while (x.measureText(name).width > room && fs > 9) { fs--; x.font = `${fs}px GameFont, sans-serif` }
         x.fillText(name, tx, cy - 2)
@@ -788,7 +818,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
       body .scr.long{background:var(--deep,var(--veil));gap:min(2.2vh,14px)}body .scr.long h1{font-size:clamp(28px,6.4vmin,60px)}body .scr button.alt{text-shadow:none}
       body .scr h2{font:400 clamp(16px,2.8vmin,22px)/1 GameFont,sans-serif;margin:0;opacity:.9}
       body .scr .cast{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-      body .scr .who,body .scr button.who{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:92px;padding:8px 6px 9px;margin:0;border-radius:14px;background:var(--card,rgb(255 255 255/.16));color:var(--card-fg,#fff);border:3px solid transparent;font-size:16px;line-height:1.1;box-sizing:border-box}
+      body .scr .who,body .scr button.who{display:flex;flex-direction:column;align-items:center;gap:2px;width:112px;padding:8px 4px 9px;margin:0;border-radius:14px;background:var(--card,rgb(255 255 255/.16));color:var(--card-fg,#fff);border:3px solid transparent;font-size:16px;line-height:1.1;box-sizing:border-box}
       body .scr .who b{font:400 16px/1.1 GameFont,sans-serif}body .scr .who i{font:600 13px/1.2 system-ui,sans-serif;font-style:normal;opacity:.85;min-height:1em}
       body .scr .who.on{border-color:var(--title,#fff);background:var(--card-on,rgb(255 255 255/.3))}body .scr button.who:disabled{cursor:default;opacity:.6;filter:none}
       body .scr .who.won{opacity:.92}body .scr .podium .who,body .scr .seats .who{border-color:var(--seat,transparent)}body .scr .seats .who{min-height:126px;justify-content:flex-end}body .scr .seats .empty{opacity:.55;border-style:dashed;justify-content:center}
@@ -803,7 +833,7 @@ body .title p { text-shadow: 0 2px 8px rgb(40 0 40 / .9); font-weight: 600 }
       .tools{position:fixed;left:10px;bottom:10px;z-index:8}.tools[hidden]{display:none}.tools button{border:0;background:rgb(0 0 0/.28);color:#fff;border-radius:9px;font:600 12px/1 system-ui;padding:9px 11px;cursor:pointer}
       .act{position:fixed;right:22px;bottom:64px;z-index:7;width:96px;height:96px;border-radius:50%;border:4px solid #fff;background:var(--btn,#fff);color:var(--btn-fg,#111);font:400 20px/1 GameFont,sans-serif;touch-action:none;opacity:.92;padding:0}.act[hidden]{display:none}.act:active{transform:scale(.93)}
       @media(max-height:480px){body .scr{gap:8px;padding:10px}body .vsmenu .bill b{font-size:30px}body .scr button{padding:.55em 1.2em}.act{bottom:46px;width:82px;height:82px}body .vsmenu .bill{gap:2px}}
-      @media(max-width:480px){body .scr .who,body .scr button.who{min-width:80px;padding:6px 3px}}`
+      @media(max-width:480px){body .scr .who,body .scr button.who{width:81px;padding:6px 2px}body .scr .who b{font-size:14px}}`
     D.head.append(css)
     if (def.beat) fx.music(def.bpm ?? 120, (s, t, play) => def.beat(s, t, play, P))
     window.P = P // for tests
@@ -888,7 +918,8 @@ const CAST = [
 ]
 
 /* ---------- the rules ---------- */
-const edge = (S) => RINGS[FALL.filter((f) => S.t >= f).length]
+/** How far out the floor goes. Once only the heart is left, it melts too. */
+const edge = (S) => { const n = FALL.filter((f) => S.t >= f).length; return n < 3 ? RINGS[n] : Math.max(34, 118 - Math.max(0, S.t - 33) * 3.2) }
 const mass = (p) => (p.r / 32) ** 2 * (p.fat ?? 1)
 function make(S, P) {
   S.p.forEach((p, i) => { const q = (i / S.n) * TAU + (S.n === 2 ? 0 : -Math.PI / 4) + Math.PI, d = S.n === 2 ? 150 : 165; p.x = Math.cos(q) * d; p.y = Math.sin(q) * d; p.vx = p.vy = 0; p.r = 32; p.roll = 0; p.cd = 0; p.look = -Math.sign(p.x); p.fat = S.n === 2 && i === 1 && !S.demo ? p.c.ai.fat ?? 1 : 1; p.stun = 0; p.fall = 0; p.nudge = 0 })
@@ -1021,13 +1052,13 @@ function draw(x, P, S) {
   const now = FALL.filter((f) => S.t >= f).length
   // Rings that are gone, still falling.
   FALL.forEach((f, n) => { const q = S.t - f; if (q >= 0 && q < 1.5) ringDown(x, X, Y, k, n, q) })
-  const R = RINGS[now], soon = FALL[now] !== undefined ? FALL[now] - S.t : 9
+  const R = edge(S), soon = FALL[now] !== undefined ? FALL[now] - S.t : 9
   // the side of the disc
   const deep = 46 * k, gs = x.createLinearGradient(X(-R), 0, X(R), 0); gs.addColorStop(0, '#6a2440'); gs.addColorStop(0.35, '#d88034'); gs.addColorStop(0.55, '#ffd27a'); gs.addColorStop(1, '#7a2a40')
   x.fillStyle = gs; x.beginPath(); x.ellipse(X(0), Y(0), R * k, R * k * SQ, 0, 0, Math.PI); x.lineTo(X(-R * 0.86), Y(0) + deep); x.ellipse(X(0), Y(0) + deep, R * 0.86 * k, R * 0.86 * k * SQ, 0, Math.PI, 0, true); x.fill()
   x.strokeStyle = al('#5a1a34', 0.45); x.lineWidth = 2 * k; for (let i = 1; i < 16; i++) { const q = (i / 16) * Math.PI; x.beginPath(); x.moveTo(X(Math.cos(q) * R), Y(Math.sin(q) * R)); x.lineTo(X(Math.cos(q) * R * 0.86), Y(Math.sin(q) * R * 0.86) + deep); x.stroke() }
   fx.glow(x, '#ffb040', X(0), Y(0) + deep + R * 0.62 * k * SQ, 130 * k, 0.5)
-  for (let n = 3; n >= now; n--) { const T = tops[n], w = T.w * k, shaky = n === now && soon < 3.2 ? (3.2 - soon) * 1.3 : 0, dx = shaky ? Math.sin(time * 61) * shaky * k : 0; x.drawImage(T, X(0) - w / 2 + dx, Y(0) - (w * SQ) / 2 + (shaky ? Math.cos(time * 53) * shaky * 0.5 * k : 0), w, w * SQ) }
+  for (let n = 3; n >= now; n--) { const T = tops[n], w = T.w * k * (now === 3 ? R / 118 : 1), shaky = n === now && soon < 3.2 ? (3.2 - soon) * 1.3 : 0, dx = shaky ? Math.sin(time * 61) * shaky * k : 0; x.drawImage(T, X(0) - w / 2 + dx, Y(0) - (w * SQ) / 2 + (shaky ? Math.cos(time * 53) * shaky * 0.5 * k : 0), w, w * SQ) }
   if (soon < 3.2 && !S.done) { x.globalAlpha = 0.28 + Math.sin(time * 9) * 0.18; x.strokeStyle = '#d81a3e'; const ri = RINGS[now + 1], mid = (R + ri) / 2; x.lineWidth = (R - ri) * k * 0.82; x.beginPath(); x.ellipse(X(0), Y(0), mid * k, mid * k * SQ, 0, 0, TAU); x.stroke(); x.globalAlpha = 1 }
   // particles that live on the disc
   x.save(); x.translate(X(0), Y(0)); x.scale(k, k * SQ); P.fx.draw(x, 'w'); x.restore()

@@ -418,15 +418,19 @@
         if (p.in.a && p.cd <= 0 && p.stun <= 0) { let dx = p.in.dx ?? p.in.x, dy = p.in.dy ?? p.in.y; if (!dx && !dy) { dx = p.face ?? 1; dy = 0 } const q = Math.hypot(dx, dy) || 1, f = (o.dash ?? 430) * (p.in.p ?? 1); p.vx = (dx / q) * f; p.vy = (dy / q) * f; p.dash = 0.26; p.cd = p.in.cd ?? o.cd ?? 1.1; o.dashed?.(p); if (P.mine(p.i)) P.emit('dash', p.i) }
         p.x += p.vx * dt; p.y += p.vy * dt; if (Math.abs(p.vx) > 12) p.face = Math.sign(p.vx); p.step = (p.step ?? 0) + Math.hypot(p.vx, p.vy) * dt; o.keep?.(p)
       }
-      for (let i = 0; i < S.n; i++) for (let j = i + 1; j < S.n; j++) {
-        const a = S.p[i], b = S.p[j]; if (a.out !== undefined || b.out !== undefined || a.air > 14 || b.air > 14) continue
+      // Whoever is sorted out first in a crowd gets pushed about the most, so take turns.
+      const from = Math.round(S.t / H) % S.n
+      for (let g = 0; g < S.n; g++) for (let h = g + 1; h < S.n; h++) {
+        const i = (g + from) % S.n, j = (h + from) % S.n, a = S.p[i], b = S.p[j]; if (a.out !== undefined || b.out !== undefined || a.air > 14 || b.air > 14) continue
         const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, r = R * (a.big ?? 1) + R * (b.big ?? 1); if (d >= r) continue
-        const nx = dx / d, ny = dy / d, h = (r - d) / 2; a.x -= nx * h; a.y -= ny * h; b.x += nx * h; b.y += ny * h
+        const nx = dx / d, ny = dy / d, half = (r - d) / 2; a.x -= nx * half; a.y -= ny * half; b.x += nx * half; b.y += ny * half
         const shove = (q, n, by) => { const f = (o.push ?? 400) * (o.power?.(by) ?? 1); q.vx = nx * f * n; q.vy = ny * f * n; q.stun = o.daze ?? 0.42; q.nudge = 0.3; q.hitBy = by.i; if (P.mine(by.i) && !P.mine(q.i)) P.emit('hit', [q.i, by.i, q.vx, q.vy]) }
         const da = a.dash > 0, db = b.dash > 0; if (!da && !db) { o.touch?.(a, b, nx, ny); continue }
         if (da && b.nudge <= 0) { shove(b, 1, a); if (!db) { a.vx *= 0.25; a.vy *= 0.25; a.dash = 0 } o.bumped?.(a, b, (a.x + b.x) / 2, (a.y + b.y) / 2) } if (db && a.nudge <= 0) { shove(a, -1, b); if (!da) { b.vx *= 0.25; b.vy *= 0.25; b.dash = 0 } o.bumped?.(b, a, (a.x + b.x) / 2, (a.y + b.y) / 2) }
       }
     }
+    /** Everyone else still playing, nearest first, so that bots do not always pick on the same seat. */
+    P.near = (S, p) => S.p.filter((q) => q !== p && q.out === undefined).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))
     /** What the others' computers saw. Returns true if it was about running or shoving. */
     P.runOn = (S, name, d, o) => {
       if (name === 'dash') { const p = S.p[d]; if (p && !P.mine(d)) { p.dash = 0.26; o.dashed?.(p) } return true }

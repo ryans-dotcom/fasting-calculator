@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lilypanic</title>
+<meta name="claude:search" content="Quick-thinking party game for one to four players. Frogs crowd onto glowing lily pads in a moonlit pond. A heron holds up a flower, and every pad without that flower sinks. Remember, leap and shove your way past eight pond rivals, or play online with a room code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Lettering: Gorditas by Gustavo Dipre, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2) format("woff2"); font-display: block }
+:root { --bg: #04243a; --fg: #eafff6; --title: #b8ffd0; --veil: rgb(4 30 52 / .5); --deep: rgb(4 28 50 / .88); --btn: #ff6aa8; --btn-fg: #33051f; --alt: rgb(18 92 104 / .95); --card: rgb(150 255 220 / .15); --card-on: rgb(150 255 220 / .34) }
+body .title { background: linear-gradient(rgb(4 30 52 / .05), rgb(4 30 52 / .55)) }
+body .title h1 { font-size: clamp(56px, min(24vmin, 18vw), 212px); color: #d8ffd0; text-shadow: 0 3px 0 #4fd89a, 0 7px 0 #0f7a78, 0 0 44px rgb(120 255 200 / .7), 0 16px 34px rgb(0 10 30 / .9) }
+body .title p { text-shadow: 0 2px 8px rgb(0 14 34 / .95); font-weight: 600 }
+</style>
+</head>
+<body>
+<script src="kit.js"></script>
+<script src="fx.js"></script>
+<script src="party.js"></script>
+<script>
+const { TAU, clamp, lerp } = kit, { mix, a: al, hash } = fx
+const RING = 119, PAD = 61, EDGE = 192, INK = '#0a2440'
+let SQ = 0.64
+
+/* ---------- flowers: every one differs in color and in shape ---------- */
+const FLOWERS = [
+  { name: 'Rose', c: '#ff5d8a', d: '#c81e5a', n: 7, w: 0.44, l: 0.92, two: 1 }, { name: 'Star', c: '#ffe04a', d: '#e8982a', n: 5, w: 0.27, l: 1.08, sharp: 1 }, { name: 'Daisy', c: '#ffffff', d: '#a8c8f0', n: 13, w: 0.15, l: 1.02 },
+  { name: 'Clover', c: '#6af07a', d: '#1f9a5a', n: 4, w: 0.5, l: 0.94, heart: 1 }, { name: 'Bluebell', c: '#5ab8ff', d: '#1f5ae0', n: 3, w: 0.42, l: 1.06, sharp: 1, two: 1 }, { name: 'Violet', c: '#c08aff', d: '#6a2ad8', n: 5, w: 0.44, l: 0.92 }, { name: 'Tiger', c: '#ff9a3c', d: '#d8401f', n: 6, w: 0.24, l: 1.08, sharp: 1, dots: 1 },
+]
+function flower(x, i, r, open = 1, t = 0) {
+  const f = FLOWERS[i], q = 0.26 + open * 0.74; x.save(); x.scale(r, r); x.lineJoin = 'round'
+  if (open < 0.15) { for (const [w, c] of [[0.52, INK], [0.42, '#5ac88a']]) { x.beginPath(); x.moveTo(0, -w * 1.5); x.quadraticCurveTo(w * 1.3, 0, 0, w * 1.1); x.quadraticCurveTo(-w * 1.3, 0, 0, -w * 1.5); x.fillStyle = c; x.fill() } x.restore(); return }
+  const petal = (a, l, w, c, k) => { x.save(); x.rotate(a); x.beginPath(); x.moveTo(0, 0); if (f.heart) { x.bezierCurveTo(-w * 1.3, -l * 0.35, -w * 1.1, -l * 1.15, 0, -l * 0.86); x.bezierCurveTo(w * 1.1, -l * 1.15, w * 1.3, -l * 0.35, 0, 0) } else if (f.sharp) { x.quadraticCurveTo(-w * 1.35, -l * 0.5, 0, -l); x.quadraticCurveTo(w * 1.35, -l * 0.5, 0, 0) } else { x.bezierCurveTo(-w * 1.3, -l * 0.35, -w * 1.1, -l, 0, -l); x.bezierCurveTo(w * 1.1, -l, w * 1.3, -l * 0.35, 0, 0) } x.closePath(); if (k) { x.strokeStyle = INK; x.lineWidth = 0.17; x.stroke() } x.fillStyle = c; x.fill(); x.restore() }
+  for (const s of f.two ? [1, 0.62] : [1]) { for (const pass of [1, 0]) for (let j = 0; j < f.n; j++) { const a = (j / f.n) * TAU + (s < 1 ? Math.PI / f.n : 0) + Math.sin(t + i) * 0.04; petal(a, f.l * s * q, f.w * s * q, pass ? INK : s < 1 ? mix(f.c, '#ffffff', 0.35) : f.c, pass); if (!pass) petal(a, f.l * s * q * 0.62, f.w * s * q * 0.4, f.d) } }
+  if (f.dots) for (let j = 0; j < 6; j++) { const a = (j / 6) * TAU; fx.disc(x, '#5a1230', Math.sin(a) * 0.62 * q, -Math.cos(a) * 0.62 * q, 0.06) }
+  fx.disc(x, INK, 0, 0, 0.27); fx.disc(x, i === 1 ? '#ff8a3c' : '#ffe04a', 0, 0, 0.2); fx.disc(x, '#ffffff', -0.06, -0.07, 0.07); x.restore()
+}
+
+/* ---------- pond folk ---------- */
+const fill = (x, c, w) => { x.lineJoin = 'round'; if (w) { x.strokeStyle = INK; x.lineWidth = w; x.stroke() } x.fillStyle = c; x.fill() }
+function folk(x, c, o = {}) {
+  const { t = 0, pose = 'idle', look = 0.3, air = 0 } = o, hop = pose === 'cheer' ? Math.abs(Math.sin(t * 6)) * 14 : pose === 'run' ? Math.abs(Math.sin(t * 11)) * 9 : 0, sq = 1 + (pose === 'run' ? Math.sin(t * 22) * 0.05 : Math.sin(t * 2.6) * 0.02), blink = Math.sin(t * 1.7 + c.s) > 0.985, sad = pose === 'sad', flat = pose === 'flat'
+  x.save(); x.lineCap = x.lineJoin = 'round'; x.translate(0, -hop); x.scale(1 / sq, sq)
+  if (c.kind === 'heron') return heron(x, c, o, blink), x.restore()
+  if (c.tail) { x.beginPath(); x.moveTo(-12, -26); x.bezierCurveTo(-62, -22, -52, 8 + Math.sin(t * 3) * 6, -76, -20 + Math.sin(t * 3) * 9); x.bezierCurveTo(-56, 26, -20, 8, 0, -6); x.closePath(); fill(x, c.c2, 7) }
+  if (c.kind === 'moth') for (const s of [-1, 1]) { x.save(); x.scale(s * (1 + Math.sin(t * (pose === 'cheer' ? 16 : 3)) * 0.08), 1); x.beginPath(); x.moveTo(10, -62); x.bezierCurveTo(44, -122, 82, -96, 66, -58); x.bezierCurveTo(62, -40, 58, -20, 66, 0); x.bezierCurveTo(44, 0, 30, -18, 10, -28); x.closePath(); fill(x, c.c2, 7); fx.disc(x, '#ffffff', 50, -76, 9); fx.disc(x, c.c1, 50, -76, 5.5); fx.disc(x, '#ffb8f0', 44, -34, 6); x.restore() }
+  if (c.kind === 'turtle') { x.beginPath(); x.ellipse(-6, -36, 43, 36, 0, 0, TAU); fill(x, c.c2, 8); for (const [a, b] of [[-32, -44], [-22, -62], [24, -58], [-36, -24]]) fx.disc(x, mix(c.c2, '#ffffff', 0.25), a, b, 7) }
+  // back legs, front feet
+  for (const s of [-1, 1]) { fx.oval(x, INK, s * 29, -13, 17, 14, s * 0.4); fx.oval(x, mix(c.c1, c.c2, 0.4), s * 29, -13, 13, 10, s * 0.4); fx.oval(x, INK, s * 30, -4, 17, 7); fx.oval(x, c.foot ?? c.c1, s * 30, -5, 14, 4.6) }
+  const g = x.createRadialGradient(-10, -62, 5, 0, -36, 52); g.addColorStop(0, mix(c.c1, '#ffffff', 0.4)); g.addColorStop(0.55, c.c1); g.addColorStop(1, c.c2); x.beginPath(); x.ellipse(0, -30, 29 * (c.fat ?? 1), 28, 0, 0, TAU); fill(x, g, 8); fx.oval(x, c.belly ?? '#f4ffe0', 0, -25, 19 * (c.fat ?? 1), 20)
+  if (c.spots) for (const [a, b, r] of [[-22, -42, 5], [23, -36, 6], [-24, -24, 4], [20, -50, 4]]) fx.disc(x, c.spots, a, b, r)
+  for (const s of [-1, 1]) { const up = pose === 'cheer' ? -30 : pose === 'taunt' ? 4 : 18, ax = s * (pose === 'taunt' ? 24 : 37); for (const [w, col] of [[16, INK], [9.5, c.c1]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(s * 24, -40); x.quadraticCurveTo(s * 38, -36, ax, -36 + up); x.stroke() } for (const a of [-0.6, 0, 0.6]) fx.disc(x, c.foot ?? c.c1, ax + Math.sin(a) * 5 * s, -35 + up + Math.cos(a) * 4 * (up < 0 ? -1 : 1), 3) }
+  // eye bumps, then the wide head
+  const hy = c.tall ? -78 : -70, puff = o.puff ?? 0; for (const s of [-1, 1]) { fx.disc(x, INK, s * 21, hy - 21, 17.5); fx.disc(x, c.c1, s * 21, hy - 21, 14) }
+  if (c.kind === 'moth') for (const s of [-1, 1]) { x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.moveTo(s * 10, hy - 28); x.quadraticCurveTo(s * 20, hy - 56, s * 38, hy - 54); x.stroke(); fx.disc(x, '#ffe04a', s * 38, hy - 54, 5) }
+  x.beginPath(); x.ellipse(0, hy, 41, 26, 0, 0, TAU); const h = x.createRadialGradient(-14, hy - 14, 5, 0, hy, 50); h.addColorStop(0, mix(c.c1, '#ffffff', 0.45)); h.addColorStop(0.55, c.c1); h.addColorStop(1, mix(c.c1, c.c2, 0.7)); fill(x, h, 8); for (const s of [-1, 1]) fx.disc(x, c.c1, s * 21, hy - 19, 12); if (c.spots) for (const [a, b, r] of [[-32, 2, 4], [33, -3, 5], [0, -20, 5]]) fx.disc(x, c.spots, a, hy + b, r)
+  if (puff) { x.beginPath(); x.ellipse(0, hy + 24, 30 * puff + 10, 24 * puff + 6, 0, 0, TAU); fill(x, '#ffe9b0', 6) }
+  for (const s of [-1, 1]) { const ex = s * 21, ey = hy - 22; if (flat) { fx.line(x, INK, 4, ex - 6, ey - 6, ex + 6, ey + 6); fx.line(x, INK, 4, ex + 6, ey - 6, ex - 6, ey + 6) } else if (pose === 'cheer' || blink) { x.strokeStyle = INK; x.lineWidth = 4.4; x.beginPath(); x.arc(ex, ey + 2, 7, Math.PI + 0.2, -0.2); x.stroke() } else { fx.disc(x, '#ffffff', ex, ey, 10.6); fx.oval(x, INK, ex + look * 4, ey + 0.6, 5.4, c.slit ? 3.4 : 6.6); if (!c.slit) fx.disc(x, '#ffffff', ex + look * 4 - 2, ey - 2.4, 2.4); if (pose === 'taunt' || c.mean) { x.save(); x.beginPath(); x.arc(ex, ey, 11.4, 0, TAU); x.clip(); x.translate(ex, ey - 6); x.rotate(-s * -0.32); x.fillStyle = c.c2; x.fillRect(-16, -12, 32, 11); x.restore() } if (sad) { x.save(); x.beginPath(); x.arc(ex, ey, 11.4, 0, TAU); x.clip(); x.translate(ex, ey - 5); x.rotate(-s * 0.34 * -1 * -1); x.fillStyle = c.c2; x.fillRect(-16, -13, 32, 11); x.restore() } } }
+  for (const s of [-1, 1]) { fx.disc(x, INK, look * 4 + s * 4, hy - 6, 1.8); fx.oval(x, al('#ff6a8a', 0.5), s * 28 + look * 3, hy + 6, 6, 4) }
+  x.strokeStyle = INK; x.lineWidth = 4.2; x.beginPath(); const mx = look * 4; if (sad || flat) x.arc(mx, hy + 21, 14, Math.PI + 0.6, -0.6); else if (pose === 'cheer') { x.moveTo(mx - 20, hy + 3); x.quadraticCurveTo(mx, hy + 8, mx + 20, hy + 3); x.quadraticCurveTo(mx, hy + 30, mx - 20, hy + 3); x.fillStyle = '#a81e4a'; x.fill() } else { x.moveTo(mx - 21, hy + 4); x.quadraticCurveTo(mx, hy + 17, mx + 21, hy + (pose === 'taunt' ? -1 : 4)) } x.stroke()
+  c.hat?.(x, t, hy); void air; x.restore()
+}
+function heron(x, c, o, blink) {
+  const { t = 0, pose = 'idle', look = 0.3 } = o, up = pose === 'cheer' || pose === 'call'; for (const s of [-1, 1]) { fx.line(x, INK, 7, s * 9, -34, s * 10, -2); fx.line(x, '#ff9a5a', 3.4, s * 9, -34, s * 10, -2); fx.line(x, INK, 6, s * 10 - 9, 0, s * 10 + 10, 0) }
+  const wing = (s) => { x.save(); x.scale(s, 1); x.translate(18, -56); x.rotate(up ? -1.35 + Math.sin(t * 8) * 0.2 : pose === 'taunt' ? -0.4 : 0.1); x.beginPath(); x.moveTo(-6, -10); x.quadraticCurveTo(34, -14, 58, 14); x.lineTo(42, 16); x.lineTo(44, 27); x.lineTo(27, 22); x.lineTo(24, 33); x.quadraticCurveTo(0, 26, -6, 10); x.closePath(); fill(x, c.c2, 6); x.restore() }; wing(-1); wing(1)
+  x.beginPath(); x.ellipse(0, -52, 25, 27, 0, 0, TAU); fill(x, '#1c2440', 8); x.beginPath(); x.moveTo(-9, -77); x.lineTo(0, -28); x.lineTo(9, -77); x.closePath(); x.fillStyle = '#ffffff'; x.fill(); for (const y of [-58, -46]) fx.disc(x, '#1c2440', 0, y, 2.4); fx.poly(x, '#ff5d8a', -11, -78, 11, -66, 11, -78, -11, -66)
+  x.strokeStyle = INK; x.lineWidth = 19; x.beginPath(); x.moveTo(0, -72); x.quadraticCurveTo(-9, -92, 0, -106); x.stroke(); x.strokeStyle = '#ffffff'; x.lineWidth = 12; x.stroke()
+  x.beginPath(); x.moveTo(-14, -116); x.quadraticCurveTo(-38, -122, -50, -106 + Math.sin(t * 2) * 3); x.quadraticCurveTo(-32, -110, -14, -106); x.closePath(); fill(x, INK, 3); x.beginPath(); x.ellipse(0, -112, 20, 16, 0, 0, TAU); fill(x, '#ffffff', 7); x.beginPath(); x.moveTo(12, -119); x.lineTo(54, -108 + (pose === 'sad' ? 8 : 0)); x.lineTo(13, -103); x.closePath(); fill(x, '#ffb03c', 5)
+  if (blink || pose === 'cheer') { x.strokeStyle = INK; x.lineWidth = 3.6; x.beginPath(); x.arc(5, -113, 5, Math.PI, 0); x.stroke() } else { fx.disc(x, INK, 5 + look, -114, 5); fx.disc(x, '#ffffff', 4 + look, -116, 1.8); if (pose === 'taunt' || c.mean) fx.line(x, INK, 4, -3, -124, 12, -119) }
+  if (pose === 'taunt') { fx.line(x, INK, 5, -44, -70, -66, -112); fx.line(x, '#ffffff', 2.4, -44, -70, -66, -112) }
+}
+const CAST = [
+  { id: 'tad', s: 1, name: 'Tad', from: 'Got legs on Tuesday', c1: '#8af07a', c2: '#2a9a6a', tail: 1, hat: (x, t, y) => { x.strokeStyle = '#2a9a6a'; x.lineWidth = 5; x.beginPath(); x.moveTo(0, y - 24); x.quadraticCurveTo(3, y - 40, 11, y - 38); x.stroke() },
+    say: 'Which one is the pink one?', again: 'I learned two more colors!', win: 'I stood on the right one! By accident!', lose: 'I can swim, though.', tips: ['Look at the heron’s sign first, then run. Every flower has its own shape.', 'Wait in the middle. Every pad is the same distance from there.', 'Leap covers the gap if you are almost there.'], ai: { sense: 0.12, wait: 0.75, pace: 0.86 } },
+  { id: 'basso', s: 9, name: 'Big Basso', from: 'Sings at every wedding', c1: '#a8b83c', c2: '#5a6a1f', fat: 1.25, belly: '#ffe9b0', hat: (x, t, y) => { fx.poly(x, INK, -14, y + 24, 14, y + 38, 14, y + 24, -14, y + 38); fx.poly(x, '#ff5d6a', -10, y + 27, 10, y + 35, 10, y + 27, -10, y + 35) },
+    say: 'BRRRROAP. Pardon me.', again: 'I have been doing scales.', win: 'Encore? Encore.', lose: 'I had a frog in my throat.', tips: ['His cheeks swell before the big croak. It pushes you away from him.', 'Leap as he croaks. The wave passes under you.', 'Keep a pad between you and him, and his croak only pushes you along.'], ai: { sense: 0.42, wait: 0.55, pace: 0.92, trick: 'croak', every: 3.6 } },
+  { id: 'dart', s: 17, name: 'Dotty Dart', from: 'Small. Orange. Furious', c1: '#ff8a2c', c2: '#d8301f', spots: '#1c2a5e', mean: 1, belly: '#ffe04a', foot: '#3a6af0',
+    say: 'Your pad? MY pad.', again: 'Every pad. MY pad.', win: 'Off you go. Splash!', lose: 'I slipped. I SLIPPED.', tips: ['Dotty shoves you when you share a pad. She crouches first.', 'Step aside when you see the “!”, and she shoots off the pad herself.', 'Come to the pad late. Let her wait at the edge, then shove her.'], ai: { sense: 0.55, wait: 0.45, pace: 0.98, shove: 0.55, wind: 0.5 } },
+  { id: 'misty', s: 25, name: 'Aunt Misty', from: 'Lives where the fog comes from', c1: '#a8c8d8', c2: '#5a7a9a', spots: '#7a98b4', tall: 1, belly: '#eef8ff', hat: (x, t, y) => { for (const [a, b, r] of [[-20, -40, 12], [0, -47, 15], [21, -40, 12]]) fx.disc(x, '#ffffff', a + Math.sin(t + b) * 2, y + b, r) },
+    say: 'Come closer, dear. I can hardly see you.', again: 'Is it foggy, or is it me?', win: 'Mind the step.', lose: 'I must have mislaid my pad.', tips: ['Fog rolls in as the sign goes up. Learn where the flowers are before that.', 'You always see the pads next to you. From the middle you see almost everything.', 'Say the flowers in a circle in your head while the pads come back up.'], ai: { sense: 0.84, wait: 0.36, pace: 1, shove: 0.25, wind: 0.45, trick: 'fog' } },
+  { id: 'newt', s: 33, name: 'Doctor Newt', from: 'Has written a book about ponds', c1: '#5ad0c8', c2: '#1f7a98', tail: 1, tall: 1, spots: '#ffd84a', hat: (x, t, y) => { x.strokeStyle = '#ffe04a'; x.lineWidth = 4; for (const s of [-1, 1]) { x.beginPath(); x.arc(s * 21, y - 22, 14, 0, TAU); x.stroke() } fx.line(x, '#ffe04a', 4, -7, y - 22, 7, y - 22) },
+    say: 'A small correction. It is not that one.', again: 'I have revised my earlier findings.', win: 'As I predicted. In a footnote.', lose: 'The data must be wet.', tips: ['His first sign is often wrong. A wrong sign shakes.', 'Stay in the middle until the sign is still.', 'When it changes, you have only half the time. Keep your leap ready.'], ai: { sense: 0.88, wait: 0.3, pace: 1.02, shove: 0.3, wind: 0.42, trick: 'fake' } },
+  { id: 'snapper', s: 41, name: 'Old Snapper', from: 'At the bottom, mostly', kind: 'turtle', c1: '#8ab85a', c2: '#4a5a3a', mean: 1, slit: 1, belly: '#ffe9b0', hat: (x, t, y) => { fx.poly(x, '#fff', -20, y + 7, -13, y + 7, -16, y + 14); fx.poly(x, '#fff', 13, y + 7, 20, y + 7, 16, y + 14) },
+    say: 'I only want a little bite.', again: 'I have had breakfast. This is lunch.', win: 'Crunchy.', lose: 'Tasted of defeat. Needs salt.', tips: ['He bites the edges off the pad you need. It ends up half the size.', 'Go straight to the middle of the pad and stay there.', 'There is only room for one. Shove first, just before the pads sink.'], ai: { sense: 0.86, wait: 0.32, pace: 0.98, shove: 0.4, wind: 0.46, trick: 'bite' } },
+  { id: 'luna', s: 49, name: 'Lady Luna', from: 'Comes out when the moon does', kind: 'moth', c1: '#b8a0ff', c2: '#5ae0c0', belly: '#fff0ff', tall: 1,
+    say: 'Watch closely. Closer than that.', again: 'You were watching my hands. I have six.', win: 'And it was behind you all along.', lose: 'You were not supposed to see that.', tips: ['After the sign goes up, two flowers change places.', 'The two pads that will trade begin to sparkle. If yours sparkles, get ready to move.', 'Look where the other sparkling pad is. That is where your flower is going.'], ai: { sense: 0.9, wait: 0.26, pace: 1.02, shove: 0.4, wind: 0.4, trick: 'swap' } },
+  { id: 'grus', s: 57, name: 'Maestro Grus', from: 'He has been holding the sign all along', kind: 'heron', c1: '#e8f0ff', c2: '#7a98c8', mean: 1,
+    say: 'And now, from the top. Faster.', again: 'Tonight we play it in double time.', win: 'You were flat. And now you are wet.', lose: 'Bravo. BRAVO. Again!', tips: ['He shows two flowers at once. The first is where you go, the second is where you go next.', 'When the pads sink, the second pad comes up. Yours goes down a moment later.', 'Keep your leap for the change. It carries you over the water.'], ai: { sense: 1, wait: 0.12, pace: 1.1, shove: 0.9, wind: 0.3, trick: 'pair' } },
+]
+
+/* ---------- the rules ---------- */
+function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+function make(S, P, M) {
+  S.rival = M.players.findIndex((q) => q.rival); S.rule = S.rival >= 0 && !S.demo ? S.p[S.rival].c.ai.trick : undefined; const rung = M.rung ?? 4; let f = shuffle([0, 1, 2, 3, 4, 5, 6], S.rnd), t = 1.2; S.waves = []
+  for (let k = 0; k < 24; k++) {
+    if (k && (k > 2 || S.hard)) f = shuffle(f, S.rnd); const bud = k >= (S.rule === 'fog' ? 99 : 5) && k % 2 === 1, L = clamp(3.15 - k * 0.2 - rung * 0.05 - (S.hard ? 0.28 : 0), 1.12, 3.2) + (S.rule === 'fake' ? 0.35 : 0), to = Math.floor(S.rnd() * 7), w = { k, f: f.slice(), t0: t + (bud ? 0.9 : 0), bud, small: clamp((k - 5) * 0.075, 0, 0.55) }
+    w.hit = w.t0 + L; w.want = f[to]; w.pad = to; w.turn = k < 3 ? 0 : (k % 2 ? 1 : -1) * Math.min(0.34, 0.1 + k * 0.022); w.end = w.hit + 1.45
+    if (S.rule === 'fake' && S.rnd() < 0.72) { w.lie = f[(to + 1 + Math.floor(S.rnd() * 6)) % 7]; w.truth = w.t0 + L * (S.hard ? 0.5 : 0.42) }
+    if (S.rule === 'swap') { const o = (to + 1 + Math.floor(S.rnd() * 6)) % 7, mine = S.rnd() < 0.7; w.sw = mine ? [to, o] : [o, (o + 1) % 7 === to ? (o + 2) % 7 : (o + 1) % 7]; w.when = w.t0 + L * 0.42; if (mine) w.pad = o }
+    if (S.rule === 'pair') { const o = (to + 1 + Math.floor(S.rnd() * 6)) % 7; w.next = f[o]; w.pad2 = o; w.hit2 = w.hit + (S.hard ? 0.95 : 1.12); w.end = w.hit2 + 1.3 }
+    S.waves.push(w); t = w.end + 0.95; }
+  S.w = 0; S.rot = S.rnd() * 1; S.next = 2.4; S.warn = 0; S.wake = []
+  S.p.forEach((p, i) => { const a = (i / S.n) * TAU + 0.5; p.x = Math.cos(a) * 34; p.y = Math.sin(a) * 34; p.vx = p.vy = 0; p.air = 0; p.face = p.x < 0 ? 1 : -1; p.sunk = 0 })
+}
+const padAt = (S, j) => (j === 6 ? [0, 0] : [Math.cos(S.rot + (j / 6) * TAU) * RING, Math.sin(S.rot + (j / 6) * TAU) * RING])
+const petals = (w, j, t) => { if (w.sw && t > w.when) { if (j === w.sw[0]) j = w.sw[1]; else if (j === w.sw[1]) j = w.sw[0] } return w.f[j] }
+/** 1 is afloat, 0 is under. */
+function up(S, j, t) { const w = S.waves[S.w]; if (!w || t < w.hit) return 1; const down = (a) => 1 - clamp((t - a) / 0.22, 0, 1), rise = (a) => clamp((t - a) / 0.32, 0, 1); if (t > w.end) return Math.max(rise(w.end), w.pad2 === j || (!w.next && w.pad === j) ? 1 : 0); if (w.next !== undefined) { if (j === w.pad) return down(w.hit2); if (j === w.pad2) return Math.max(down(w.hit), rise(w.hit + 0.22)); return down(w.hit) } return j === w.pad ? 1 : down(w.hit) }
+// Late in a round every pad is smaller, so that nobody can sit it out.
+const wide = (S, j, t) => { const w = S.waves[S.w], PADS = PAD * (1 - (w?.small ?? 0) * (j === w?.pad || j === w?.pad2 ? 1 : 0) * clamp((t - (w?.t0 ?? 0)) / 0.6, 0, 1)); if (S.rule !== 'bite' || !w || j !== w.pad || t < w.t0 + 0.4) return PADS; return PADS * lerp(1, S.hard ? 0.52 : 0.68, t > w.end ? 1 - clamp((t - w.end) / 0.5, 0, 1) : clamp((t - w.t0 - 0.4) / 0.9, 0, 1)) }
+const dry = (S, x, y, t, more = 11) => { for (let j = 0; j < 7; j++) if (up(S, j, t) > 0.45) { const [a, b] = padAt(S, j); if (Math.hypot(x - a, y - b) < wide(S, j, t) + more) return true } return false }
+const RUN = (P, S) => ({ speed: 196, dash: 385, cd: 1.35, push: 285, r: 17, daze: 0.24, pace: (p) => (S.players[p.i].rival && !S.demo ? p.c.ai.pace : 1),
+  power: (p) => 1 + (S.players[p.i].rival && S.hard ? 0.12 : 0),
+  // On your own feet you stop at the water. A shove carries you over it.
+  keep: (p) => { if (p.stun > 0 || p.leap > 0 || dry(S, p.x, p.y, S.t)) return; const w = S.waves[S.w]; if (w && S.t > w.hit && S.t < w.end) return; let best = 1e9, bx, by; for (let j = 0; j < 7; j++) { const [a, b] = padAt(S, j), d = Math.hypot(p.x - a, p.y - b), r = PAD + 9; if (d - r < best && d - r < 26) { best = d - r; bx = a + ((p.x - a) / d) * r; by = b + ((p.y - b) / d) * r } } if (bx !== undefined) { p.x = bx; p.y = by; p.vx *= 0.6; p.vy *= 0.6 } },
+  dashed: (p) => { p.leap = 0.42; if (!S.demo) kit.tone({ f: 240, to: 700, d: 0.16, type: 'sine', v: 0.2 }) },
+  bumped: (a, b, x, y) => { P.fx.burst(12, x, y * SQ - 24, { layer: 'up', c: ['#eafff6', a.c.c1, b.c.c1], lo: 60, hi: 240, r: 4, life: 0.5, g: 200 }); if (!S.demo) { kit.tone({ f: 260, to: 90, d: 0.16, type: 'triangle', v: 0.34 }); fx.kick(0.35) } } })
+function step(S, dt, P) {
+  const w = S.waves[S.w], t = S.t, turn = (w?.turn ?? 0) * dt; S.rot += turn; if (turn) for (const p of S.p) if (p.out === undefined && Math.hypot(p.x, p.y) > RING - PAD && !(p.leap > 0)) { const c = Math.cos(turn), s = Math.sin(turn); [p.x, p.y] = [p.x * c - p.y * s, p.x * s + p.y * c] }
+  tricks(S, dt, P); P.run(S, dt, RUN(P, S)); if (!w) return
+  for (const p of S.p) { if (p.out !== undefined) { p.sunk += dt; continue } if (p.leap > 0) { p.leap -= dt; p.air = Math.sin((1 - Math.max(0, p.leap) / 0.42) * Math.PI) * 34; if (p.air > 10) p.dash = 0; if (p.leap <= 0) { p.air = 0; if (!S.demo && p.i === P.me) kit.tone({ f: 180, to: 120, d: 0.07, type: 'triangle', v: 0.16 }) } } if (!(p.leap > 0) && !dry(S, p.x, p.y, t) && P.mine(p.i)) P.out(S, p.i, 'water') }
+  if (!w.called && t > w.t0) { w.called = true; if (!S.demo) { for (const [i, n] of [0, 4, 7].entries()) kit.tone({ f: fx.hz(n + 3), d: 0.18, type: 'sine', v: 0.16, at: i * 0.07 }); if (w.bud) kit.noise({ d: 0.3, v: 0.08, f: 1200, to: 500 }) } }
+  if (w.lie !== undefined && !w.fixed && t > w.truth) { w.fixed = true; if (!S.demo) { P.tell(); kit.tone({ f: 740, to: 988, d: 0.22, type: 'square', v: 0.05 }) } }
+  if (w.sw && !w.swapped && t > w.when) { w.swapped = true; for (const j of w.sw) { const [a, b] = padAt(S, j); P.fx.burst(16, a, b * SQ, { layer: 'up', c: ['#ffffff', '#ffe04a', '#c0a0ff'], lo: 40, hi: 200, r: 4, life: 0.7 }) } if (!S.demo) kit.tone({ f: 500, to: 1500, d: 0.25, type: 'sine', v: 0.14 }) }
+  for (const [key, at, keep] of [['down', w.hit, w.next !== undefined ? [w.pad, w.pad2] : [w.pad]], ['down2', w.hit2, []]]) if (at && !w[key] && t > at) { w[key] = true; fx.kick(S.demo ? 0 : 0.5); for (let j = 0; j < 7; j++) if (key === 'down' ? !keep.includes(j) : j === w.pad) { const [a, b] = padAt(S, j); for (let i = 0; i < 2; i++) P.fx.add({ k: 'ring', layer: 'w', x: a, y: b, r: 20 + i * 18, to: 92 + i * 26, c: '#9af0ff', w: 5, life: 0.8, a: 0.8 }); P.fx.burst(7, a, b * SQ, { layer: 'up', c: ['#9af0ff', '#eaffff'], lo: 30, hi: 170, dir: -Math.PI / 2, arc: 1.1, g: 340, r: 4, life: 0.7 }) } if (!S.demo) { kit.noise({ d: 0.5, v: 0.3, f: 1400, to: 200 }); kit.tone({ f: 150, to: 60, d: 0.35, type: 'sine', v: 0.35 }) } }
+  if (t > w.end + 0.32) { S.w++; for (const p of S.p) if (p.out === undefined) p.pts = S.w }
+}
+function tricks(S, dt, P) {
+  if (S.rule !== 'croak') return; const foe = S.p[S.rival]; for (const r of S.wake) { r.r += 330 * dt; for (const p of S.p) if (P.mine(p.i) && !S.players[p.i].rival && p.out === undefined && !(p.air > 12) && !r.hit) { const dx = p.x - r.x, dy = p.y - r.y, d = Math.hypot(dx, dy) || 1; if (d < r.r && d > r.r - 40) { r.hit = true; const f = 262 * (S.hard ? 1.2 : 1); p.vx = (dx / d) * f; p.vy = (dy / d) * f; p.stun = 0.24; if (!S.demo) fx.kick(0.4) } } } S.wake = S.wake.filter((r) => r.r < 230)
+  if (foe.out !== undefined) { S.warn = 0; return } if (!S.warn && S.t > S.next) { S.warn = S.hard ? 0.55 : 0.75; P.tell(); if (!S.demo) kit.noise({ d: 0.6, v: 0.08, f: 300, to: 900, type: 'bandpass' }) } if (!S.warn) return; S.warn -= dt; foe.puff = clamp(1 - S.warn / 0.6, 0, 1); if (S.warn > 0) return
+  S.warn = 0; foe.puff = 0; S.next = S.t + 3.6 * (S.hard ? 0.7 : 1) * kit.rand(0.85, 1.2); S.wake.push({ x: foe.x, y: foe.y, r: 10 }); if (!S.demo) { kit.tone({ f: 88, to: 62, d: 0.6, type: 'sawtooth', v: 0.24 }); kit.tone({ f: 44, d: 0.6, type: 'square', v: 0.1 }) }
+}
+function think(P, S, i, who, dt) {
+  const p = S.p[i], m = p.ai, L = who.lvl ?? 0.5, A = who.rival && !S.demo ? p.c.ai : { sense: 0.15 + L * 0.75, wait: 0.7 - L * 0.42, shove: L * 0.45, wind: 0.34 }, hard = S.hard && who.rival ? 1 : 0, w = S.waves[S.w], t = S.t; if (!w) return { x: 0, y: 0, a: 0 }
+  m.cd = Math.max(0, (m.cd ?? 1) - dt)
+  if (m.wind > 0) { m.wind -= dt; if (m.wind <= 0) { const d = Math.hypot(...m.aim) || 1; return { x: m.aim[0] / d, y: m.aim[1] / d, a: 1 } } return { x: 0, y: 0, a: 0 } }
+  if (m.w !== S.w) { m.w = S.w; m.t = A.wait * kit.rand(0.6, 1.5) * (hard ? 0.75 : 1); m.idle = [kit.rand(-30, 30), kit.rand(-30, 30)]; m.e = [kit.rand(-1, 1), kit.rand(-1, 1)]; const slip = (1 - A.sense) * (w.bud ? 0.42 : 0.2) + (S.w > 8 ? 0.04 : 0); m.miss = Math.random() < slip ? Math.floor(Math.random() * 7) : undefined; m.seen = undefined; m.go2 = undefined }
+  let to, aim = m.idle, r = PAD
+  const second = w.next !== undefined && t > w.hit + 0.24; if (t > w.t0 + m.t && t < w.end) { const sign = w.lie !== undefined && t < w.truth && !(who.rival && A.sense > 0.6) ? w.lie : w.want; to = second ? w.pad2 : S.waves[S.w].f.findIndex((_, j) => petals(w, j, who.rival && A.sense > 0.75 ? w.hit : t) === sign); if (second && (m.go2 = (m.go2 ?? (1 - A.sense) * 0.9) - dt) > 0) to = w.pad; if (m.miss !== undefined && !(t > w.hit - 0.5)) to = m.miss }
+  if (to !== undefined) { const [a, b] = padAt(S, to); r = wide(S, to, t); aim = [a + m.e[0] * r * 0.4, b + m.e[1] * r * 0.4] }
+  const dx = aim[0] - p.x, dy = aim[1] - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 16), left = (second ? w.hit2 : w.hit) - t
+  if (to !== undefined && d > r && p.cd <= 0 && !(p.leap > 0) && (left < d / 200 + 0.1) && d < 190 && Math.random() < dt * (4 + A.sense * 26)) return { x: dx / d, y: dy / d, a: 1 }
+  if (A.shove && p.cd <= 0 && m.cd <= 0 && to !== undefined && d < r && t < w.hit + 0.9 && !second) for (const q of P.near(S, p)) { if (q === p || q.out !== undefined || q.air > 8 || Math.hypot(q.x - p.x, q.y - p.y) > 92) continue; m.cd = kit.rand(0.8, 1.8) - hard * 0.3; if (Math.random() < A.shove + hard * 0.2) { m.wind = A.wind * (hard ? 0.78 : 1); m.aim = [q.x + q.vx * 0.1 - p.x, q.y + q.vy * 0.1 - p.y]; if (who.rival) P.tell() } break }
+  return { x: (dx / d) * k, y: (dy / d) * k, a: 0 }
+}
+
+/* ---------- painting ---------- */
+let back = null, view = [1, (v) => v, (v) => v], padArt = {}
+const leaf = (j) => (padArt[j] ??= fx.sheet(160, 160, (x) => { x.translate(80, 80); const n = 0.32, a = hash(j + 2) * TAU, c = ['#2fb878', '#3cc488', '#27a878'][j % 3]; const shape = (r, dy) => { x.beginPath(); x.moveTo(0, dy); for (let i = 0; i <= 60; i++) { const u = a + n / 2 + (i / 60) * (TAU - n), q = r * (1 + Math.sin(u * 9) * 0.013); x.lineTo(Math.cos(u) * q, Math.sin(u) * q + dy) } x.closePath() }; shape(74, 3); x.fillStyle = '#0a4a58'; x.fill(); shape(72, 0); const g = x.createRadialGradient(-18, -20, 6, 0, 0, 78); g.addColorStop(0, mix(c, '#d8ffb0', 0.5)); g.addColorStop(0.7, c); g.addColorStop(1, '#138a72'); x.fillStyle = g; x.fill(); x.strokeStyle = '#a8ffc0'; x.lineWidth = 3; x.stroke(); x.strokeStyle = 'rgba(10,90,80,.4)'; x.lineWidth = 2.4; for (let i = 0; i < 12; i++) { const u = a + n / 2 + ((i + 0.5) / 12) * (TAU - n); x.beginPath(); x.moveTo(Math.cos(u) * 14, Math.sin(u) * 14); x.quadraticCurveTo(Math.cos(u + 0.08) * 40, Math.sin(u + 0.08) * 40, Math.cos(u) * 64, Math.sin(u) * 64); x.stroke() } for (let i = 0; i < 7; i++) { const u = hash(i + j * 7) * TAU, r = 24 + hash(i + 40) * 38; fx.oval(x, 'rgba(220,255,255,.75)', Math.cos(u) * r, Math.sin(u) * r, 3.4, 2.6); fx.disc(x, '#ffffff', Math.cos(u) * r - 1, Math.sin(u) * r - 1, 1) } }, 3))
+function size(w, h) {
+  back = fx.sheet(w, h, (x) => {
+    const [k, X, Y] = view, shore = Y(-EDGE) - 34 * k, g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a1a48'); g.addColorStop(clamp(shore / h, 0.06, 0.6), '#1f5a8a'); x.fillStyle = g; x.fillRect(0, 0, w, h)
+    for (let i = 0; i < 80; i++) { x.globalAlpha = hash(i) * 0.9; fx.disc(x, '#ffffff', hash(i + 5) * w, hash(i + 55) * shore, 0.5 + hash(i + 9) * 1.3) } x.globalAlpha = 1; const mx = w * 0.2, my = Math.max(70, shore * 0.5), mr = 32 * k; fx.glow(x, '#fff6c8', mx, my, mr * 5, 0.7); fx.disc(x, '#fffbe0', mx, my, mr); for (const [a, b, r] of [[-0.3, -0.2, 0.2], [0.3, 0.3, 0.25], [0.3, -0.4, 0.13]]) fx.disc(x, '#f0e4b0', mx + a * mr, my + b * mr, r * mr)
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 26; i++) { const a = (i / 25) * w + (hash(i + r * 30) - 0.5) * 60, s = (34 + hash(i + r * 9) * 52) * k * (1 - r * 0.12), c = ['#1f4a7a', '#163a68', '#0f2c56'][r]; fx.disc(x, c, a, shore - s * (0.55 - r * 0.2), s); }
+    const wg = x.createLinearGradient(0, shore, 0, h); wg.addColorStop(0, '#2a8aa8'); wg.addColorStop(0.35, '#11607e'); wg.addColorStop(1, '#063450'); x.fillStyle = wg; x.fillRect(0, shore, w, h); for (let i = 0; i < 26; i++) { x.globalAlpha = 0.34 * (1 - i / 26); fx.oval(x, '#fff6c8', mx + Math.sin(i * 1.7) * 9 * k, shore + i * 10 * k + 5, (34 - i * 0.8) * k, 2.4 * k) } x.globalAlpha = 1; fx.glow(x, '#4affd0', X(0), Y(0), 300 * k, 0.32)
+    for (let i = 0; i < 70; i++) { x.globalAlpha = 0.16; const b = lerp(shore + 8, h, hash(i + 70)), q = 0.4 + (b - shore) / h; fx.oval(x, '#b8fff0', hash(i + 170) * w, b, (16 + hash(i) * 46) * q * k, 1.6 * k) } x.globalAlpha = 1
+    // reeds and little pads at the sides
+    for (let i = 0; i < 34; i++) { const left = i % 2, a = left ? hash(i + 3) * w * 0.17 - 8 : w - hash(i + 3) * w * 0.17 + 8, b = lerp(shore + 6 * k, h + 40, hash(i + 61)), l = (90 + hash(i + 7) * 110) * k, bend = (hash(i + 8) - 0.5) * 60 * k; x.lineCap = 'round'; x.strokeStyle = mix('#0c5a5a', '#2ac88a', hash(i) * 0.6); x.lineWidth = (4 + hash(i) * 3) * k; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + bend * 0.2, b - l * 0.6, a + bend, b - l); x.stroke(); if (i % 3 === 0) { fx.line(x, '#8a4a3a', 11 * k, a + bend, b - l, a + bend * 1.06, b - l - 26 * k); fx.line(x, '#c87a4a', 5 * k, a + bend - 2 * k, b - l - 2 * k, a + bend * 1.06 - 2 * k, b - l - 22 * k) } }
+    for (let i = 0; i < 9; i++) { const left = i % 2, a = left ? w * hash(i + 90) * 0.16 : w - w * hash(i + 90) * 0.16, b = lerp(Y(-120), h - 20, hash(i + 95)), r = (16 + hash(i + 97) * 18) * k; x.save(); x.translate(a, b); x.scale(1, 0.5); x.drawImage(leaf(i % 7), -r, -r, r * 2, r * 2); x.restore() }
+    // the conductor's rock
+    fx.oval(x, '#0a2c4c', X(0), Y(-EDGE) - 6 * k, 78 * k, 25 * k); fx.oval(x, '#4a6a98', X(0), Y(-EDGE) - 14 * k, 70 * k, 22 * k); fx.oval(x, '#6a8ab8', X(0) - 8 * k, Y(-EDGE) - 20 * k, 52 * k, 13 * k)
+  }, Math.min(2, devicePixelRatio || 1)); back.key = `${w}x${h}`
+}
+const MAESTRO = CAST[7]
+function draw(x, P, S) {
+  const { V, time } = P, w = V.w, h = V.h, tall = h > w; SQ = tall ? clamp((h - 440) / (EDGE * 2 * (w / (EDGE * 2 + 44))), 0.64, 0.96) : 0.64
+  const [k, ox, oy] = P.fit(EDGE * 2 + 44, EDGE * 2 * SQ + 172, 58, tall ? 90 : 12), X = (v) => ox + (v + EDGE + 22) * k, Y = (v) => oy + 150 * k + (v + EDGE) * SQ * k; view = [k, X, Y]; if (!back || back.key !== `${w}x${h}`) size(w, h)
+  const [sx, sy] = fx.shake(1 / 60, 12); x.drawImage(back, 0, 0, w, h); x.translate(sx, sy); const t = S.t, cur = S.waves[S.w]; world(x, P, 'w', k, SQ)
+  for (const r of S.wake) { x.strokeStyle = '#ffe9b0'; x.globalAlpha = clamp(1.2 - r.r / 230, 0, 1); x.lineWidth = 9 * k; x.beginPath(); x.ellipse(X(r.x), Y(r.y), r.r * k, r.r * SQ * k, 0, 0, TAU); x.stroke(); x.globalAlpha = 1 }
+  // pads, far ones first
+  const order = [0, 1, 2, 3, 4, 5, 6].map((j) => [j, ...padAt(S, j)]).sort((a, b) => a[2] - b[2]), fog = S.rule === 'fog' && cur ? clamp((t - cur.t0 + 0.2) / 0.4, 0, 1) * clamp((cur.hit + 0.5 - t) / 0.4, 0, 1) : 0, me = S.p[P.me], shown = P.me >= 0 && me?.out === undefined ? me : S.p[0]
+  for (const [j, a, b] of order) {
+    const u = up(S, j, t), r = wide(S, j, t), f = cur ? petals(cur, j, t) : j, bob = Math.sin(time * 1.6 + j) * 1.5 * k, cy = Y(b) + bob + (1 - u) * 26 * k, open = !cur?.bud || t < cur.t0 - 0.1 ? 1 : t > cur.hit ? 1 : clamp(1 - (t - cur.t0 + 0.1) / 0.3, 0, 1), F = FLOWERS[f], late = cur && t > cur.hit - 0.65 && t < cur.hit, shake = late && j !== cur.pad ? Math.sin(time * 55 + j) * 1.6 * k : 0, spark = cur?.sw?.includes(j) && t > cur.t0 && t < cur.when
+    if (u > 0.05) { x.save(); x.globalAlpha = 0.15 + u * 0.85; if (u > 0.6) { x.globalAlpha = 0.3; fx.oval(x, '#042a44', X(a) + 4 * k, cy + 12 * k, r * 1.12 * k, r * SQ * 1.1 * k); x.globalAlpha = 1 } if (open > 0.5) fx.glow(x, F.c, X(a), cy, r * 1.5 * k, 0.26 * u * (1 - fog * 0.6)); x.translate(X(a) + shake, cy); x.scale(k, k * SQ); const q = r * 1.12; x.drawImage(leaf(j), -q, -q, q * 2, q * 2); x.lineWidth = 5; x.strokeStyle = open > 0.3 ? al(F.c, 0.85) : 'rgba(160,255,200,.4)'; x.beginPath(); x.arc(0, 0, r * 0.9, 0, TAU); x.stroke(); if (r < PAD - 2) { for (let i = 0; i < 14; i++) { const v = (i / 14) * TAU; fx.disc(x, '#0f6a86', Math.cos(v) * r * 1.09, Math.sin(v) * r * 1.09, 8) } } x.restore(); x.save(); x.globalAlpha = 0.1 + u * 0.9; x.translate(X(a) + shake, cy - 3 * k); x.scale(1, Math.min(1, SQ + 0.16)); if (spark) x.translate(0, Math.sin(time * 40) * 2 * k); flower(x, f, Math.min(28, r * 0.6) * k * (spark ? 1.1 + Math.sin(time * 20) * 0.12 : 1), open, time); x.restore() } else { x.globalAlpha = 0.3; fx.oval(x, '#0a7a88', X(a), Y(b) + 6 * k, r * 0.9 * k, r * 0.9 * SQ * k); x.globalAlpha = 1 }
+    if (spark && Math.random() < 0.5) P.fx.add({ layer: 'up', x: a + kit.rand(-30, 30), y: b * SQ + kit.rand(-20, 10), vy: -60, r: 3.4, c: kit.pick(['#ffffff', '#ffe04a', '#c0a0ff']), life: 0.5 })
+  }
+  // fog leaves a clear patch around you
+  if (fog > 0) { const cx = X(shown.x), cy = Y(shown.y), g = x.createRadialGradient(cx, cy, 60 * k, cx, cy, 150 * k); g.addColorStop(0, 'rgba(190,220,235,0)'); g.addColorStop(1, `rgba(176,208,226,${0.97 * fog})`); x.save(); x.beginPath(); x.rect(-30, Y(-EDGE) - 34 * k, w + 60, h); x.clip(); x.fillStyle = g; x.fillRect(-30, 0, w + 60, h + 30); x.globalAlpha = fog * 0.35; for (let i = 0; i < 16; i++) { const a = ((hash(i) + time * 0.02 * (i % 2 ? 1 : -1)) % 1 + 1) % 1, b = lerp(Y(-EDGE) + 20, h, hash(i + 20)); if (Math.hypot(a * w - cx, b - cy) > 180 * k) fx.oval(x, '#ffffff', a * w, b, 110 * k, 22 * k) } x.restore() }
+  conductor(x, S, cur, X, Y, k, time, t)
+  for (const p of S.p.slice().sort((a, b) => a.y - b.y)) one(x, P, S, p, X, Y, k)
+  world(x, P, 'up', k, 1); for (let i = 0; i < 26; i++) { const a = (hash(i) + Math.sin(time * 0.23 + i) * 0.05) * w, b = (hash(i + 40) + Math.cos(time * 0.31 + i * 2) * 0.05) * h, g = Math.max(0, Math.sin(time * 1.7 + i * 1.9)); if (g > 0.05) { fx.glow(x, '#e8ff8a', a, b, 16, g * 0.8); fx.disc(x, '#ffffe0', a, b, 1.8) } }
+  fx.vignette(x, w, h, '#021428', 0.5)
+}
+function conductor(x, S, w, X, Y, k, time, t) {
+  const cx = X(0), by = Y(-EDGE) - 18 * k, on = w && t > w.t0 && t < w.end, own = S.rule === 'pair', lie = w && w.lie !== undefined && t < w.truth, sign = lie ? w.lie : w?.want
+  if (!own) { x.save(); x.translate(cx - 62 * k, by); x.scale(k * 0.66, k * 0.66); folk(x, MAESTRO, { t: time, pose: on ? 'call' : 'idle' }); x.restore() }
+  const sw = (own ? 178 : 112) * k, sh = 104 * k, sx = cx + (own ? 0 : 34) * k + (lie ? Math.sin(time * 50) * 3 * k : 0), sy = by - 82 * k; fx.line(x, INK, 10 * k, sx, by + 4 * k, sx, sy); fx.line(x, '#c88a5a', 5.5 * k, sx, by + 4 * k, sx, sy); if (on) fx.glow(x, FLOWERS[sign].c, sx, sy, 150 * k, 0.55); fx.round(x, sx - sw / 2, sy - sh / 2, sw, sh, 20 * k); x.fillStyle = INK; x.fill(); fx.round(x, sx - sw / 2 + 5 * k, sy - sh / 2 + 5 * k, sw - 10 * k, sh - 10 * k, 16 * k); x.fillStyle = on ? '#fff6dc' : '#3a5a86'; x.fill()
+  x.textAlign = 'center'; if (on) { const one = (f, a, r) => { x.save(); x.translate(a, sy - 10 * k); flower(x, f, r * k, 1, 0); x.restore(); x.fillStyle = INK; x.font = `${17 * k}px GameFont`; x.fillText(FLOWERS[f].name, a, sy + sh / 2 - 13 * k) }; if (own) { const second = t > w.hit; x.globalAlpha = second ? 0.25 : 1; one(w.want, sx - 44 * k, 29); x.globalAlpha = second ? 1 : 0.62; one(w.next, sx + 44 * k, second ? 29 : 23); x.globalAlpha = 1; x.fillStyle = INK; x.font = `${22 * k}px GameFont`; x.fillText('›', sx, sy + 2 * k) } else one(sign, sx, 31); const end = own && t > w.hit ? w.hit2 : w.hit, from = own && t > w.hit ? w.hit : w.t0, u = clamp((end - t) / (end - from), 0, 1); fx.round(x, sx - sw / 2 + 12 * k, sy + sh / 2 - 9 * k, (sw - 24 * k) * u, 5 * k, 2.5 * k); x.fillStyle = u < 0.35 ? '#ff3d6a' : '#2ab87a'; x.fill() } else { x.fillStyle = '#9ac0e8'; x.font = `${w?.bud && t > w.t0 - 2.4 ? 19 * k : 40 * k}px GameFont`; x.fillText(w?.bud && t > w.t0 - 2.4 ? 'Remember' : '♪', sx, sy + (w?.bud ? 6 : 13) * k) }
+}
+/** Particles that live in the world rather than on the glass. */
+function world(x, P, layer, k, sq) { x.save(); x.translate(view[1](0), view[2](0)); x.scale(k, k * sq); P.fx.draw(x, layer); x.restore() }
+function one(x, P, S, p, X, Y, k) {
+  const [qx, qy] = P.draws(S, p.i), v = Math.hypot(p.vx, p.vy), wind = p.ai?.wind > 0 || p.puff > 0, me = p.i === P.me && !S.demo, cx = X(qx), cy = Y(qy) + Math.sin(P.time * 1.6) * k
+  if (p.out !== undefined) { if (p.sunk > 5) return; const q = Math.min(1, p.sunk * 3); x.save(); x.beginPath(); x.rect(cx - 80 * k, cy - 160 * k, 160 * k, 166 * k); x.clip(); x.translate(cx, cy + (q * 46 + Math.sin(P.time * 3 + p.i) * 3) * k); x.globalAlpha = clamp(5 - p.sunk, 0, 1); x.scale(k * 0.52, k * 0.52); folk(x, p.c, { t: P.time, pose: 'sad' }); x.restore(); x.strokeStyle = '#9af0ff'; x.lineWidth = 2.6 * k; x.globalAlpha = clamp(5 - p.sunk, 0, 1) * 0.8; const r = 20 + ((P.time * 16) % 14); x.beginPath(); x.ellipse(cx, cy + 4 * k, r * k, r * 0.42 * k, 0, 0, TAU); x.stroke(); x.globalAlpha = 1; return }
+  fx.oval(x, 'rgba(4,40,60,.4)', cx, cy, 20 * k, 10 * k); x.lineWidth = (me ? 4 : 3) * k; x.strokeStyle = P.seats[p.i]; x.beginPath(); x.ellipse(cx, cy, 24 * k, 13 * k, 0, 0, TAU); x.stroke()
+  x.save(); x.translate(cx, cy + 3 * k - (p.air ?? 0) * k); if (p.ai?.wind > 0) x.translate(Math.sin(P.time * 60) * 1.8 * k, 0); const sq = p.ai?.wind > 0 ? 0.8 : 1; x.scale(k * 0.5, k * 0.5 * sq); if (p.stun > 0) x.rotate(Math.sin(P.time * 26) * 0.16); folk(x, p.c, { t: P.time + p.i, puff: p.puff, pose: S.done !== undefined && S.win === p.i ? 'cheer' : p.stun > 0 ? 'sad' : p.air > 2 ? 'cheer' : v > 30 ? 'run' : 'idle', look: clamp(p.vx / 140, -1, 1) || (p.face ?? 1) * 0.3 }); x.restore()
+  if (wind) { x.font = `${32 * k}px GameFont`; x.textAlign = 'center'; x.lineWidth = 8 * k; x.lineJoin = 'round'; x.strokeStyle = INK; x.strokeText('!', cx, cy - 66 * k); x.fillStyle = '#ffe04a'; x.fillText('!', cx, cy - 66 * k) }
+}
+
+/* ---------- music: a slinky night at the pond ---------- */
+const TUNE = [7, , , 10, , 7, 5, , 3, , , 5, , , , , 7, , , 12, , 10, 7, , 8, , 7, 5, , , , ,], TUNE2 = [15, , 14, 12, , , 10, , 12, , , 7, , , , , 8, , 10, 12, , , 8, , 7, , 5, 3, , , , ,]
+function beat(s, t, play, P) {
+  const i = s % 32, bar = Math.floor(s / 8) % 4, r = [0, 0, 5, 7][bar], live = P.S && !P.S.demo && !kit.open(), n = (Math.floor(s / 32) % 4 > 1 ? TUNE2 : TUNE)[i], w = P.S?.waves?.[P.S.w], hot = live && w && P.S.t > w.t0 && P.S.t < w.hit, walk = [0, 3, 7, 10][Math.floor((s % 8) / 2)], sw = s % 2 ? 0.035 : 0
+  if (s % 2 === 0) play({ f: fx.hz(r - 21 + walk), d: 0.2, type: 'triangle', v: 0.22, t }); if (s % 8 === 4) for (const q of [3, 7, 10]) play({ f: fx.hz(r - 9 + q), d: 0.22, type: 'sine', v: 0.04, t }); if (s % 4 === 2 || s % 8 === 7) play({ n: true, d: 0.05, v: 0.04, f: 6800, type: 'highpass', t: t + sw })
+  if (hot && s % 2 === 0) play({ f: 190, to: 150, d: 0.06, type: 'square', v: 0.035, t }); if (n !== undefined) { play({ f: fx.hz(n + 3), d: 0.3, type: 'sine', v: 0.09, t: t + sw }); play({ f: fx.hz(n + 15), d: 0.14, type: 'triangle', v: 0.025, t: t + sw }) }
+}
+
+party({
+  slug: 'lilypanic', title: 'Lilypanic', tagline: 'One flower floats. Everything else sinks.', cup: 'Rule the Pond', cup2: 'Keep the Pond', coach: 'Granny Toad', go: 'Hop!', button: 'Leap', accent: '#ffe04a', ink: INK, barColor: '#0a3a5a',
+  tiers: [{ from: 0, name: 'The Shallows' }, { from: 3, name: 'Deep Water' }, { from: 6, name: 'The Moonlit Stage' }],
+  prize: 'Top of the pond', prize2: 'Big frog, any pond', ending: 'The Maestro hands you the sign. Tonight you choose the flowers.',
+  how: ['The heron holds up a flower. Get to the pad with that flower before all the others sink.', 'Move with the arrow keys, WASD, the mouse held down, or your thumb.', 'Space or the Leap button jumps over open water, or shoves whoever stands in front of you.', 'Later the pads turn, the flowers trade places, and some close up before the sign appears. Remember them.', 'The last one dry wins the round, and two rounds win the match. Every rival has a trick with a warning.'],
+  cast: CAST, sync: ['dash', 'stun', 'leap', 'air'], limit: 64, make, step, think, draw, beat, bpm: 112, size: () => { back = null },
+  on: (P, S, name, d) => P.runOn(S, name, d, RUN(P, S)),
+  portrait: (x, c, o) => folk(x, c, { ...o, look: o.pose === 'taunt' ? 0.6 : 0.3 }),
+  read: (P, S, i) => { const p = S.p[i], s = P.stick([view[1](p.x), view[2](p.y) - 16 * view[0]]); return { x: s.x, y: s.y, a: p.cd <= 0 && !(p.leap > 0) && P.hit() ? 1 : 0 } },
+  onOut: (P, S, i) => { const p = S.p[i]; p.sunk = 0; for (let j = 0; j < 3; j++) P.fx.add({ k: 'ring', layer: 'w', x: p.x, y: p.y, r: 8, to: 50 + j * 26, c: '#eaffff', w: 6, life: 0.7 + j * 0.2 }); P.fx.burst(18, p.x, p.y * SQ, { layer: 'up', c: ['#9af0ff', '#ffffff'], lo: 60, hi: 300, dir: -Math.PI / 2, arc: 0.9, g: 460, r: 5, life: 0.8 }); if (!S.demo) { kit.noise({ d: 0.5, v: 0.4, f: 1800, to: 300 }); kit.tone({ f: 500, to: 140, d: 0.3, type: 'sine', v: 0.2 }); P.slow(0.4, 0.35) } },
+  over: (S, P) => P.alive(S).length <= 1, extra: (S) => clamp(250 + S.w * 75, 0, 1000),
+})
+</script>
+</body>
+</html>
