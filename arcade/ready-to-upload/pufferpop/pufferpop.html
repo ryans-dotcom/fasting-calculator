@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pufferpop</title>
+<meta name="claude:search" content="Aim-and-shoot chain reaction puzzle on a sunny coral reef. Spit a pearl at a pufferfish and it deflates, zooming off the way its nose points and popping every puffer it touches. Spiky, double, bubbled and golden puffers, currents and special pearls. Forty reefs plus a new daily reef.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Lettering: Sniglet by Haley Fiege, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(data:font/woff2;base64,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); font-display: block; }
+:root { --bg: #0d8fb8; --fg: #fff; --title: #fff; --btn: #ffd23a; --btn-fg: #5a2a00; --alt: rgb(0 60 100 / .5); --veil: radial-gradient(circle at 50% 45%, rgb(0 70 110 / .12), rgb(0 50 90 / .55)); }
+body .scr h1 { font-size: clamp(54px, 16.5vmin, 170px); letter-spacing: -.02em; color: #ffd93a; -webkit-text-stroke: .09em #b8420a; paint-order: stroke fill; filter: drop-shadow(0 .05em 0 #7a2404) drop-shadow(0 .1em .12em rgb(0 40 80 / .5)); }
+body .scr .big { color: #ffd93a; -webkit-text-stroke: .1em #0a5a86; paint-order: stroke fill; } body .scr p { font-weight: 600; text-shadow: 0 1px 5px #024a72, 0 0 2px #024a72; }
+.scr button:first-of-type { box-shadow: 0 5px 0 #c98a0a, 0 10px 22px rgb(0 40 80 / .35); }
+.grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+body .scr .grid button { margin: 0; padding: 8px 2px 5px; min-width: 46px; border-radius: 13px; background: rgb(0 60 100 / .45); color: #fff; font: 400 17px/1.1 GameFont; box-shadow: none; }
+.grid small { display: block; font: 11px/1.2 system-ui; color: #ffe27a; min-height: 13px; } body .scr .grid button[aria-disabled=true] { opacity: .35; cursor: default; } body .scr .grid button.now { background: #ff7a5a; }
+#top { left: max(16px, env(safe-area-inset-left)); top: 12px; text-shadow: 0 2px 0 rgb(0 60 100 / .6); } #pts { right: max(16px, env(safe-area-inset-right)); top: 12px; text-align: right; text-shadow: 0 2px 0 rgb(0 60 100 / .6); }
+#bar { position: fixed; z-index: 6; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; } #bar button { border: 0; border-radius: 13px; padding: 12px 15px; background: rgb(0 60 100 / .6); color: #fff; font: 600 14px/1 system-ui; cursor: pointer; }
+.tip { bottom: 66px; --tip: rgb(0 60 100 / .8); }
+[hidden] { display: none !important; }
+@media (max-width: 600px) { .grid { grid-template-columns: repeat(8, 1fr); gap: 4px; } body .scr .grid button { min-width: 38px; padding: 6px 0 4px; font-size: 15px; } }
+@media (max-height: 460px) { .grid { gap: 4px; } body .scr .grid button { padding: 3px 0; } }
+</style>
+</head>
+<body>
+<div class="hud" id="top" hidden></div><div class="hud" id="pts" hidden></div><div class="tip" id="tip"></div>
+<div id="bar" hidden><button type="button" id="redo">Restart</button><button type="button" id="back">Menu</button></div>
+<script>
+// Small toolkit shared by the canvas starter games: sharp canvas, loop, input, sound, screens.
+(() => {
+  const kit = (window.kit = {})
+  const D = document
+
+  kit.load = (key, fallback) => { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v) } catch { return fallback } }
+  kit.store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* private mode */ } }
+
+  kit.rand = (a, b) => a + Math.random() * (b - a)
+  kit.pick = (list) => list[Math.floor(Math.random() * list.length)]
+  kit.clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  kit.lerp = (a, b, t) => a + (b - a) * t
+  kit.TAU = Math.PI * 2
+  /** Repeatable random numbers, for levels that look the same every time. */
+  kit.seeded = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+
+  /** A canvas that always matches the window and the screen's real pixels. */
+  kit.canvas = (onSize) => {
+    const c = D.createElement('canvas')
+    const v = { c, x: c.getContext('2d'), w: 0, h: 0, dpr: 1 }
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none'
+    D.body.prepend(c)
+    const fit = () => {
+      v.w = innerWidth; v.h = innerHeight
+      // Sharp on phones, but never more pixels than an ordinary laptop can move.
+      v.dpr = Math.min(window.devicePixelRatio || 1, 2.5, Math.max(1, Math.sqrt(7e6 / (v.w * v.h || 1))))
+      c.width = Math.round(v.w * v.dpr); c.height = Math.round(v.h * v.dpr)
+      v.x.setTransform(v.dpr, 0, 0, v.dpr, 0, 0)
+      onSize?.(v)
+    }
+    addEventListener('resize', fit)
+    fit()
+    return v
+  }
+
+  /** Calls step(dt) then draw(). Speed never depends on the screen's refresh rate. */
+  kit.loop = (step, draw) => {
+    let last = performance.now()
+    const tick = (now) => {
+      const dt = Math.min(0.034, (now - last) / 1000)
+      last = now
+      step(dt)
+      draw()
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  /* ---------- sound ---------- */
+  let ac = null, out = null, muted = kit.load('muted', false)
+  const wake = () => {
+    if (!ac) {
+      const A = window.AudioContext || window.webkitAudioContext
+      if (!A) return
+      ac = new A()
+      out = ac.createGain()
+      out.gain.value = muted ? 0 : 0.5
+      const squash = ac.createDynamicsCompressor()
+      out.connect(squash).connect(ac.destination)
+    }
+    if (ac.state !== 'running') ac.resume()
+  }
+  for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, wake, { passive: true })
+  D.addEventListener('visibilitychange', () => ac && (D.hidden ? ac.suspend() : ac.resume()))
+  kit.audio = () => (ac ? { ac, out } : null)
+
+  kit.tone = ({ f = 440, to = f, d = 0.15, type = 'sine', v = 0.3, at = 0, soft = 0.005 }) => {
+    if (!ac || muted) return
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain()
+    o.type = type
+    o.frequency.setValueAtTime(f, t)
+    if (to !== f) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(v, t + soft)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+    o.connect(g).connect(out)
+    o.start(t); o.stop(t + d + 0.02)
+  }
+  let hiss = null
+  kit.noise = ({ d = 0.2, v = 0.3, f = 1200, to = f, q = 1, type = 'lowpass', at = 0 }) => {
+    if (!ac || muted) return
+    if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const b = hiss.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1 }
+    const t = ac.currentTime + at, s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain()
+    s.buffer = hiss; s.loop = true
+    l.type = type; l.Q.value = q
+    l.frequency.setValueAtTime(f, t); l.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d)
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+    s.connect(l).connect(g).connect(out)
+    s.start(t, Math.random()); s.stop(t + d + 0.02)
+  }
+  /** Notes of a pleasant scale, so combos rise in pitch without ever sounding wrong. */
+  kit.note = (i, base = 261.63) => base * 2 ** ([0, 2, 4, 7, 9][((i % 5) + 5) % 5] / 12 + Math.floor(i / 5))
+
+  /* ---------- input ---------- */
+  kit.keys = new Set()
+  addEventListener('keydown', (e) => {
+    kit.keys.add(e.code)
+    if (e.code === 'KeyM') kit.mute()
+  })
+  addEventListener('keyup', (e) => kit.keys.delete(e.code))
+  addEventListener('blur', () => kit.keys.clear())
+  kit.axis = () => ({
+    x: (kit.keys.has('ArrowRight') || kit.keys.has('KeyD') ? 1 : 0) - (kit.keys.has('ArrowLeft') || kit.keys.has('KeyA') ? 1 : 0),
+    y: (kit.keys.has('ArrowDown') || kit.keys.has('KeyS') ? 1 : 0) - (kit.keys.has('ArrowUp') || kit.keys.has('KeyW') ? 1 : 0),
+  })
+
+  /* ---------- screens ---------- */
+  const css = D.createElement('style')
+  css.textContent = `
+    html,body{margin:0;height:100%;overflow:hidden;background:var(--bg,#111);color:var(--fg,#fff);font:500 17px/1.4 system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+    .scr{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3vh,18px);text-align:center;padding:20px;box-sizing:border-box;background:var(--veil,rgb(0 0 0/.35));animation:in .25s}
+    .scr h1{font:400 clamp(34px,9vmin,92px)/.98 GameFont,sans-serif;margin:0;color:var(--title,#fff);text-wrap:balance}
+    .scr p{margin:0;max-width:34em;font-size:clamp(14px,2.4vmin,19px)}
+    .scr .big{font:400 clamp(44px,13vmin,120px)/1 GameFont,sans-serif}
+    .scr button{font:400 clamp(18px,3.4vmin,28px)/1 GameFont,sans-serif;color:var(--btn-fg,#111);background:var(--btn,#fff);border:0;border-radius:14px;padding:.75em 1.7em;cursor:pointer;margin-top:4px}
+    .scr button:hover{filter:brightness(1.1)} .scr button:active{transform:translateY(2px)}
+    .scr button:focus-visible{outline:4px solid var(--title,#fff);outline-offset:3px}
+    .snd{position:fixed;right:10px;bottom:10px;z-index:20;border:0;background:rgb(0 0 0/.28);color:#fff;border-radius:9px;font:600 12px/1 system-ui;padding:9px 11px;cursor:pointer;opacity:.75}
+    @keyframes in{from{opacity:0}}`
+  D.head.append(css)
+  let current = null
+  kit.screen = ({ title, big, lines = [], button = 'Play', go }) => {
+    current?.remove()
+    const s = (current = D.createElement('div'))
+    s.className = 'scr'
+    if (title) s.append(Object.assign(D.createElement('h1'), { textContent: title }))
+    if (big !== undefined) s.append(Object.assign(D.createElement('div'), { className: 'big', textContent: big }))
+    for (const l of lines) s.append(Object.assign(D.createElement('p'), { textContent: l }))
+    const b = Object.assign(D.createElement('button'), { textContent: button })
+    const shown = performance.now()
+    const start = () => { if (current !== s || performance.now() - shown < 350) return; current = null; s.remove(); wake(); kit.tone({ f: 330, to: 660, d: 0.12, type: 'triangle', v: 0.2 }); go() }
+    b.addEventListener('click', start)
+    s.append(b)
+    D.body.append(s)
+    s.start = start
+    b.focus({ preventScroll: true })
+    return s
+  }
+  addEventListener('keydown', (e) => { if (current && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); current.start() } })
+  kit.open = () => !!current
+  kit.shut = () => { current = null }
+
+  const snd = Object.assign(D.createElement('button'), { className: 'snd', type: 'button', tabIndex: -1 })
+  const label = () => (snd.textContent = muted ? 'Sound off' : 'Sound on')
+  kit.mute = () => { muted = !muted; kit.store('muted', muted); if (out) out.gain.value = muted ? 0 : 0.5; label() }
+  snd.addEventListener('click', (e) => { e.stopPropagation(); kit.mute(); snd.blur() })
+  snd.addEventListener('pointerdown', (e) => e.stopPropagation())
+  label()
+  D.body.append(snd)
+})()
+</script>
+<script>
+// Effects shared by the newer starter games: glows, particles, camera shake, menus, daily seeds, music. Needs kit.js.
+(() => {
+  const fx = (window.fx = {})
+  const { TAU, clamp, rand } = kit, D = document
+  fx.ease = (t) => t * t * (3 - 2 * t)
+  fx.out = (t) => 1 - (1 - t) ** 3
+  fx.pop = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2
+
+  /* ---------- color ---------- */
+  const seen = new Map()
+  fx.rgb = (h) => { let c = seen.get(h); if (!c) { const n = parseInt(h.slice(1), 16); c = h.length === 4 ? [((n >> 8) & 15) * 17, ((n >> 4) & 15) * 17, (n & 15) * 17] : [n >> 16, (n >> 8) & 255, n & 255]; seen.set(h, c) } return c }
+  fx.mix = (a, b, t) => { const p = fx.rgb(a), q = fx.rgb(b); return '#' + [0, 1, 2].map((i) => Math.round(p[i] + (q[i] - p[i]) * clamp(t, 0, 1)).toString(16).padStart(2, '0')).join('') }
+  fx.a = (h, a) => { const c = fx.rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})` }
+
+  /* ---------- numbers that look random but never change ---------- */
+  fx.hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s) }
+  fx.wave = (x, s = 0) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return kit.lerp(fx.hash(i + s * 57), fx.hash(i + 1 + s * 57), u) * 2 - 1 }
+  /** Today's number: the same for everyone in the world, all day. */
+  fx.today = () => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate() }
+  fx.dayName = () => new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
+
+  /* ---------- canvas that gives up a little sharpness before it gives up smoothness ---------- */
+  fx.canvas = (onSize) => {
+    let scale = 1, slow = 0, last = 0, n = 0
+    const v = kit.canvas((q) => {
+      if (scale < 1) { q.dpr *= scale; q.c.width = Math.round(q.w * q.dpr); q.c.height = Math.round(q.h * q.dpr); q.x.setTransform(q.dpr, 0, 0, q.dpr, 0, 0) }
+      onSize?.(q)
+    })
+    v.pace = () => {
+      const t = performance.now(), d = t - last; last = t
+      if (d > 100 || D.hidden) return
+      slow = slow * 0.97 + d * 0.03
+      if (++n > 90 && slow > 22 && scale > 0.5) { scale *= 0.82; n = 0; slow = 16; dispatchEvent(new Event('resize')) }
+    }
+    return v
+  }
+  /** A spare drawing surface, for things worth drawing only once. */
+  fx.sheet = (w, h, draw, dpr = 2) => { const c = D.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const x = c.getContext('2d'); x.scale(dpr, dpr); draw(x, w, h); c.w = w; c.h = h; return c }
+
+  /* ---------- light ---------- */
+  const glows = new Map()
+  const orb = (c) => { let s = glows.get(c); if (!s) { s = fx.sheet(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, fx.a(c, 1)); g.addColorStop(0.25, fx.a(c, 0.55)); g.addColorStop(0.55, fx.a(c, 0.16)); g.addColorStop(1, fx.a(c, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64) }); glows.set(c, s) } return s }
+  /** Adds light of one color to whatever is underneath. */
+  fx.glow = (x, c, px, py, r, a = 1) => { if (a <= 0.003 || r <= 0) return; const o = x.globalCompositeOperation, g = x.globalAlpha; x.globalCompositeOperation = 'lighter'; x.globalAlpha = g * Math.min(1, a); x.drawImage(orb(c), px - r, py - r, r * 2, r * 2); x.globalCompositeOperation = o; x.globalAlpha = g }
+  /** The same soft blob, painted instead of added. */
+  fx.blob = (x, c, px, py, r, a = 1) => { const g = x.globalAlpha; x.globalAlpha = g * a; x.drawImage(orb(c), px - r, py - r, r * 2, r * 2); x.globalAlpha = g }
+  fx.star = (x, px, py, r, n = 5, rot = 0, inner = 0.45) => { x.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot - Math.PI / 2 + (i * Math.PI) / n, q = i % 2 ? r * inner : r; x.lineTo(px + Math.cos(a) * q, py + Math.sin(a) * q) } x.closePath() }
+  fx.round = (x, px, py, w, h, r) => { x.beginPath(); x.roundRect(px, py, w, h, r) }
+  fx.disc = (x, c, px, py, r) => { x.fillStyle = c; x.beginPath(); x.arc(px, py, Math.max(0, r), 0, TAU); x.fill() }
+  fx.oval = (x, c, px, py, a, b, r = 0) => { x.fillStyle = c; x.beginPath(); x.ellipse(px, py, Math.max(0, a), Math.max(0, b), r, 0, TAU); x.fill() }
+  fx.poly = (x, c, ...p) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.closePath(); x.fill() }
+  fx.line = (x, c, w, ...p) => { x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke() }
+  let shade = null
+  /** Darkens the corners. */
+  fx.vignette = (x, w, h, c = '#000000', a = 0.5) => {
+    const k = `${w}|${h}|${c}|${a}`
+    if (shade?.k !== k) { const g = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.56); g.addColorStop(0, fx.a(c, 0)); g.addColorStop(1, fx.a(c, a)); shade = { k, g } }
+    x.fillStyle = shade.g; x.fillRect(0, 0, w, h)
+  }
+
+  /* ---------- particles ---------- */
+  fx.parts = (cap = 420) => {
+    const P = { list: [] }
+    P.add = (p) => { if (P.list.length >= cap) P.list.splice(0, 1 + (P.list.length - cap)); p.t = 0; p.life ??= 0.8; p.r ??= 4; p.vx ??= 0; p.vy ??= 0; p.rot ??= rand(0, TAU); P.list.push(p); return p }
+    P.burst = (n, x, y, o) => { for (let i = 0; i < n; i++) { const a = o.dir !== undefined ? o.dir + rand(-(o.arc ?? 0.6), o.arc ?? 0.6) : rand(0, TAU), v = rand(o.lo ?? 40, o.hi ?? 260); P.add({ ...o, x: x + rand(-(o.spread ?? 0), o.spread ?? 0), y: y + rand(-(o.spread ?? 0), o.spread ?? 0), vx: Math.cos(a) * v + (o.pushX ?? 0), vy: Math.sin(a) * v + (o.pushY ?? 0), r: (o.r ?? 4) * rand(0.6, 1.4), life: (o.life ?? 0.8) * rand(0.6, 1.3), spin: rand(-8, 8), c: Array.isArray(o.c) ? kit.pick(o.c) : o.c }) } }
+    P.step = (dt) => {
+      let n = 0
+      for (const p of P.list) { p.t += dt; if (p.t >= p.life) continue; p.vy += (p.g ?? 0) * dt; if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k } p.x += p.vx * dt; p.y += p.vy * dt; p.rot += (p.spin ?? 0) * dt; P.list[n++] = p }
+      P.list.length = n
+    }
+    P.draw = (x, only) => {
+      for (const p of P.list) {
+        if (only !== undefined && p.layer !== only) continue
+        const u = p.t / p.life, a = (p.a ?? 1) * (p.fade === 'in' ? Math.sin(u * Math.PI) : 1 - u * u)
+        if (p.k === 'glow') fx.glow(x, p.c, p.x, p.y, p.r * (p.grow ? 1 + u * p.grow : 1), a)
+        else if (p.k === 'spark') { x.globalAlpha = a; x.strokeStyle = p.c; x.lineWidth = p.w ?? 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); x.stroke() }
+        else if (p.k === 'ring') { x.globalAlpha = a; x.strokeStyle = p.c; x.lineWidth = (p.w ?? 4) * (1 - u); x.beginPath(); x.arc(p.x, p.y, kit.lerp(p.r, p.to, fx.out(u)), 0, TAU); x.stroke() }
+        else if (p.k === 'bit') { x.globalAlpha = a; x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.fillStyle = p.c; x.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r); x.restore() }
+        else if (p.k === 'puff') { x.globalAlpha = a * 0.8; fx.disc(x, p.c, p.x, p.y, p.r * (1 + u * (p.grow ?? 1.4))) }
+        else if (p.k === 'text') { const s = p.r * (u < 0.15 ? fx.pop(u / 0.15) : 1); x.globalAlpha = Math.min(1, (1 - u) * 3); x.font = `${s}px GameFont, sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round'; if (p.edge) { x.strokeStyle = p.edge; x.lineWidth = s * 0.24; x.strokeText(p.text, p.x, p.y) } x.fillStyle = p.c; x.fillText(p.text, p.x, p.y) }
+        else if (p.draw) { x.globalAlpha = a; x.save(); x.translate(p.x, p.y); x.rotate(p.rot); p.draw(x, p, u); x.restore() }
+        else { x.globalAlpha = a; fx.disc(x, p.c, p.x, p.y, p.r * (1 - u * 0.6)) }
+      }
+      x.globalAlpha = 1
+    }
+    return P
+  }
+  let kick = 0
+  fx.kick = (n) => { kick = Math.min(1, Math.max(kick, n)) }
+  fx.shake = (dt, size = 16) => { kick = Math.max(0, kick - dt * 2.2); const s = kick * kick * size, t = performance.now() / 1000; return [fx.wave(t * 24, 1) * s, fx.wave(t * 24, 2) * s] }
+
+  /* ---------- menus ---------- */
+  const css = D.createElement('style')
+  css.textContent = `
+    .scr .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+    .scr button.alt{background:var(--alt,rgb(255 255 255/.14));color:var(--alt-fg,var(--fg,#fff));font-size:clamp(15px,2.5vmin,21px)}
+    .scr.long{justify-content:safe center;overflow-y:auto}
+    .hud{position:fixed;z-index:5;pointer-events:none;font:400 clamp(20px,4.4vmin,34px)/1.05 GameFont,sans-serif;font-variant-numeric:tabular-nums}
+    .hud small{display:block;font:600 13px/1.3 system-ui,sans-serif;opacity:.85}
+    .tip{position:fixed;z-index:6;left:50%;bottom:max(56px,9vh);transform:translateX(-50%);width:max-content;max-width:min(88vw,34em);box-sizing:border-box;padding:9px 16px;border-radius:12px;background:var(--tip,rgb(0 0 0/.6));color:#fff;font:600 15px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;transition:opacity .3s}
+    .tip:empty{opacity:0}`
+  D.head.append(css)
+  /** A screen with as many buttons as it needs. The first button also answers to Space and Enter. */
+  fx.menu = ({ title, big, lines = [], body, after, buttons, cls }) => {
+    const s = kit.screen({ title, big, lines, button: buttons[0].text, go: buttons[0].go })
+    if (cls) s.classList.add(...cls.split(' '))
+    const first = s.lastChild
+    if (body) { const b = D.createElement('div'); if (typeof body === 'string') b.innerHTML = body; else b.append(body); b.className = 'body'; s.insertBefore(b, first) }
+    if (buttons.length > 1) {
+      const row = D.createElement('div'); row.className = 'row'; s.append(row); row.append(first)
+      buttons.slice(1).forEach((b) => { const e = D.createElement('button'); e.type = 'button'; e.className = 'alt'; e.textContent = b.text; if (b.id) e.id = b.id; e.addEventListener('keydown', (q) => { if (q.code === 'Space' || q.code === 'Enter') q.stopPropagation() }); e.addEventListener('click', () => { kit.tone({ f: 330, to: 520, d: 0.1, type: 'triangle', v: 0.16 }); if (b.stay) b.go(e); else fx.close(s, b.go) }); row.append(e) })
+      first.focus({ preventScroll: true })
+    }
+    if (after) { after.classList.add('body'); s.append(after) }
+    return s
+  }
+  /** Leaves a screen for another place than its main button leads to. */
+  fx.close = (s, go) => { s.remove(); kit.shut(); go?.() }
+  fx.el = (tag, cls, html = '') => { const e = D.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; D.body.append(e); return e }
+  fx.touch = matchMedia('(pointer: coarse)').matches
+  addEventListener('pointerdown', (e) => { fx.touch = e.pointerType !== 'mouse' }, true)
+  fx.post = (n) => { try { window.postHighScore?.(Math.round(n)) } catch { /* not on a site with scores */ } }
+
+  /* ---------- music: call beat(step, time, play) for every sixteenth note ---------- */
+  fx.music = (bpm, beat) => {
+    let step = 0, next = 0
+    const play = ({ f, d = 0.2, type = 'triangle', v = 0.05, t, cut, soft = 0.008, slide }) => {
+      const A = kit.audio(); if (!A || !f) return
+      const o = A.ac.createOscillator(), g = A.ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d)
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + soft); g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+      if (cut) { const l = A.ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = cut; o.connect(l).connect(g) } else o.connect(g)
+      g.connect(A.out); o.start(t); o.stop(t + d + 0.03)
+    }
+    const M = { bpm, on: true }
+    setInterval(() => {
+      const A = kit.audio(); if (!A || A.ac.state !== 'running' || D.hidden || !M.on) { next = 0; return }
+      if (next < A.ac.currentTime) next = A.ac.currentTime + 0.06
+      while (next < A.ac.currentTime + 0.3) { beat(step++, next, play); next += 15 / M.bpm }
+    }, 90)
+    return M
+  }
+  /** Note names to pitch: 0 is middle C, counted in half steps. */
+  fx.hz = (n) => 261.63 * 2 ** (n / 12)
+})()
+</script>
+<script>
+'use strict'
+const { TAU, clamp, lerp, rand, pick } = kit, { glow, disc, oval, line, poly, hash, wave } = fx
+const el = (id) => document.getElementById(id)
+const W = 900, H = 720, SEA = 640, ME = { x: 78, y: 400 }, REEFS = 40
+/* Puffer kinds: y plain, r spiky (bursts into spines), b double (splits in two), g in a bubble (needs two hits), k urchin (never pops), a golden (gives a pearl back). */
+const KIND = { y: { c: '#ffc83a', d: '#e88a10', l: '#fff0a8', r: 25 }, r: { c: '#ff6a5a', d: '#c42a3a', l: '#ffc0a8', r: 25 }, b: { c: '#6aa8ff', d: '#3a5ad8', l: '#cfe6ff', r: 33 }, s: { c: '#8fd0ff', d: '#4a8ae0', l: '#e6f6ff', r: 18 }, g: { c: '#8fe05a', d: '#3f9a3a', l: '#e0ffb8', r: 23 }, k: { c: '#5a3a7a', d: '#2e1a48', l: '#9a78c0', r: 21 }, a: { c: '#ffe27a', d: '#d89a14', l: '#ffffff', r: 21 } }
+const PEARL = { o: { name: 'Pearl', c: '#ffffff' }, t: { name: 'Triple pearl', c: '#9affc0' }, d: { name: 'Swordfish pearl, goes through anything', c: '#9ad0ff' }, x: { name: 'Boom pearl', c: '#ff9a6a' } }
+const save = { best: {}, stars: {}, at: 0, day: 0, dayPts: 0, daily: 0, big: 0, ...kit.load('pufferpop', {}) }
+const keep = () => kit.store('pufferpop', save), total = () => Object.values(save.best).reduce((a, b) => a + b, 0) + save.daily
+const V = fx.canvas(), P = fx.parts(420)
+let G = null, time = 0, k = 1, ox = 0, oy = 0, aim = { a: -0.2, p: 0.8, on: false }, popText = 0
+
+/* ---------- reefs, each worked out from its number ---------- */
+// Reef numbers and pearls, picked by playing thousands of reefs through and keeping the fair ones.
+const SEEDS = [1, 202, 803, 204, 105, 406, 307, 508, 209, 610, 11, 212, 13, 114, 715, 816, 217, 318, 319, 820, 21, 822, 623, 324, 325, 926, 27, 728, 529, 530, 131, 32, 733, 834, 335, 636, 1237, 638, 539, 340], PEARLS = '4544445445444444445454555455455555546444'
+function makeReef(seed, level) {
+  const R = kit.seeded(seed * 7919 + 13), th = [], rocks = [], flow = [], pic = (a) => a[Math.floor(R() * a.length)], n = Math.min(30, 9 + Math.floor(level * 0.7) + Math.floor(R() * 4)), cx = 545 + R() * 60, cy = 300 + R() * 50
+  const shape = level < 1 ? 'row' : pic(['ring', 'grid', 'wave', 'heart', 'spiral', 'diamond', 'fan', 'twins', 'row']), spots = []
+  if (shape === 'row') for (let i = 0; i < n; i++) spots.push([340 + (i % 7) * 72, 230 + Math.floor(i / 7) * 110 + (i % 2) * 18])
+  if (shape === 'ring') for (let i = 0; i < n; i++) { const o = i < n * 0.62, m = o ? Math.ceil(n * 0.62) : n - Math.ceil(n * 0.62), a = (i / m) * TAU; spots.push([cx + Math.cos(a) * (o ? 205 : 105), cy + Math.sin(a) * (o ? 205 : 105)]) }
+  if (shape === 'grid') { const c = Math.ceil(Math.sqrt(n * 1.5)); for (let i = 0; i < n; i++) spots.push([cx - (c - 1) * 34 + (i % c) * 70, cy - 150 + Math.floor(i / c) * 78 + (i % 2) * 14]) }
+  if (shape === 'wave') for (let i = 0; i < n; i++) { const r = i % 3; spots.push([320 + (i / n) * 510, cy + Math.sin(i * 0.62) * 105 + (r - 1) * 92]) }
+  if (shape === 'heart') for (let i = 0; i < n; i++) { const a = (i / n) * TAU; spots.push([cx + 15 * Math.sin(a) ** 3 * 13.5, cy - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 13]) }
+  if (shape === 'spiral') for (let i = 0; i < n; i++) { const a = Math.sqrt(i) * 2.5, r = 24 + Math.sqrt(i) * 47; spots.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.95]) }
+  if (shape === 'diamond') { let i = 0; for (let r = -4; r <= 4 && i < n; r++) for (let c = -(4 - Math.abs(r)); c <= 4 - Math.abs(r) && i < n; c += 2) { spots.push([cx + c * 58, cy + r * 58]); i++ } }
+  if (shape === 'fan') for (let i = 0; i < n; i++) { const r = Math.floor(i / 6), a = -0.95 + (i % 6) * 0.36; spots.push([330 + Math.cos(a) * (90 + r * 88), 370 + Math.sin(a) * (90 + r * 88)]) }
+  if (shape === 'twins') for (let i = 0; i < n; i++) { const g = i % 2, m = Math.ceil(n / 2), a = (Math.floor(i / 2) / m) * TAU; spots.push([g ? 700 : 440, g ? 420 : 250].map((v, q) => v + (q ? Math.sin(a) : Math.cos(a)) * 98)) }
+  const face = pic(['next', 'swirl', 'out', 'mix', 'mix', 'right']), mid = [0, 1].map((q) => spots.reduce((a, b) => a + b[q], 0) / spots.length)
+  spots.forEach(([x, y], i) => {
+    x = clamp(x, 250, W - 40); y = clamp(y, 60, SEA - 55); if (th.some((q) => Math.hypot(q.x - x, q.y - y) < q.r + 27)) return
+    const u = R(), lv = level; let t = 'y'
+    if (lv >= 2 && u < 0.13 + lv * 0.002) t = 'r'; else if (lv >= 4 && u < 0.27) t = 'b'; else if (lv >= 7 && u < 0.38) t = 'g'; else if (lv >= 10 && u < 0.38 + Math.min(0.1, lv * 0.003)) t = 'k'; else if (lv >= 5 && u > 0.965) t = 'a'
+    const nx = spots[(i + 1) % spots.length], a = face === 'next' ? Math.atan2(nx[1] - y, nx[0] - x) : face === 'swirl' ? Math.atan2(y - mid[1], x - mid[0]) + 1.7 : face === 'out' ? Math.atan2(y - mid[1], x - mid[0]) + Math.PI : face === 'right' ? R() * 0.9 - 0.45 : Math.floor(R() * 8) * (TAU / 8)
+    th.push({ t, x, y, x0: x, y0: y, r: KIND[t].r, a, hp: t === 'g' ? 2 : 1, s: R() * TAU, i })
+  })
+  const nr = level < 3 ? 0 : Math.floor(R() * (1.5 + level * 0.06)); for (let i = 0; i < nr * 8 && rocks.length < nr; i++) { const q = { x: 240 + R() * 600, y: 90 + R() * 500, r: 26 + R() * 24 }; if (th.every((p) => Math.hypot(p.x - q.x, p.y - q.y) > p.r + q.r + 16)) rocks.push(q) }
+  if (level >= 8 && R() < 0.5) { const up = R() < 0.5; flow.push({ x: 200 + R() * 460, y: 60, w: 100, h: SEA - 70, vx: 0, vy: up ? -1 : 1 }) }
+  if (level >= 12 && R() < 0.45) { const ax = R() < 0.5, half = R() < 0.5; th.forEach((q) => { if (half ? q.i % 2 : q.x0 > mid[0]) { q.mx = ax ? 26 : 0; q.my = ax ? 0 : 30; q.ms = 1.1 } }) }
+  return { things: th, rocks, flow, need: 0 }
+}
+const goalOf = (th) => { const n = th.reduce((a, q) => a + (q.t === 'k' ? 0 : q.t === 'b' ? 3 : 1), 0); return { all: n, need: Math.ceil(n * 0.7) } }
+const loadout = (n, level) => { const e = level >= 3 ? ['t', 'd', 'x'][level % 3] : 'o'; return 'o'.repeat(Math.max(1, n - 1)) + (n > 1 ? e : '') }
+
+/* ---------- the water: same shot, same result, every time ---------- */
+const STEP = 1 / 120
+const LIFE = 0.32, LOSS = 0.06
+function world(reef) { return { t: 0, things: reef.things.map((q) => ({ ...q })), rocks: reef.rocks, flow: reef.flow, shots: [], zip: [], spine: [], popped: 0, chain: 0, back: 0, ev: null } }
+function hitThing(w, q, a, by) {
+  if (q.dead) return
+  if (q.t === 'k') { w.ev?.('clink', q); return }
+  if (q.hp > 1) { q.hp--; q.safe = w.t + 0.12; w.ev?.('bubble', q); return }
+  if (q.safe > w.t) return
+  q.dead = true; w.popped++; w.chain++; w.ev?.('pop', q, by)
+  if (q.t === 'r') for (let i = 0; i < 8; i++) { const an = (i / 8) * TAU + q.a; w.spine.push({ x: q.x + Math.cos(an) * 20, y: q.y + Math.sin(an) * 20, vx: Math.cos(an) * 560, vy: Math.sin(an) * 560, life: 0.34 }) }
+  else if (q.t === 'b') for (const d of [-0.7, 0.7]) w.things.push({ t: 's', x: q.x + Math.cos(q.a + d) * 24, y: q.y + Math.sin(q.a + d) * 24, x0: q.x, y0: q.y, vx: Math.cos(q.a + d) * 190, vy: Math.sin(q.a + d) * 190, r: 18, a: q.a + d, hp: 1, s: q.s + d, safe: w.t + 0.16, free: true })
+  else { if (q.t === 'a') { w.back++; w.ev?.('gold', q) } w.zip.push({ t: q.t, x: q.x, y: q.y, a: q.a, v: 500, life: LIFE, s: q.s, r: 17 }) }
+}
+function tick(w) {
+  const h = STEP; w.t += h
+  for (const q of w.things) { if (q.free) { q.x += q.vx * h; q.y += q.vy * h; q.vx *= 0.975; q.vy *= 0.975; q.x = clamp(q.x, 20, W - 20); q.y = clamp(q.y, 24, SEA - 18) } else if (q.ms) { q.x = q.x0 + Math.sin(w.t * q.ms) * q.mx; q.y = q.y0 + Math.sin(w.t * q.ms) * q.my } }
+  const near = (p, r, f) => { for (const q of w.things) if (!q.dead) { const dx = p.x - q.x, dy = p.y - q.y, d = r + q.r; if (dx * dx + dy * dy < d * d && f(q, dx, dy) === false) return } }
+  const wind = (p) => { for (const f of w.flow) if (p.x > f.x && p.x < f.x + f.w && p.y > f.y && p.y < f.y + f.h) return f; return null }
+  for (const s of w.shots) {
+    const f = wind(s); s.vy += 330 * h; if (f) { s.vx += f.vx * 1100 * h; s.vy += f.vy * 1100 * h } s.vx *= 0.9988; s.vy *= 0.9988; s.x += s.vx * h; s.y += s.vy * h; s.age += h
+    for (const r of w.rocks) { const dx = s.x - r.x, dy = s.y - r.y, d = Math.hypot(dx, dy); if (d < r.r + 9) { const nx = dx / d, ny = dy / d, vn = s.vx * nx + s.vy * ny; if (vn < 0) { s.vx -= 1.8 * vn * nx; s.vy -= 1.8 * vn * ny; w.ev?.('knock', s) } s.x = r.x + nx * (r.r + 9); s.y = r.y + ny * (r.r + 9) } }
+    near(s, 9, (q, dx, dy) => { if (s.last === q) return; s.last = q; if (q.t === 'k' && s.k !== 'd') { const d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, vn = s.vx * nx + s.vy * ny; if (vn < 0) { s.vx -= 1.75 * vn * nx; s.vy -= 1.75 * vn * ny } w.ev?.('clink', q); return } if (s.k === 'x') { s.gone = true; w.ev?.('boom', s); for (const p of [...w.things]) if (!p.dead && p.t !== 'k' && Math.hypot(p.x - s.x, p.y - s.y) < 118) { p.hp = 1; p.safe = 0; hitThing(w, p, 0, 'boom') } return false } hitThing(w, q, 0, 'pearl'); if (s.k !== 'd') { s.vx *= 0.72; s.vy *= 0.72; if (--s.push <= 0) s.gone = true } })
+    if (s.y > SEA - 6) { s.y = SEA - 6; s.vy *= -0.5; s.vx *= 0.7; if (Math.abs(s.vy) < 50) s.gone = true }
+    if (s.x < -30 || s.x > W + 30 || s.y < -160 || s.age > 5) s.gone = true
+  }
+  for (const z of w.zip) {
+    z.life -= h; z.a += Math.sin(w.t * 17 + z.s) * 2.1 * h; const f = wind(z), v = z.v * Math.min(1, z.life * 2.6 + 0.2); z.x += Math.cos(z.a) * v * h; z.y += Math.sin(z.a) * v * h + (f ? f.vy * 210 * h : 0)
+    if (z.x < 16 || z.x > W - 16) { z.a = Math.PI - z.a; z.x = clamp(z.x, 16, W - 16) } if (z.y < 20 || z.y > SEA - 14) { z.a = -z.a; z.y = clamp(z.y, 20, SEA - 14) }
+    for (const r of w.rocks) { const dx = z.x - r.x, dy = z.y - r.y, d = Math.hypot(dx, dy); if (d < r.r + z.r) { const n = Math.atan2(dy, dx); z.a = 2 * n - z.a + Math.PI; z.x = r.x + Math.cos(n) * (r.r + z.r); z.y = r.y + Math.sin(n) * (r.r + z.r) } }
+    near(z, z.r, (q, dx, dy) => { if (z.last === q) return; z.last = q; if (q.t === 'k') { z.a = Math.atan2(dy, dx); w.ev?.('clink', q); return } hitThing(w, q, z.a, 'zip'); z.life -= LOSS })
+  }
+  for (const s of w.spine) { s.life -= h; s.x += s.vx * h; s.y += s.vy * h; near(s, 5, (q) => { hitThing(w, q, 0, 'spine'); s.life = 0; return false }) }
+  w.shots = w.shots.filter((s) => !s.gone); w.zip = w.zip.filter((z) => z.life > 0 || (w.ev?.('rest', z), false)); w.spine = w.spine.filter((s) => s.life > 0); if (w.t % 0.5 < h) w.things = w.things.filter((q) => !q.dead)
+}
+const busy = (w) => w.shots.length || w.zip.length || w.spine.length
+function shoot(w, a, p, kind) { const v = 420 + 640 * p; w.chain = 0; for (const d of kind === 't' ? [-0.16, 0, 0.16] : [0]) w.shots.push({ x: ME.x + Math.cos(a) * 46, y: ME.y + Math.sin(a) * 46, vx: Math.cos(a + d) * v, vy: Math.sin(a + d) * v, k: kind, age: 0, push: kind === 't' ? 2 : 3 }) }
+/** Plays a reef with a few dozen guesses per pearl, to learn how many pearls are fair. */
+function rehearse(reef, level, tries = 34) {
+  let w = world(reef), used = 0; const { need } = goalOf(reef.things)
+  while (w.popped < need && used < 12) {
+    let best = null; const kind = used === 2 && level >= 3 ? ['t', 'd', 'x'][level % 3] : 'o'
+    for (let i = 0; i < tries; i++) { const c = { ...w, things: w.things.filter((q) => !q.dead).map((q) => ({ ...q })), shots: [], zip: [], spine: [] }; shoot(c, -1.25 + (i / tries) * 1.7, 0.45 + 0.55 * hash(i + used * 9), kind); for (let f = 0; f < 760 && busy(c); f++) tick(c); if (!best || c.popped > best.popped) best = c }
+    used++; w = best
+  }
+  return used
+}
+
+/* ---------- playing ---------- */
+function open(level, day) {
+  const seed = day ? fx.today() : SEEDS[level], reef = makeReef(seed, day ? 14 + (fx.today() % 12) : level), g = goalOf(reef.things), lv = day ? 14 + (fx.today() % 12) : level
+  const n = day ? Math.max(4, rehearse(reef, lv, 22) + 2) : +(PEARLS[level] ?? 4)
+  G = { level, day, lv, reef, ...g, w: world(reef), pearls: loadout(n, lv).split(''), pts: 0, mode: 'aim', kick: 0, settle: 0, best: 0, hush: 0 }; G.w.ev = event; P.list.length = 0
+  el('top').hidden = el('pts').hidden = el('bar').hidden = false
+  const TIPS = [fx.touch ? 'Drag to aim, let go to spit. Puffers fly the way their noses point' : 'Aim with the mouse and click. Puffers fly the way their noses point', '', 'Red puffers burst into spines', 'Your last pearl is special: triple, swordfish or boom', 'Blue puffers split in two', 'Golden puffers give a pearl back', '', 'Green ones wear a bubble. Pop it first', 'Currents carry everything with them', '', 'Purple urchins never pop. Bounce off them']
+  el('tip').textContent = day ? '' : TIPS[level] ?? ''; hud()
+}
+function hud() { el('top').innerHTML = `${G.day ? fx.dayName() : `Reef ${G.level + 1}`}<small>${Math.min(G.w.popped, G.all)} popped, need ${G.need} of ${G.all}</small>`; el('pts').innerHTML = `${G.pts.toLocaleString('en-US')}<small>All reefs ${total().toLocaleString('en-US')}</small>` }
+function spit() {
+  if (!G || G.mode !== 'aim' || !G.pearls.length || kit.open()) return
+  const kind = G.pearls.shift(); G.mode = 'fly'; G.settle = 0; G.kick = 1; G.quiet = 0; shoot(G.w, aim.a, aim.p, kind); el('tip').textContent = ''
+  kit.tone({ f: 300, to: 900, d: 0.12, v: 0.3 }); kit.noise({ d: 0.15, v: 0.25, f: 1500, to: 400 }); P.burst(12, ME.x + Math.cos(aim.a) * 48, ME.y + Math.sin(aim.a) * 48, { k: 'ring2', c: '#ffffff', dir: aim.a, arc: 0.5, lo: 60, hi: 260, r: 5, life: 0.7, draw: bubbleBit })
+}
+const bubbleBit = (x, p) => { x.rotate(-p.rot); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1.5; x.beginPath(); x.arc(0, 0, p.r, 0, TAU); x.stroke(); disc(x, 'rgba(255,255,255,.8)', -p.r * 0.3, -p.r * 0.35, p.r * 0.22) }
+function event(e, q, by) {
+  if (e === 'pop') {
+    const c = G.w.chain, got = 10 * Math.min(20, c); G.pts += got; G.best = Math.max(G.best, c); const K = KIND[q.t]
+    P.burst(9, q.x, q.y, { c: [K.c, K.l, '#fff'], r: 6, lo: 60, hi: 330, drag: 3, life: 0.6 }); P.burst(5, q.x, q.y, { r: 6, lo: 20, hi: 120, g: -160, life: 1.1, draw: bubbleBit, c: '#fff' }); P.add({ k: 'ring', x: q.x, y: q.y, r: q.r * 0.6, to: q.r * 2.3, w: 7, c: '#ffffff', life: 0.35 })
+    P.add({ k: 'text', text: `+${got}`, x: q.x, y: q.y - 10, vy: -60, r: 20 + Math.min(18, c), c: c > 9 ? '#ffe03a' : '#fff', edge: '#0a5a86', life: 0.7 }); fx.kick(0.1 + Math.min(0.5, c * 0.03))
+    kit.tone({ f: kit.note(Math.min(24, c), 294), d: 0.18, type: 'triangle', v: 0.25 }); kit.noise({ d: 0.09, v: 0.3, f: 1900, to: 700 }); if (q.t !== 'r' && time - popText > 0.05) { popText = time; kit.tone({ f: rand(500, 760), to: 160, d: 0.5, type: 'sawtooth', v: 0.035 }) } if (q.t === 'r') kit.noise({ d: 0.22, v: 0.35, f: 3600, to: 500 })
+    for (const [n, t] of [[8, 'Nice chain!'], [14, 'Huge chain!'], [20, 'Whole reef!']]) if (c === n) { P.add({ k: 'text', text: t, x: W / 2, y: 150, vy: -14, r: 64, c: '#ffe03a', edge: '#c2420a', life: 1.5 }); G.slow = 0.5; for (let i = 0; i < 4; i++) kit.tone({ f: kit.note(i * 2 + 5, 523), d: 0.25, type: 'triangle', v: 0.2, at: i * 0.06 }) }
+    hud()
+  }
+  if (e === 'bubble') { P.burst(10, q.x, q.y, { r: 6, lo: 60, hi: 260, drag: 2, life: 0.6, draw: bubbleBit, c: '#fff' }); kit.tone({ f: 900, to: 1500, d: 0.09, v: 0.2 }) }
+  if (e === 'clink' && time - (G.clink ?? 0) > 0.08) { G.clink = time; q.boing = 1; kit.tone({ f: 1300, to: 900, d: 0.08, type: 'square', v: 0.07 }) }
+  if (e === 'knock') { kit.tone({ f: 200, to: 120, d: 0.08, type: 'square', v: 0.12 }); P.burst(5, q.x, q.y, { c: '#fff', r: 3, lo: 40, hi: 160, life: 0.4 }) }
+  if (e === 'gold') { G.pearls.push('o'); P.add({ k: 'text', text: 'Bonus pearl!', x: q.x, y: q.y - 40, vy: -40, r: 32, c: '#ffe03a', edge: '#a85a0a', life: 1.2 }) }
+  if (e === 'boom') { fx.kick(0.8); P.burst(40, q.x, q.y, { k: 'glow', c: ['#ffb05a', '#fff', '#ff7a4a'], r: 24, lo: 60, hi: 520, drag: 2.5, life: 0.7 }); P.add({ k: 'ring', x: q.x, y: q.y, r: 20, to: 150, w: 16, c: '#fff', life: 0.45 }); kit.noise({ d: 0.6, v: 0.6, f: 900, to: 60 }); kit.tone({ f: 120, to: 40, d: 0.5, v: 0.4 }) }
+  // Popped puffers are fine. They swim home, a bit dizzy.
+  if (e === 'rest') G.home = [...(G.home ?? []).slice(-24), { x: q.x, y: q.y, t: q.t, a: q.a, d: q.x < W / 2 ? -1 : 1, age: 0, s: rand(0, 6) }]
+}
+function over(win) {
+  G.mode = 'over'; const all = G.w.popped >= G.all, leftover = G.pearls.length, stars = !win ? 0 : all ? 3 : G.w.popped >= Math.ceil(G.all * 0.88) || leftover >= 2 ? 2 : 1
+  if (win) { G.pts += leftover * 250 + (all ? 500 : 0); hud(); for (let i = 0; i < 7; i++) kit.tone({ f: kit.note(i, 523), d: 0.35, type: 'triangle', v: 0.17, at: i * 0.07 }) } else for (let i = 0; i < 3; i++) kit.tone({ f: 330 / 1.2 ** i, d: 0.3, type: 'triangle', v: 0.2, at: i * 0.16 })
+  let was = 0; save.big = Math.max(save.big, G.best)
+  if (G.day) { const d = fx.today(); if (save.day !== d) { save.day = d; save.dayPts = 0 } was = save.dayPts; if (win) { save.dayPts = Math.max(was, G.pts); save.daily = Math.max(save.daily, G.pts) } } else if (win) { was = save.best[G.level] ?? 0; save.best[G.level] = Math.max(was, G.pts); save.stars[G.level] = Math.max(save.stars[G.level] ?? 0, stars); save.at = Math.max(save.at, Math.min(REEFS - 1, G.level + 1)) }
+  keep(); fx.post(total()); const mine = G
+  setTimeout(() => { if (G !== mine) return; hide(); const redo = { text: 'Try again', go: () => open(G.level, G.day) }, menu = { text: 'All reefs', go: title }, next = { text: `Reef ${G.level + 2}`, go: () => open(G.level + 1) }
+    fx.menu({ big: win ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : `${G.w.popped} of ${G.need}`, lines: [win ? `${G.pts.toLocaleString('en-US')} points${was && G.pts > was ? ', a new best for this reef' : ''}. Longest chain ${G.best}.` : `So close. ${G.need - G.w.popped} more ${G.need - G.w.popped === 1 ? 'pop' : 'pops'} and the reef is yours.`, all ? 'Every single one popped!' : win && leftover ? `${leftover} ${leftover === 1 ? 'pearl' : 'pearls'} left over, 250 each.` : `All reefs together: ${total().toLocaleString('en-US')}`], buttons: win && !G.day && G.level < REEFS - 1 ? [next, redo, menu] : [redo, menu] }) }, win ? 1300 : 900)
+}
+const hide = () => { el('top').hidden = el('pts').hidden = el('bar').hidden = true; el('tip').textContent = '' }
+function step(dt) {
+  time += dt; P.step(dt); if (!G) return
+  G.kick = Math.max(0, G.kick - dt * 3); G.slow = Math.max(0, (G.slow ?? 0) - dt); for (const q of G.w.things) if (q.boing) q.boing = Math.max(0, q.boing - dt * 3)
+  const ax = kit.axis(); if ((ax.x || ax.y) && !kit.open()) { aim.a = clamp(aim.a + ax.y * dt * 1.1, -1.5, 1.2); aim.p = clamp(aim.p + ax.x * dt * 0.7, 0, 1); aim.on = true }
+  G.owe = Math.min(0.06, (G.owe ?? 0) + dt * (G.slow > 0 ? 0.35 : 1)); while (G.owe >= STEP) { G.owe -= STEP; tick(G.w) }
+  for (const z of G.w.zip) if (Math.random() < 0.5) P.add({ x: z.x - Math.cos(z.a) * 16, y: z.y - Math.sin(z.a) * 16, vx: -Math.cos(z.a) * 60 + rand(-30, 30), vy: -Math.sin(z.a) * 60 - 30, r: rand(2.5, 7), life: 0.8, draw: bubbleBit, c: '#fff' })
+  for (const f of G.home ?? []) { f.age += dt; f.x += f.d * (30 + f.age * 90) * dt; f.y += Math.sin(time * 5 + f.s) * 20 * dt - 8 * dt }
+  if (G.mode === 'title') { if (!busy(G.w) && (G.again -= dt) < 0) { const p = G.w.things.filter((q) => !q.dead && q.t !== 'k'); if (p.length < 7) { const r = makeReef(17, 6); G.w = world(r); G.w.ev = (e, q) => { if (e === 'pop') P.burst(8, q.x, q.y, { c: [KIND[q.t].c, '#fff'], r: 6, lo: 60, hi: 300, drag: 3, life: 0.6 }); if (e === 'rest') event(e, q) } } else hitThing(G.w, pick(p), 0); G.again = 1.4 } return }
+  if (G.mode === 'fly' && !busy(G.w)) { G.settle += dt; if (G.settle > 0.35) { if (G.w.popped >= G.all) over(true); else if (!G.pearls.length) over(G.w.popped >= G.need); else { G.mode = 'aim'; if (G.w.popped >= G.need && !G.told) { G.told = true; el('tip').textContent = 'Reef cleared. Keep going for all of them, or save your pearls'; const b = el('redo'); b.textContent = 'Finish'; b.dataset.done = 1 } } } }
+}
+
+/* ---------- pictures ---------- */
+/** One puffer, drawn once per kind and then stamped. */
+const stamps = {}
+function stamp(t) {
+  return (stamps[t] ??= fx.sheet(120, 120, (x) => {
+    const K = KIND[t], r = 34; x.translate(60, 60)
+    if (t === 'k') { for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU, l = i % 2 ? 52 : 45; poly(x, K.d, Math.cos(a - 0.12) * 28, Math.sin(a - 0.12) * 28, Math.cos(a) * l, Math.sin(a) * l, Math.cos(a + 0.12) * 28, Math.sin(a + 0.12) * 28) } } else { for (let i = 0; i < 15; i++) { const a = (i / 15) * TAU + 0.2, l = t === 'r' ? 52 : 43; poly(x, K.d, Math.cos(a - 0.13) * 30, Math.sin(a - 0.13) * 30, Math.cos(a) * l, Math.sin(a) * l, Math.cos(a + 0.13) * 30, Math.sin(a + 0.13) * 30) } }
+    const g = x.createRadialGradient(-10, -14, 3, 0, 0, r + 2); g.addColorStop(0, K.l); g.addColorStop(0.45, K.c); g.addColorStop(1, K.d); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.fill()
+    if (t !== 'k') { x.save(); x.beginPath(); x.arc(0, 0, r, 0, TAU); x.clip(); x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.ellipse(0, 26, 27, 17, 0, 0, TAU); x.fill(); for (let i = 0; i < 7; i++) disc(x, fx.a(K.d, 0.5), -22 + hash(i) * 44, -28 + hash(i + 5) * 24, 2 + hash(i + 8) * 3); x.restore() }
+    oval(x, 'rgba(255,255,255,.75)', -13, -19, 9, 5.5, -0.6)
+  }))
+}
+function puffer(x, q, hurt) {
+  const b = 1 + Math.sin(time * 2.6 + q.s * 3) * 0.035 + (q.boing ?? 0) * 0.16, s = (q.r / 34) * b, K = KIND[q.t], cx = Math.cos(q.a), cy = Math.sin(q.a)
+  x.save(); x.translate(q.x, q.y + (q.ms || q.free ? 0 : Math.sin(time * 1.7 + q.s) * 3)); x.scale(s, s)
+  if (q.t !== 'k') { // tail and fins sit opposite the nose
+    x.save(); x.rotate(q.a); const f = Math.sin(time * 9 + q.s) * 0.3; x.save(); x.translate(-33, 0); x.rotate(f); poly(x, K.d, 2, 0, -21, -14, -15, 0, -21, 14); x.restore(); for (const d of [-1, 1]) { x.save(); x.translate(-4, d * 32); x.rotate(d * (0.5 + f)); oval(x, K.d, -5, d * 5, 11, 6.5); x.restore() } x.restore()
+  }
+  x.drawImage(stamp(q.t), -60, -60, 120, 120)
+  const ex = cx * 12, ey = cy * 10
+  if (q.t === 'k') { for (const d of [-1, 1]) { oval(x, '#fff', d * 10, -3, 7.5, 8); disc(x, '#1a0a2a', d * 10 + 1.5, -2, 4); line(x, '#1a0a2a', 4, d * 3, -14, d * 18, -10 - 0 * d) } line(x, '#1a0a2a', 3.4, -7, 13, 7, 13) } else {
+    for (const d of [-1, 1]) { disc(x, '#fff', ex + d * 13, ey - 5, 9.5); disc(x, '#2a1206', ex + d * 13 + cx * 4, ey - 5 + cy * 4, 5); disc(x, '#fff', ex + d * 13 + cx * 4 - 1.6, ey - 7 + cy * 4, 1.7) }
+    // Lips point where it will fly.
+    x.save(); x.rotate(q.a); oval(x, K.d, 34, 0, 7, 9); oval(x, '#ff9aa8', 36, 0, 5, 7); oval(x, '#7a1a2a', 38.5, 0, 2.6, 3.6); x.restore()
+    oval(x, 'rgba(255,90,90,.35)', ex - 19, ey + 7, 5, 3.4); oval(x, 'rgba(255,90,90,.35)', ex + 19, ey + 7, 5, 3.4)
+  }
+  if (q.t === 'a') { fx.star(x, 0, -34, 11, 5, Math.sin(time * 2) * 0.2); x.fillStyle = '#fff'; x.fill(); glow(x, '#fff0a0', 0, 0, 80, 0.45 + 0.2 * Math.sin(time * 4)) }
+  if (q.hp > 1) { x.fillStyle = 'rgba(210,250,255,.26)'; x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 2.6; x.beginPath(); x.arc(0, 0, 47 + Math.sin(time * 3) * 1.4, 0, TAU); x.fill(); x.stroke(); oval(x, 'rgba(255,255,255,.9)', -24, -27, 11, 5, -0.75) }
+  x.restore()
+}
+function limp(x, t, r, a, wob) { const K = KIND[t === 'b' ? 's' : t] ?? KIND.y; x.rotate(a); const w = Math.sin(time * 40 + wob) * 0.24; x.scale(1.15 + w, 0.72 - w); poly(x, K.d, -20, 0, -36, -12, -30, 0, -36, 12); oval(x, K.d, 0, 0, 24, 18); oval(x, K.c, 1, -2, 21, 15); oval(x, 'rgba(255,255,255,.5)', 0, 8, 15, 6); for (const d of [-1, 1]) { disc(x, '#fff', 11, d * 7, 6); disc(x, '#2a1206', 12 + Math.sin(time * 22) * 2, d * 7 + Math.cos(time * 22) * 2, 2.7) } oval(x, '#ff9aa8', 24, 0, 5, 8); oval(x, '#7a1a2a', 26, 0, 3, 5) }
+/** The spitter: an archerfish in a diver's hat. */
+function spitter(x) {
+  const a = aim.a, p = G.mode === 'aim' ? aim.p : 0.3; x.save(); x.translate(ME.x, ME.y + Math.sin(time * 1.8) * 5); x.rotate(a * 0.75); x.translate(-G.kick * 16, 0); x.scale(1.12, 1.12)
+  const f = Math.sin(time * 6) * 0.25; x.save(); x.translate(-42, 0); x.rotate(f); poly(x, '#e0562a', 6, 0, -26, -22, -17, 0, -26, 22); poly(x, '#ffa04a', 4, 0, -20, -14, -13, 0, -20, 14); x.restore(); poly(x, '#e0562a', -22, -20, 2, -43, 14, -22); poly(x, '#e0562a', -16, 20, -6, 38, 10, 20)
+  const g = x.createLinearGradient(0, -28, 0, 28); g.addColorStop(0, '#ff8a3a'); g.addColorStop(0.55, '#ffc06a'); g.addColorStop(1, '#fff0d0'); x.fillStyle = g; x.beginPath(); x.moveTo(-46, 0); x.quadraticCurveTo(-24, -31, 12, -26); x.quadraticCurveTo(36, -18, 44, -4); x.lineTo(44, 5); x.quadraticCurveTo(32, 22, 6, 26); x.quadraticCurveTo(-26, 28, -46, 0); x.fill(); x.save(); x.clip(); for (const q of [-26, -8, 9]) { x.fillStyle = 'rgba(140,40,10,.5)'; x.beginPath(); x.ellipse(q, -22, 6, 22, 0.15, 0, TAU); x.fill() } x.restore()
+  disc(x, '#fff', 21, -8, 10); disc(x, '#2a1206', 24, -8, 5.4); disc(x, '#fff', 22.4, -10, 2); const m = 5 + p * 5 + G.kick * 5; oval(x, '#d0486a', 45, 1, 6, m); oval(x, '#5a0a22', 47, 1, 3.4, m * 0.66); oval(x, 'rgba(255,110,90,.5)', 12, 7, 7 + p * 5, 6 + p * 4); x.save(); x.translate(-6, 5); x.rotate(0.5 + f); oval(x, '#ff7a3a', -9, 0, 13, 7); x.restore()
+  x.translate(4, -25); x.rotate(-0.12); x.fillStyle = '#c98a2a'; x.beginPath(); x.arc(0, 0, 18, Math.PI, 0); x.fill(); x.fillStyle = '#ffd36a'; x.beginPath(); x.arc(-2, -1, 14, Math.PI, 0); x.fill(); x.fillStyle = '#a86a1a'; x.beginPath(); x.roundRect(-22, -3, 44, 7, 3.5); x.fill(); x.restore()
+}
+let scene = null, caust = null
+function backdrop() {
+  if (scene && scene.kw === V.w && scene.kh === V.h && Math.abs(scene.kk - k) < 0.001) return scene
+  scene = fx.sheet(V.w, V.h, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8ff0ee'); g.addColorStop(0.28, '#3ecbe2'); g.addColorStop(0.66, '#1596c8'); g.addColorStop(1, '#0a5fa0'); x.fillStyle = g; x.fillRect(0, 0, w, h); fx.blob(x, '#ffffff', w * 0.62, -h * 0.05, h * 0.75, 0.75)
+    const floor = oy + SEA * k
+    const reef = (base, c, n, sc, s) => { for (let i = 0; i < n; i++) { const px = ((i + hash(i + s)) / n) * w, hh = (60 + hash(i + s + 3) * 170) * sc * k, kind = Math.floor(hash(i + s + 7) * 4); x.save(); x.translate(px, base + 14 * k); x.fillStyle = x.strokeStyle = c; x.lineCap = 'round'
+      if (kind === 0) { const br = (l, a, d) => { if (d < 0) return; x.lineWidth = (3 + d * 5) * sc * k; x.beginPath(); x.moveTo(0, 0); const ex = Math.sin(a) * l, ey = -Math.cos(a) * l; x.lineTo(ex, ey); x.stroke(); x.save(); x.translate(ex, ey); br(l * 0.72, a - 0.42, d - 1); br(l * 0.7, a + 0.38, d - 1); x.restore() }; br(hh * 0.36, 0, 3) } else if (kind === 1) { for (let j = 0; j < 5; j++) { x.beginPath(); x.roundRect((j - 2.5) * 22 * sc * k, -hh * (0.5 + hash(i * 5 + j) * 0.5), 19 * sc * k, hh * 1.3, 10 * sc * k); x.fill() } } else if (kind === 2) { x.beginPath(); x.ellipse(0, 0, hh * 0.62, hh * 0.55, 0, Math.PI, 0); x.fill() } else { x.beginPath(); x.moveTo(-8 * k, 0); x.quadraticCurveTo(-hh * 0.8, -hh * 0.6, -hh * 0.34, -hh); x.quadraticCurveTo(0, -hh * 1.14, hh * 0.34, -hh); x.quadraticCurveTo(hh * 0.8, -hh * 0.6, 8 * k, 0); x.fill() } x.restore() } }
+    reef(floor + 6 * k, 'rgba(40,150,200,.55)', 13, 1.25, 1); reef(floor + 10 * k, 'rgba(28,110,176,.7)', 11, 1, 40)
+    const sg = x.createLinearGradient(0, floor - 10 * k, 0, h); sg.addColorStop(0, '#ffe6b0'); sg.addColorStop(0.35, '#f2c886'); sg.addColorStop(1, '#8a8a94'); x.fillStyle = sg; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= w + 20; i += 20) x.lineTo(i, floor + wave(i / 140, 4) * 9 * k); x.lineTo(w + 20, h); x.fill()
+    for (let i = 0; i < 150; i++) { const py = floor + 12 * k + hash(i + 4) * (h - floor); disc(x, `rgba(${hash(i) < 0.5 ? '180,120,60' : '255,250,230'},.35)`, hash(i + 90) * w, py, 1 + hash(i + 20) * 2.4) }
+  }, Math.min(1.5, V.dpr)); scene.kw = V.w; scene.kh = V.h; scene.kk = k; return scene
+}
+const CORAL = [['#ff7a8a', '#d8405a'], ['#ffa04a', '#e06a1a'], ['#c07af0', '#8a40c0'], ['#ff9ad0', '#d8509a'], ['#6ae0b0', '#2a9a80']]
+function coral(x, i, px, s) { const [c, d] = CORAL[i % 5]; x.save(); x.translate(px, SEA + 22); x.scale(s, s); const t = i % 3; if (t === 0) { const br = (l, a, n) => { if (n < 0) { disc(x, '#fff', 0, 0, 3); return } const ex = Math.sin(a) * l, ey = -Math.cos(a) * l; line(x, d, 8 + n * 6, 0, 0, ex, ey); line(x, c, 4 + n * 5, -1, 0, ex - 1, ey); x.save(); x.translate(ex, ey); br(l * 0.7, a - 0.45, n - 1); br(l * 0.68, a + 0.4, n - 1); x.restore() }; br(46, Math.sin(time * 0.6 + i) * 0.02, 2) } else if (t === 1) { for (let j = 0; j < 4; j++) { const h = 50 + hash(i * 3 + j) * 60, q = (j - 1.5) * 27; x.fillStyle = d; x.beginPath(); x.roundRect(q - 13, -h, 26, h + 20, 13); x.fill(); x.fillStyle = c; x.beginPath(); x.roundRect(q - 11, -h, 17, h + 20, 9); x.fill(); oval(x, '#6a1a3a', q, -h + 8, 8, 4.5) } } else { x.fillStyle = d; x.beginPath(); x.arc(0, 0, 50, Math.PI, 0); x.fill(); x.fillStyle = c; x.beginPath(); x.arc(-3, 1, 45, Math.PI, 0); x.fill(); x.strokeStyle = d; x.lineWidth = 3.5; for (let j = 0; j < 5; j++) { x.beginPath(); x.moveTo(-36 + j * 15, 0); x.quadraticCurveTo(-34 + j * 15 + Math.sin(j) * 8, -24, -24 + j * 11, -38 + Math.abs(j - 2) * 7); x.stroke() } } x.restore() }
+function draw() {
+  V.pace(); const { x, w, h } = V; k = Math.min(w / W, (h - (w < 600 ? 120 : 54)) / H); ox = (w - W * k) / 2; oy = h - H * k - (w < 600 ? Math.max(0, (h - H * k) * 0.42) : 0); if (!G) return
+  x.drawImage(backdrop(), 0, 0, w, h)
+  // Sunlight, falling through the surface.
+  x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const a = 0.09 + 0.07 * Math.sin(time * 0.5 + i * 1.7), px = w * (0.06 + i * 0.125) + Math.sin(time * 0.2 + i) * 30, ww = w * (0.035 + hash(i) * 0.05), g = x.createLinearGradient(0, 0, 0, h * 0.92); g.addColorStop(0, `rgba(255,255,225,${a * 1.9})`); g.addColorStop(1, 'rgba(180,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(px, -5); x.lineTo(px + ww, -5); x.lineTo(px + ww * 2.1 - h * 0.3, h * 0.92); x.lineTo(px - ww * 0.9 - h * 0.3, h * 0.92); x.fill() } x.globalCompositeOperation = 'source-over'
+  // Little fish that mind their own business.
+  for (let s = 0; s < 3; s++) { const cx = ((time * (26 + s * 9) + s * 700) % (w + 500)) - 250, cy = h * (0.2 + s * 0.17); for (let i = 0; i < 11; i++) { const px = cx + hash(i + s * 20) * 170 + Math.sin(time * 2 + i) * 6, py = cy + (hash(i + s * 33) - 0.5) * 90 + Math.cos(time * 2.4 + i) * 5, z = 0.55 + s * 0.2; x.globalAlpha = 0.55; const c = ['#c8f4ff', '#ffe08a', '#a8e8ff'][s]; oval(x, c, px, py, 9 * z, 4.6 * z); poly(x, c, px - 7 * z, py, px - 14 * z, py - 5 * z, px - 14 * z, py + 5 * z) } } x.globalAlpha = 1
+  const [sx, sy] = fx.shake(0.016, 12); x.save(); x.translate(ox + sx, oy + sy); x.scale(k, k)
+  const a0 = -ox / k, a1 = a0 + w / k
+  for (let i = 0; i < 9; i++) { const px = a0 + ((i + 0.5) / 9) * (a1 - a0); if (i % 2 || px < 170 || px > W - 40) coral(x, i, px, 0.72 + hash(i) * 0.5) }
+  for (let i = 0; i < 12; i++) { const px = a0 + hash(i + 31) * (a1 - a0), hh = 60 + hash(i + 12) * 120; x.strokeStyle = i % 2 ? '#2fae72' : '#58cf7a'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(px, SEA + 26); for (let j = 1; j <= 6; j++) x.lineTo(px + Math.sin(time * 1.3 + j * 0.8 + i) * j * 4, SEA + 26 - (hh * j) / 6); x.stroke() }
+  // Light dancing on the sand.
+  x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(255,255,220,.16)'; x.lineWidth = 3; for (let i = 0; i < 16; i++) { x.beginPath(); for (let j = 0; j <= 16; j++) { const px = a0 + (j / 16) * (a1 - a0), py = SEA + 14 + i * 9 + Math.sin(px / 34 + time * 1.1 + i * 2) * 5 + Math.sin(px / 19 - time * 1.4 + i) * 4; j ? x.lineTo(px, py) : x.moveTo(px, py) } x.stroke() } x.globalCompositeOperation = 'source-over'
+  for (const f of G.w.flow) { x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(f.x, f.y - 60, f.w, f.h + 60); for (let i = 0; i < 26; i++) { const u = (hash(i) + time * 0.42 * (0.7 + hash(i + 3) * 0.6)) % 1, py = f.vy < 0 ? f.y + f.h * (1 - u) : f.y + f.h * u; x.globalAlpha = Math.sin(u * Math.PI) * 0.8; x.save(); x.translate(f.x + 8 + hash(i + 8) * (f.w - 16) + Math.sin(time * 3 + i) * 4, py); if (i % 4) bubbleBit(x, { r: 2.5 + hash(i + 2) * 4, rot: 0 }); else { x.scale(1, f.vy); line(x, '#fff', 4, -9, -7, 0, 3, 9, -7) } x.restore() } x.globalAlpha = 1 }
+  for (const r of G.w.rocks) { x.save(); x.translate(r.x, r.y); const g = x.createRadialGradient(-r.r * 0.4, -r.r * 0.5, 2, 0, 0, r.r * 1.1); g.addColorStop(0, '#d8c8e8'); g.addColorStop(0.5, '#8f7fb0'); g.addColorStop(1, '#4d4378'); x.fillStyle = g; x.beginPath(); for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU, q = r.r * (0.95 + 0.09 * Math.sin(i * 2.4 + r.x)); x.lineTo(Math.cos(a) * q, Math.sin(a) * q) } x.closePath(); x.fill(); for (let i = 0; i < 4; i++) disc(x, 'rgba(60,45,100,.3)', (hash(i + r.x) - 0.5) * r.r * 1.2, (hash(i + r.y) - 0.5) * r.r * 1.2, r.r * 0.13); fx.star(x, r.r * 0.25, -r.r * 0.55, r.r * 0.38, 5, 0.3, 0.5); x.fillStyle = '#ff8a5a'; x.lineJoin = 'round'; x.fill(); x.restore() }
+  for (const f of G.home ?? []) if (f.age < 6) { x.save(); x.globalAlpha = Math.min(1, 6 - f.age); x.translate(f.x, f.y); x.scale(f.d, 1); x.scale(0.7, 0.7); limp(x, f.t, 17, 0, f.s); x.restore() }
+  for (const q of G.w.things) if (!q.dead) puffer(x, q)
+  for (const z of G.w.zip) { x.save(); x.translate(z.x, z.y); limp(x, z.t, z.r, z.a, z.s); x.restore() }
+  for (const s of G.w.spine) line(x, '#ff5a4a', 6, s.x, s.y, s.x - s.vx * 0.035, s.y - s.vy * 0.035), line(x, '#ffe0d0', 2.4, s.x, s.y, s.x - s.vx * 0.03, s.y - s.vy * 0.03)
+  for (const s of G.w.shots) { const c = PEARL[s.k].c; glow(x, c, s.x, s.y, 36, 0.8); line(x, 'rgba(255,255,255,.4)', 9, s.x, s.y, s.x - s.vx * 0.04, s.y - s.vy * 0.04); pearl(x, s.k, s.x, s.y, 10); if (Math.random() < 0.6) P.add({ x: s.x, y: s.y, vy: -30, r: rand(2, 5), life: 0.6, draw: bubbleBit, c: '#fff' }) }
+  if (G.mode !== 'title') {
+    if (G.mode === 'aim' && !kit.open()) { const c = { ...G.w, ev: null, things: [], shots: [], zip: [], spine: [] }; shoot(c, aim.a, aim.p, G.pearls[0] ?? 'o'); for (let i = 0; i < 100 && c.shots.length; i++) { tick(c); if (i % 7 === 3) c.shots.forEach((s) => { x.globalAlpha = 1 - i / 110; disc(x, '#0a5a86', s.x, s.y, 5.6 * (1 - i / 170)); disc(x, '#fff', s.x, s.y, 4 * (1 - i / 170)) }) } x.globalAlpha = 1 }
+    spitter(x); G.pearls.forEach((p, i) => { const px = 34 + (i % 6) * 25, py = 500 + Math.floor(i / 6) * 26; if (i) pearl(x, p, px - 25, py, 9.5); else if (G.mode === 'aim') { x.save(); x.translate(ME.x, ME.y + Math.sin(time * 1.8) * 5); x.rotate(aim.a * 0.75); pearl(x, p, 52, 1, 9.5); x.restore() } })
+  }
+  P.draw(x); x.restore()
+  // The underside of the waves.
+  x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.moveTo(0, 0); for (let i = 0; i <= w + 16; i += 16) x.lineTo(i, 5 + Math.sin(i / 46 + time * 1.6) * 3.5 + Math.sin(i / 21 - time) * 2); x.lineTo(w + 16, 0); x.fill(); fx.vignette(x, w, h, '#023a6a', 0.42)
+}
+function pearl(x, t, a, b, r) { const c = PEARL[t].c, g = x.createRadialGradient(a - r * 0.35, b - r * 0.4, r * 0.1, a, b, r); g.addColorStop(0, '#fff'); g.addColorStop(0.5, t === 'o' ? '#f4eaf8' : c); g.addColorStop(1, t === 'o' ? '#b8a8d0' : fx.mix(c, '#204060', 0.5)); x.fillStyle = g; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); if (t === 't') for (const d of [-0.45, 0, 0.45]) disc(x, '#0a6a4a', a + d * r, b + Math.abs(d) * r * 0.5, r * 0.17); if (t === 'd') poly(x, '#1a4a8a', a - r * 0.5, b - r * 0.42, a + r * 0.62, b, a - r * 0.5, b + r * 0.42); if (t === 'x') { fx.star(x, a, b, r * 0.62, 6, time, 0.5); x.fillStyle = '#8a2004'; x.fill() } }
+
+/* ---------- input ---------- */
+const point = (e) => { const px = (e.clientX - ox) / k, py = (e.clientY - oy) / k, dx = px - ME.x, dy = py - ME.y; aim.a = clamp(Math.atan2(dy, Math.max(4, dx)), -1.5, 1.2); aim.p = clamp((Math.hypot(dx, dy) - 60) / 430, 0, 1); aim.on = true }
+let held = false
+V.c.addEventListener('pointermove', (e) => { if (!G || kit.open() || G.mode === 'title') return; if (e.pointerType === 'mouse' || held) point(e) })
+V.c.addEventListener('pointerdown', (e) => { if (!G || kit.open() || G.mode === 'title') return; e.preventDefault(); held = true; point(e) })
+addEventListener('pointerup', (e) => { if (held) { held = false; if (G && !kit.open() && G.mode === 'aim') { point(e); spit() } } }); addEventListener('pointercancel', () => { held = false })
+addEventListener('keydown', (e) => { if (!G || kit.open() || G.mode === 'title' || e.repeat) return; if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); spit() } if (e.code === 'KeyR') open(G.level, G.day) })
+el('redo').addEventListener('click', (e) => { e.currentTarget.blur(); if (el('redo').dataset.done && G.mode === 'aim') { reset(); over(true) } else if (G.mode !== 'over') { reset(); open(G.level, G.day) } }); el('back').addEventListener('click', () => title())
+const reset = () => { el('redo').textContent = 'Restart'; delete el('redo').dataset.done }
+
+fx.music(104, (s, t, play) => { const c = [[0, 4, 7], [5, 9, 12], [-3, 0, 4], [7, 11, 14]][Math.floor(s / 16) % 4]; if (s % 8 === 0) play({ f: fx.hz(c[0] - 12), d: 0.4, type: 'triangle', v: 0.09, t }); if (s % 8 === 4 || s % 16 === 14) for (const n of c) play({ f: fx.hz(n), d: 0.14, type: 'triangle', v: 0.025, t }); if ([0, 3, 6, 8, 11, 14].includes(s % 16) && Math.floor(s / 32) % 3) play({ f: fx.hz([12, 16, 14, 19, 16, 12, 9, 7][(s * 5 + Math.floor(s / 16)) % 8] + (c[0] === 5 ? 1 : 0)), d: 0.3, type: 'sine', v: 0.05, t }) })
+function title() {
+  hide(); reset(); const r = makeReef(17, 6); G = { mode: 'title', w: world(r), again: 1, pearls: [], kick: 0, home: [] }; G.w.ev = (e, q) => { if (e === 'pop') P.burst(8, q.x, q.y, { c: [KIND[q.t].c, '#fff'], r: 6, lo: 60, hi: 300, drag: 3, life: 0.6 }); if (e === 'rest') event(e, q) }
+  const grid = document.createElement('div'); grid.className = 'grid'; grid.innerHTML = Array.from({ length: REEFS }, (_, i) => `<button type="button" data-i="${i}" class="${i === save.at ? 'now' : ''}" aria-disabled="${i > save.at}">${i + 1}<small>${'★'.repeat(save.stars[i] ?? 0)}</small></button>`).join('')
+  grid.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && +b.dataset.i <= save.at) fx.close(s, () => open(+b.dataset.i)) }); grid.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() })
+  const s = fx.menu({ title: 'Pufferpop', lines: ['Pop one puffer, and it zooms off to pop the rest.'], cls: 'long', after: Object.keys(save.best).length ? grid : undefined, buttons: [{ text: save.at ? `Reef ${save.at + 1}` : 'Dive in', go: () => open(save.at) }, { text: save.day === fx.today() ? `Daily reef: ${save.dayPts}` : 'Daily reef', go: () => open(0, true) }] })
+}
+document.fonts.load('40px GameFont').finally(title)
+kit.loop(step, draw)
+</script>
+</body>
+</html>
