@@ -42,3 +42,13 @@ Sign in and open **Admin**.
 - Twenty-seven finished starter games in `public/starter`. Night Overpass is built from `starter-src`.
 - `node scripts/pack-game.mjs tannenboom` turns a starter game into one HTML file you can upload to any games site. The result is in `ready-to-upload`.
 - `npm test` runs the tests. `BASE_URL=https://… npm test` runs most of them against a site that is already running. They create accounts and games, so never point them at your real site.
+
+## Gameplay clips
+
+`scripts/clips` films any of the nineteen newer games being played, with its own sound:
+
+    node scripts/clips/film.cjs yak-attack tall        # 1080 x 1920, into scripts/clips/out
+    node scripts/clips/film.cjs yak-attack wide        # 1920 x 1080
+    node scripts/clips/film.cjs yak-attack tall test   # a dozen stills, in seconds
+
+It needs Playwright and ffmpeg. What happens in each clip is in `scenes.cjs`, and the text to post with it is in `post-text.md`.

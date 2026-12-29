@@ -1,0 +1,30 @@
+// Films a game being played, frame by frame, with its own sound. Needs Playwright and ffmpeg.
+// node film.cjs slug tall|wide|both [test]   (test: a sheet of small stills, no film)
+const {chromium}=require('playwright');const {spawn,execFileSync}=require('child_process');const fs=require('fs');
+fs.mkdirSync(process.env.OUT||__dirname+'/out',{recursive:true});
+const scenes=require('./scenes.cjs');const [,,slug,fmt='tall',test]=process.argv,sc=scenes[slug];
+const SIZE={tall:{w:432,h:768,s:2.5},wide:{w:1280,h:720,s:1.5}},OUT=process.env.OUT?process.env.OUT+'/':__dirname+'/out/',FPS=30,CARD=2.1;
+const css=`#pause,.pause{display:none!important}.snd{display:none!important}.vh,.ve{position:fixed;z-index:9999;left:0;right:0;pointer-events:none;text-align:center;font-family:GameFont,sans-serif;font-weight:400;color:#fff}
+.vh{top:var(--vt);padding:0 5vw;font-size:var(--vf);line-height:1.08;opacity:0}.vh span{display:inline;background:#120d24;padding:.16em .42em .2em;border-radius:.3em;-webkit-box-decoration-break:clone;box-decoration-break:clone;line-height:1.55}
+.snd+button{}.ve{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.2vmin;opacity:0;background:rgb(12 8 28/.82)}.ve b{font-weight:400;font-size:var(--vn);line-height:1;padding:0 4vw;text-wrap:balance;text-shadow:0 .06em 0 rgb(0 0 0/.55)}.ve i{font:700 var(--vs)/1.2 system-ui,'DejaVu Sans',sans-serif;background:#ff5a36;color:#180d2c;padding:.5em .95em;border-radius:.6em}.ve u{font:600 var(--vq)/1.2 system-ui,sans-serif;text-decoration:none;opacity:.92}`;
+async function film(b,f){const z=SIZE[f],o={...sc,...(sc[f]||{})};const p=await b.newPage({viewport:{width:o.w||z.w,height:o.h||z.h},deviceScaleFactor:test?1:z.s});p.setDefaultTimeout(20000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(`window.__seed=${o.seed??5};`);await p.addInitScript({path:__dirname+'/rig.js'});await p.addInitScript(()=>{const C=CanvasRenderingContext2D.prototype;for(const k of ['fill','stroke','drawImage','fillRect','strokeText','fillText','clearRect']){const f=C[k];C[k]=function(...a){if(window.__fast&&this.canvas.isConnected)return;return f.apply(this,a)}}});if(o.save)await p.addInitScript(o.save);
+await p.goto('file://'+require('path').resolve(__dirname,'../../public/starter')+'/'+slug+'/index.html');await p.evaluate(()=>document.fonts.ready);
+const step=(ms,u)=>p.evaluate(([ms,u])=>__rig.step(ms,u?eval('(()=>'+u+')'):null),[ms,u]);await step(300);
+await p.evaluate(()=>dispatchEvent(new KeyboardEvent('keydown',{code:'F13'})));
+const clear=()=>p.evaluate(()=>{for(const s of document.querySelectorAll('.scr'))s.remove();kit.shut?.()});
+const c={p,step,clear,f,ev:(fn,a)=>p.evaluate(fn,a),wide:f==='wide'};await p.evaluate(()=>{window.__fast=true});await o.setup(c);await p.evaluate(()=>{for(const b of document.querySelectorAll('button'))if(b.textContent.trim()==='Pause')b.style.visibility='hidden'});await p.evaluate(()=>{window.__fast=false});
+const wide=f==='wide';await p.addStyleTag({content:css+(o.css||'')+`:root{--vt:${wide?(o.top??15):(o.top??17)}vh;--vf:${wide?'46px':'31px'};--vn:${wide?(o.bigw||'100px'):(sc.big||'62px')};--vs:${wide?'34px':'25px'};--vq:${wide?'21px':'16px'}}`});
+await p.evaluate(([h,t])=>{const a=document.createElement('div');a.className='vh';a.innerHTML='<span></span>';a.firstChild.textContent=h;const e=document.createElement('div');e.className='ve';e.innerHTML='<b></b><i>aigamesclub.com</i><u>Free in your browser. No download.</u>';e.firstChild.textContent=t;document.body.append(a,e)},[o.hook,sc.title||await p.title()]);
+const from=await p.evaluate(()=>__rig.now),N=Math.round(o.len*FPS),card=N-CARD*FPS,every=test?Math.ceil(N/12):1;let enc;const vid=`${OUT}${slug}-${f}.v.mp4`,cdp=await p.context().newCDPSession(p);
+if(test)for(const q of fs.readdirSync(OUT))if(q.startsWith(`t_${slug}_${f}_`))fs.unlinkSync(OUT+q);
+if(!test){enc=spawn('ffmpeg',['-y','-loglevel','error','-f','image2pipe','-c:v','mjpeg','-framerate',''+FPS,'-i','-','-vf',`scale=${z.w*z.s}:${z.h*z.s}:flags=lanczos,format=yuv420p`,'-c:v','libx264','-preset','medium','-crf','20','-r',''+FPS,vid],{stdio:['pipe','inherit','inherit']})}
+for(let i=0;i<N;i++){if(o.at)for(const [t,fn] of o.at)if(i===Math.round(t*FPS))await fn(c);const show=!test||i%every===0||i===N-1;await p.evaluate(async(show)=>{__fast=true;await __rig.step(1000/60);__fast=!show;await __rig.step(1000/60);__fast=false},show);
+if(!test||i%every===0||i===N-1){await p.evaluate(([t,ct])=>{const E=(q)=>q<0?0:q>1?1:q*q*(3-2*q),h=document.querySelector('.vh'),e=document.querySelector('.ve');h.style.opacity=E((t+.12)/.12)*(1-E((t-2.7)/.3));e.style.opacity=E((t-ct)/.14);e.children[0].style.transform=`scale(${1+.1*(1-E((t-ct)/.35))})`},[i/FPS,card/FPS]);
+if(test)await p.screenshot({path:`${OUT}t_${slug}_${f}_${String(i).padStart(4,'0')}.jpg`,type:'jpeg',quality:70,scale:'css'});
+else{const r=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:93,optimizeForSpeed:true});if(!enc.stdin.write(Buffer.from(r.data,'base64')))await new Promise(r=>enc.stdin.once('drain',r))}}}
+const to=await p.evaluate(()=>__rig.now);if(o.log)console.log(slug,f,await p.evaluate(o.log));
+if(!test){enc.stdin.end();await new Promise(r=>enc.on('close',r));const pcm=await p.evaluate(([a,b])=>__rig.sound(a,b),[from,to]);const raw=`${OUT}${slug}-${f}.pcm`;const L=o.len;
+if(pcm){fs.writeFileSync(raw,Buffer.from(pcm,'base64'));execFileSync('ffmpeg',['-y','-loglevel','error','-i',vid,'-f','s16le','-ar','48000','-ac','2','-i',raw,'-af',`loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,afade=t=out:st=${(L-0.7).toFixed(2)}:d=0.7`,'-c:v','copy','-c:a','aac','-b:a','160k','-movflags','+faststart','-shortest',`${OUT}${slug}-${f}.mp4`]);fs.unlinkSync(raw)}else{console.log(slug,f,'NO SOUND');fs.copyFileSync(vid,`${OUT}${slug}-${f}.mp4`)}fs.unlinkSync(vid)}
+console.log(slug,f,test?'test':'filmed',errs.length?errs.slice(0,3):'ok');await p.close()}
+(async()=>{const b=await chromium.launch();for(const f of fmt==='both'?['tall','wide']:[fmt])await film(b,f).catch(e=>console.log(slug,f,'FAIL',e.message.slice(0,400)));await b.close()})()

@@ -8,3 +8,4 @@ wrangler.deploy.json
 *.log
 deploy-settings.json
 .secrets.deploy.json
+scripts/clips/out/
