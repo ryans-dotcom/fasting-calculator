@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Hummingbird Hollow</title>
-<meta name="claude:search" content="A one-button flying game in the style of Flappy Bird, played in 3D from behind an iridescent hummingbird. Tap, click or press Space to flap between green pipes, along a mossy forest river that opens onto a mountain lake. Realistic plants, water reflections, sun shafts, score and personal best.">
+<meta name="description" content="Guide an iridescent hummingbird through the pipes, up a mossy forest river and out over a mountain lake. Or take the Getaway: steer freely, follow trails of blossoms, and drift through a palm lagoon from noon to moonlight.">
+<meta name="claude:search" content="A realistic 3D hummingbird flying game with two modes, Pipes (one button) and Getaway (free flight), and two places, a forest river with a mountain lake and a tropical lagoon.">
 <style>
 @font-face { font-family: GameFont; src: url(font.woff2); }
 @font-face { font-family: Digits; src: url(digits.woff2); font-weight: 800; }
@@ -38,12 +39,34 @@ body .scr button.alt { margin: 0; min-height: 44px; font-size: 18px; color: #fff
 #loading b { font: 400 clamp(38px, 10vmin, 84px)/1 GameFont, serif; }
 #track { width: min(260px, 60vw); height: 6px; border-radius: 9px; background: rgb(255 255 255 / .2); overflow: hidden; }
 #bar { height: 100%; background: #ff2f7d; transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+/* Short screens, such as a phone held sideways or a small window: everything has to fit without being cut off */
+@media (max-height: 460px) {
+  body .scr { gap: 6px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px calc(env(safe-area-inset-bottom, 0px) + 10px); }
+  body .scr h1 { font-size: clamp(30px, 11vh, 46px); }
+  body .scr p { font-size: 15px; line-height: 1.25; }
+  body .scr .menu { gap: 4px; margin: 0; }
+  body .scr button { font-size: 22px; padding: .45em 1.6em .5em; margin: 0; }
+  body .scr .big { font-size: clamp(60px, 28vh, 120px); }
+}
+@media (max-height: 280px) {
+  body .scr { gap: 4px; padding: 8px; }
+  body .scr h1 { font-size: 26px; }
+  body .scr:not(.end) p { display: none; }
+  body .scr .pick { padding: 2px; }
+  body .scr .pick button { min-height: 38px; font-size: 15px; }
+  body .scr button { font-size: 19px; }
+}
+@media (max-height: 460px) and (min-width: 680px) { body .scr .menu { grid-auto-flow: column; gap: 14px; } }
 @media (prefers-reduced-motion: reduce) { #score.pop, #chain.pop { animation: none; } #loading { transition: none; } }
 </style>
 </head>
 <body>
 <div id="loading"><b>Hummingbird Hollow</b><div id="track"><div id="bar"></div></div><span id="loadtext">Growing the forest</span></div>
 <div id="hud" hidden><div id="score">0</div><div id="fuel" hidden><div id="fuelbar"></div></div><div id="chain" hidden></div></div>
+<script>
+// Leaderboard: called once when a round of the pipe game ends
+window.reportScore = (score) => window.postHighScore?.(score)
+</script>
 <script src="kit.js"></script>
 <script type="module" src="game.js"></script>
 </body>

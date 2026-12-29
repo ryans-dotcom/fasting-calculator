@@ -220,7 +220,8 @@ function flap() {
   G.vy = FLAP; bird.flap()
   kit.noise({ d: 0.13, v: 0.20, f: 900, to: 260, q: 0.8, type: 'bandpass' }); kit.tone({ f: 190, to: 330, d: 0.09, type: 'triangle', v: 0.07 })
 }
-function keepBest() { if (G.score > G.best) { G.best = G.score; G.record = true; kit.store(bestKey(), G.best) } else G.record = false }
+/** Called once at the end of every flight. The site has one board, so only the pipe game reports: nectar runs score ten times higher. */
+function keepBest() { if (G.mode === 'pipes') window.reportScore?.(G.score); if (G.score > G.best) { G.best = G.score; G.record = true; kit.store(bestKey(), G.best) } else G.record = false }
 function crash(wet) {
   if (G.dead) return
   G.dead = true; G.shake = calm ? 0 : 1; picture.end.uniforms.flash.value = calm ? 0 : 0.28
