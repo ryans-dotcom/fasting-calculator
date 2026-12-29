@@ -7,5 +7,6 @@ await build({ entryPoints: ['starter-src/night-overpass/main.js'], outfile: 'pub
 for (const slug of await readdir('public/starter')) {
   const html = await readFile(`public/starter/${slug}/index.html`, 'utf8').catch(() => '')
   if (html.includes('src="kit.js"')) await copyFile('starter-src/kit.js', `public/starter/${slug}/kit.js`)
+  if (html.includes('src="fx.js"')) await copyFile('starter-src/fx.js', `public/starter/${slug}/fx.js`)
 }
 console.log('Starter games rebuilt')

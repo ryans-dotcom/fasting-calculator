@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glimmerdeep</title>
+<meta name="claude:search" content="One-button cave flying game. Hold to rise, let go to sink, and steer a firefly through a pitch-dark cave. Everything you pass lights up and plays a note. Your own glow is the fuel, so gather motes, rescue lost fireflies and skim the walls. The daily cave is the same for everyone.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Lettering: Griffy by Neapolitan, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); font-display: block; }
+:root { --bg: #04070d; --fg: #dff8ee; --title: #fff3b8; --btn: #ffd76a; --btn-fg: #2b1a02; --alt: rgb(120 255 220 / .13); --veil: radial-gradient(circle at 50% 42%, rgb(3 8 14 / .05), rgb(3 8 14 / .55)); }
+body .scr h1 { font-size: clamp(74px, 23vmin, 210px); line-height: .9; color: #fff6cf; text-shadow: 0 0 18px #ffd76a, 0 0 60px #ff9d2e, 0 0 120px #ff7a1f; }
+body .scr p { text-shadow: 0 1px 8px #000, 0 0 3px #000; }
+body .scr .big { color: #fff6cf; text-shadow: 0 0 18px #ffd76a, 0 0 60px #ff9d2e; }
+body .scr button:first-of-type { box-shadow: 0 0 34px rgb(255 200 80 / .5); }
+.glows { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+body .scr .glows button { width: 46px; height: 46px; padding: 0; margin: 0; border-radius: 50%; background: radial-gradient(circle, #fff 0 12%, var(--c) 34%, transparent 70%); font: 600 11px/1 system-ui; color: #fff; }
+.glows button[aria-pressed=true] { outline: 2px solid #fff; outline-offset: 1px; }
+.glows button[aria-disabled=true] { filter: grayscale(1) brightness(.45); cursor: default; }
+#score { left: max(18px, env(safe-area-inset-left)); top: 14px; text-shadow: 0 0 14px rgb(0 0 0 / .8); }
+#lamp { position: fixed; z-index: 5; top: 20px; right: max(18px, env(safe-area-inset-right)); width: min(34vw, 210px); height: 12px; border-radius: 8px; background: rgb(255 255 255 / .12); overflow: hidden; pointer-events: none; }
+#lamp i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #ff7a2f, #ffd76a, #fffbe0); transform-origin: left; }
+#lamp.low { animation: low .5s infinite alternate; } @keyframes low { to { background: rgb(255 70 40 / .6) } }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="hud" id="score" hidden></div><div id="lamp" hidden><i></i></div><div class="tip" id="tip"></div>
+<script src="kit.js"></script>
+<script src="fx.js"></script>
+<script>
+'use strict'
+const { TAU, clamp, lerp, rand, pick } = kit, { glow, disc, oval, line, poly, hash, wave } = fx
+const el = (id) => document.getElementById(id)
+/* ---------- places ---------- */
+const ZONES = [
+  { name: 'Moss Hollow', rock: '#12302f', far: '#0a2a2e', mist: '#1f8a7a', a: '#5dffc0', b: '#3fc8ff', c: '#d8ff7a' },
+  { name: 'Crystal Choir', rock: '#2b1c4a', far: '#1d1442', mist: '#7a3fd0', a: '#d08bff', b: '#ff7ad8', c: '#8fd8ff' },
+  { name: 'Ember Veins', rock: '#3a1a16', far: '#30110f', mist: '#c04a1a', a: '#ff9a3f', b: '#ff5a4a', c: '#ffe07a' },
+  { name: 'The Drowned Sky', rock: '#0f2448', far: '#0a1c44', mist: '#2f6be0', a: '#6fc8ff', b: '#9a8bff', c: '#b8fff4' },
+  { name: 'The Old Heart', rock: '#3a2a12', far: '#2c1d0c', mist: '#d89a2f', a: '#ffd76a', b: '#ff9ad0', c: '#fffbe0' },
+]
+const ZLEN = 5200, STEP = 26, R = 12
+const zoneAt = (x) => Math.max(0, Math.floor(x / ZLEN))
+const Z = (x) => ZONES[zoneAt(x) % ZONES.length]
+/** A zone color that melts into the next one near the border. */
+const hue = (x, k) => { const i = zoneAt(x), f = (x / ZLEN - i - 0.86) / 0.14; return f > 0 ? fx.mix(ZONES[i % 5][k], ZONES[(i + 1) % 5][k], f) : ZONES[i % 5][k] }
+const GLOWS = [{ c: '#ffd76a', name: 'Amber', at: 0 }, { c: '#8fe8ff', name: 'Moonlight', at: 1500 }, { c: '#ff8ac8', name: 'Rose', at: 5000 }, { c: '#7dffa0', name: 'Jade', at: 12000 }, { c: '#b48bff', name: 'Violet', at: 25000 }, { c: '#ffffff', name: 'Prism', at: 50000 }]
+
+const save = { best: 0, total: 0, runs: 0, glow: 0, day: 0, dayBest: 0, ...kit.load('glimmerdeep', {}) }
+const keep = () => kit.store('glimmerdeep', save)
+const V = fx.canvas()
+const dark = document.createElement('canvas'), dx = dark.getContext('2d')
+let k = 1, vw = 1000, vh = 720, DS = 0.14
+function setView() { k = Math.min(V.h / 700, V.w / 620); vw = V.w / k; vh = V.h / k; dark.width = Math.ceil(vw * DS); dark.height = Math.ceil(vh * DS) }
+
+/* ---------- the cave, worked out from one number ---------- */
+let seed = 1, things = [], flora = [], motes = [], nextThing = 0, nextFlora = 0, P = fx.parts(460), G = null, time = 0, held = false, cam = { x: 0, y: 0 }
+const hard = (x) => clamp(x / 42000, 0, 1)
+const mid = (x) => { const e = clamp((x - 500) / 1800, 0, 1), a = 80 + hard(x) * 70; return e * (wave(x / 780, seed) * a * 1.35 + wave(x / 340, seed + 3) * a * 0.55) }
+const half = (x) => lerp(190, 124, Math.sqrt(hard(x))) + wave(x / 520, seed + 7) * 26 + clamp(1 - x / 1500, 0, 1) * 90
+const rough = (x, s) => wave(x / 60, seed + s) * 15 + wave(x / 23, seed + s + 1) * 7
+const roof = (x) => mid(x) - half(x) - 14 + rough(x, 11)
+const floor = (x) => mid(x) + half(x) + 14 + rough(x, 21)
+const roll = (i, s) => hash(i * 7.13 + s * 31.7 + seed * 0.613)
+
+function grow() {
+  while (nextThing < cam.x + vw + 500) {
+    const i = nextThing, x = i, z = zoneAt(x) % 5, h = hard(x), top = roof(x), bot = floor(x), gap = bot - top, r = roll(i, 1), side = roll(i, 2) < 0.5 ? -1 : 1
+    const kinds = [['spire', 5], ['bat', z === 0 || z === 4 ? 2.4 : 1], ['shard', z === 1 || z === 4 ? 4 : 0.6], ['jet', z === 2 || z === 4 ? 4 : 0], ['jelly', z === 3 ? 5 : 0], ['spider', z === 0 || z === 4 ? 2.4 : 0.8]]
+    let sum = 0; for (const q of kinds) sum += q[1]
+    let n = r * sum, t = 'spire'; for (const [name, w] of kinds) { n -= w; if (n < 0) { t = name; break } }
+    const s = roll(i, 3) * TAU
+    if (x > 1300) {
+      if (t === 'spire') { const deep = gap * lerp(0.3, 0.5, roll(i, 4)) * lerp(0.85, 1.05, h); things.push({ t, x, side, h: deep, w: 30 + roll(i, 5) * 22, s }) }
+      if (t === 'bat') things.push({ t, x: x + 200, y: mid(x), a: gap * 0.24, s, r: 17 })
+      if (t === 'shard') things.push({ t, x, y: mid(x) + (roll(i, 4) - 0.5) * gap * 0.5, r: 20 + roll(i, 6) * 14, s })
+      if (t === 'jet') things.push({ t, x, side: 1, h: gap * 0.62, w: 17, s, every: 2.6 })
+      if (t === 'jelly') things.push({ t, x, y: mid(x), a: gap * 0.27, r: 22, s })
+      if (t === 'spider') things.push({ t, x, a: gap * 0.3, m: gap * 0.42, r: 16, s })
+    }
+    const g = roll(i, 8), far = lerp(560, 330, Math.sqrt(h))
+    // Motes trace a line through the safest part of the gap.
+    if (g < 0.72) { const cnt = 5 + Math.floor(roll(i, 9) * 4), arc = (roll(i, 10) - 0.5) * gap * 0.5; for (let j = 0; j < cnt; j++) { const px = x + far * 0.28 + j * 34; motes.push({ x: px, y: mid(px) + Math.sin((j / (cnt - 1)) * Math.PI) * arc, r: 5, s: j }) } }
+    else if (g < 0.82) motes.push({ x: x + far * 0.5, y: mid(x + far * 0.5) + (roll(i, 11) - 0.5) * gap * 0.4, r: 13, t: 'pal', s, pal: Math.floor(s * 9) })
+    else if (g < 0.87 && x > 4000) motes.push({ x: x + far * 0.5, y: mid(x + far * 0.5), r: 14, t: 'pearl', s })
+    nextThing += far + roll(i, 12) * 170
+  }
+  while (nextFlora < cam.x + vw + 300) {
+    const x = nextFlora, i = x, up = roll(i, 20) < 0.42, z = zoneAt(x) % 5
+    flora.push({ x, y: up ? roof(x) : floor(x), up, k: Math.floor(roll(i, 21) * 4), z, s: 0.75 + roll(i, 22) ** 2 * 1.5, c: roll(i, 23) < 0.5 ? 'a' : roll(i, 24) < 0.6 ? 'b' : 'c', lit: 0, on: false, n: Math.floor(roll(i, 25) * 10), lean: (roll(i, 26) - 0.5) * 0.5 })
+    nextFlora += 24 + roll(i, 27) * 40
+  }
+  const gone = cam.x - 260
+  things = things.filter((q) => q.x > gone); motes = motes.filter((q) => q.x > gone && !q.gone); flora = flora.filter((q) => q.x > gone)
+}
+function start(demo = false, wild = false) {
+  seed = demo ? 77 : wild ? Math.floor(rand(1, 9999)) : fx.today() % 9973
+  things = []; flora = []; motes = []; P.list.length = 0; nextThing = 1000; nextFlora = 0
+  G = { x: 260, y: 0, vy: 0, light: 1, pts: 0, mode: demo ? 'demo' : 'ready', hurt: 0, nova: 0, pals: [], trail: [], chain: 0, skim: 0, last: 0, zone: 0, t: 0, dead: 0, lit: 0, wild, note: 0 }
+  G.y = mid(260); cam.x = G.x - vw * 0.25; cam.y = G.y; grow()
+  el('score').hidden = el('lamp').hidden = demo; el('tip').textContent = demo ? '' : fx.touch ? 'Hold to rise. Let go to sink' : 'Hold the mouse or Space to rise. Let go to sink'
+}
+const speed = () => (270 + 190 * Math.sqrt(hard(G.x))) * (G.nova > 0 ? 1.35 : 1)
+const say = (text, c = '#fff6cf', size = 30) => P.add({ k: 'text', text, x: G.x + 70, y: G.y - 46, vx: speed() * 0.9, vy: -40, r: size, c, edge: '#05080e', life: 1.1 })
+
+/* ---------- what happens ---------- */
+let lastNote = 0
+const chime = (n, v = 0.05) => { if (time - lastNote < 0.045) return; lastNote = time; const f = kit.note(n % 10, [261.63, 220, 196, 246.94, 293.66][zoneAt(G.x) % 5]); kit.tone({ f, d: 0.9, type: 'sine', v }); kit.tone({ f: f * 2.01, d: 0.4, type: 'triangle', v: v * 0.35 }) }
+function hit(why) {
+  if (G.hurt > 0 || G.mode !== 'play') return
+  fx.kick(0.7); G.chain = 0
+  P.burst(26, G.x, G.y, { k: 'glow', c: [GLOWS[save.glow].c, '#ff8a4a'], r: 13, lo: 60, hi: 320, life: 0.8, drag: 2 })
+  if (G.pals.length) {
+    const pal = G.pals.pop(); G.hurt = 1.4; G.vy = (mid(G.x) - G.y) * 3.2
+    P.add({ x: pal.x, y: pal.y, vx: -60, vy: -160, r: 14, k: 'glow', c: PAL[pal.c], life: 1.5 }); say('A friend took the hit', '#ffb8a0', 24)
+    kit.tone({ f: 500, to: 160, d: 0.35, type: 'triangle', v: 0.3 }); return
+  }
+  G.mode = 'dead'; G.why = why; G.dead = 0; held = false
+  for (let i = 0; i < 5; i++) kit.tone({ f: 520 / 1.26 ** i, d: 0.5, type: 'sine', v: 0.16, at: i * 0.11 })
+  kit.noise({ d: 0.5, v: 0.3, f: 900, to: 100 })
+}
+const PAL = ['#8fe8ff', '#ff9ad0', '#a8ff8a', '#ffd76a', '#c9a0ff']
+function over() {
+  const n = Math.round(G.pts), today = fx.today(), record = n > save.best
+  save.best = Math.max(save.best, n); save.total += n; save.runs++
+  if (save.day !== today) { save.day = today; save.dayBest = 0 }
+  if (!G.wild) save.dayBest = Math.max(save.dayBest, n)
+  keep(); fx.post(n)
+  el('lamp').hidden = true; el('score').hidden = true
+  const open = GLOWS.find((g) => save.total < g.at)
+  menu({ big: n.toLocaleString('en-US'), lines: [`${record && save.runs > 1 ? 'Your brightest flight yet!' : `Best ${save.best.toLocaleString('en-US')}`} · ${G.why}`, `You woke ${G.lit} sleeping things over ${Math.round((G.x - 260) / 10).toLocaleString('en-US')} meters.${open ? ` ${(open.at - save.total).toLocaleString('en-US')} more light unlocks ${open.name}.` : ''}`], again: true })
+}
+function menu({ title, big, lines, again }) {
+  const box = document.createElement('div'); box.className = 'glows'
+  const fill = () => { box.innerHTML = GLOWS.map((g, i) => `<button type="button" data-i="${i}" style="--c:${g.c}" aria-label="${g.name} glow${save.total < g.at ? `, unlocks at ${g.at} light` : ''}" title="${g.name}" aria-pressed="${save.glow === i}" aria-disabled="${save.total < g.at}"></button>`).join('') }
+  box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; if (save.total < GLOWS[i].at) return; save.glow = i; keep(); fill(); chime(i * 2, 0.15) })
+  box.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() })
+  fill()
+  fx.menu({ title, big, lines, after: save.runs ? box : undefined, cls: 'long', buttons: [{ text: again && !G.wild ? 'Fly again' : `Today’s cave`, go: () => start(false, false) }, { text: again && G.wild ? 'Another wild cave' : 'A wild cave', go: () => start(false, true) }] })
+}
+
+function step(dt) {
+  time += dt; P.step(dt)
+  if (!G) return
+  if (G.mode === 'ready') { G.y = mid(G.x) + Math.sin(time * 3) * 8; if (held) { G.mode = 'play'; el('tip').textContent = '' } }
+  const live = G.mode === 'play', demo = G.mode === 'demo'
+  if (demo) { const px = G.x + 120; let want = mid(px); for (const m of motes) if (m.x > G.x && m.x < px) want = m.y; G.y = lerp(G.y, want, dt * 3); G.vy = 0; G.light = 1 }
+  if (live || demo) {
+    G.t += dt; G.hurt -= dt; G.nova = Math.max(0, G.nova - dt)
+    const v = demo ? 190 : speed(), was = G.x
+    G.x += v * dt
+    if (live) {
+      G.vy = clamp(G.vy + (held ? -1250 : 1080) * dt, -400, 430); G.y += G.vy * dt
+      G.light = Math.max(0, G.light - dt * (0.05 + hard(G.x) * 0.02)); G.pts += (G.x - was) / 10
+      const top = roof(G.x), bot = floor(G.x), room = Math.min(G.y - top, bot - G.y)
+      if (room < R) { if (G.nova > 0 || G.hurt > 0) { G.y = clamp(G.y, top + R, bot - R); G.vy *= -0.4 } else { hit('Clipped the rock'); G.y = clamp(G.y, top + R + 2, bot - R - 2) } }
+      // Flying close to the rock strikes sparks, and sparks are light.
+      else if (room < 34) { G.skim += dt; if (Math.random() < dt * 50) P.add({ k: 'spark', x: G.x, y: G.y + (G.y - top < bot - G.y ? -room : room), vx: rand(-260, 40), vy: rand(-90, 90), c: pick(['#fff', hue(G.x, 'a')]), life: 0.4 }); if (G.skim > 0.35) { G.skim = 0; G.chain++; const got = 10 * G.chain; G.pts += got; G.light = Math.min(1, G.light + 0.05); say(`Skim +${got}`, hue(G.x, 'c'), 22 + Math.min(16, G.chain * 2)); chime(G.chain + 4, 0.12) } } else G.skim = Math.max(0, G.skim - dt)
+      if (G.light <= 0.2 && time - (G.beat ?? 0) > 0.8) { G.beat = time; kit.tone({ f: 70, to: 45, d: 0.16, v: 0.4 }); if (!G.told) { G.told = true; say('Find some light!', '#ff9a7a') } }
+      const z = zoneAt(G.x); if (z > G.zone) { G.zone = z; const n = ZONES[z % 5]; P.add({ k: 'text', text: n.name, x: G.x + vw * 0.22, y: cam.y - vh * 0.22, vx: v, r: 46, c: n.c, edge: '#05080e', life: 2.6 }); for (let i = 0; i < 5; i++) kit.tone({ f: kit.note(i * 2, 330), d: 0.8, v: 0.1, at: i * 0.09 }) }
+    }
+    for (const m of motes) {
+      if (m.t === undefined) { const d = Math.hypot(m.x - G.x, m.y - G.y), pull = G.nova > 0 ? 260 : 70; if (d < pull) { m.x = lerp(m.x, G.x + 14, dt * 9); m.y = lerp(m.y, G.y, dt * 9) } }
+      if (Math.hypot(m.x - G.x, m.y - G.y) > m.r + R + 9) continue
+      m.gone = true
+      if (!m.t) { G.light = Math.min(1, G.light + 0.075); if (live) G.pts += 2; G.note = time - G.last < 0.5 ? G.note + 1 : 0; G.last = time; if (live) kit.tone({ f: kit.note(G.note % 15, 523), d: 0.25, v: 0.12 }); P.burst(5, m.x, m.y, { k: 'glow', c: '#fff6cf', r: 6, lo: 20, hi: 110, life: 0.5, pushX: v * 0.7 }) }
+      if (m.t === 'pal') { G.pals.push({ x: m.x, y: m.y, c: m.pal % 5 }); G.light = Math.min(1, G.light + 0.3); if (live) { G.pts += 50; say(G.pals.length === 1 ? 'A lost friend! +50' : `${G.pals.length} friends! +50`, PAL[m.pal % 5]); for (let i = 0; i < 4; i++) kit.tone({ f: kit.note(i + 3, 523), d: 0.2, type: 'triangle', v: 0.14, at: i * 0.07 }) } if (G.pals.length > 6) G.pals.shift() }
+      if (m.t === 'pearl') { G.nova = 5; G.light = 1; if (live) { G.pts += 25; say('Moonpearl!', '#ffffff', 42); fx.kick(0.5); kit.tone({ f: 200, to: 1600, d: 0.8, v: 0.25 }); kit.noise({ d: 1, v: 0.25, f: 400, to: 6000 }) } P.add({ k: 'ring', x: m.x, y: m.y, vx: v, r: 10, to: 420, w: 14, c: '#ffffff', life: 0.8 }) }
+    }
+    for (const q of things) {
+      if (q.gone) continue
+      const near = q.x - G.x
+      if (q.t === 'bat') { if (near < 520) q.x -= 95 * dt; q.y = mid(q.x) + Math.sin(time * 2.2 + q.s) * q.a }
+      if (q.t === 'jelly') q.y = mid(q.x) + Math.sin(time * 0.9 + q.s) * q.a
+      if (q.t === 'spider') q.y = roof(q.x) + q.m + Math.sin(time * 1.4 + q.s) * q.a
+      if (q.t === 'jet') { const u = ((time + q.s) % q.every) / q.every; q.on = clamp(Math.min((u - 0.45) * 9, (0.92 - u) * 9), 0, 1); q.warn = u > 0.2 && u < 0.45 }
+      if (demo || Math.abs(near) > 70) continue
+      let bad = false
+      if (q.t === 'spire') { const d = (q.side < 0 ? G.y - roof(q.x) : floor(q.x) - G.y); bad = d < q.h && Math.abs(near) < (q.w * 0.9) * (1 - d / q.h) + R * 0.5 }
+      else if (q.t === 'jet') bad = q.on > 0.5 && Math.abs(near) < q.w && floor(q.x) - G.y < q.h * q.on
+      else bad = Math.hypot(near, q.y - G.y) < q.r + R - 5
+      if (!bad) { if (q.x < G.x - 8 && !q.past) { q.past = true; const close = q.t === 'spire' ? Math.abs((q.side < 0 ? G.y - roof(q.x) : floor(q.x) - G.y) - q.h) < 34 : q.y !== undefined && Math.abs(q.y - G.y) < q.r + 40; if (close) { G.chain++; const got = 10 * G.chain; G.pts += got; say(`Close! +${got}`, hue(G.x, 'b'), 24); chime(G.chain + 5, 0.12) } } continue }
+      if (G.nova > 0) { q.gone = true; G.pts += 15; fx.kick(0.4); P.burst(20, q.x, q.y ?? G.y, { k: 'bit', c: [hue(q.x, 'a'), '#fff'], r: 6, lo: 80, hi: 420, g: 500, life: 0.9, pushX: v * 0.6 }); kit.noise({ d: 0.25, v: 0.35, f: 2600, to: 400 }) } else hit({ spire: 'Met a spire', bat: 'Bumped a bat', shard: 'Struck a crystal', jet: 'Singed by a vent', jelly: 'Stung by a jelly', spider: 'Surprised a spider' }[q.t])
+    }
+    G.trail.unshift({ x: G.x, y: G.y }); if (G.trail.length > 170) G.trail.pop()
+    G.pals.forEach((f, i) => { const g = G.trail[Math.min(G.trail.length - 1, (i + 1) * 9)]; f.x = lerp(f.x, g.x + Math.sin(time * 5 + i * 2) * 8, dt * 12); f.y = lerp(f.y, g.y + Math.cos(time * 4 + i * 2) * 10, dt * 12) })
+    const reach = view()
+    for (const f of flora) { if (!f.on && Math.abs(f.x - G.x) < reach * 0.62 && Math.hypot(f.x - G.x, f.y - G.y) < reach * 0.62 && f.x < G.x + 90) { f.on = true; if (live) { G.pts += 1; G.lit++; chime(f.n) } P.add({ k: 'glow', a: 0.6, x: f.x, y: f.y, r: 30 * f.s, grow: 1.5, c: Z(f.x)[f.c], life: 0.7 }) } f.lit = Math.min(1, f.lit + (f.on ? dt * 2.6 : 0)) }
+    if (Math.random() < dt * 34) P.add({ k: 'glow', x: G.x - 12, y: G.y + rand(-5, 5), vx: rand(-20, 30), vy: rand(-14, 24), r: rand(4, 10), c: GLOWS[save.glow].c === '#ffffff' ? pick(PAL) : GLOWS[save.glow].c, life: rand(0.5, 1.2), a: 0.7 })
+  }
+  if (G.mode === 'dead') { G.dead += dt; G.light = Math.max(0, G.light - dt * 1.3); G.vy = Math.min(300, G.vy + 500 * dt); G.y = Math.min(floor(G.x) - 8, G.y + G.vy * dt); if (G.dead > 1.5 && !kit.open()) { over(); G.mode = 'end' } }
+  cam.x = lerp(cam.x, G.x - vw * (G.mode === 'demo' ? 0.13 : vw < 700 ? 0.22 : 0.29), 1 - Math.exp(-dt * 9)); cam.y = lerp(cam.y, G.y * 0.55 + mid(G.x + 120) * 0.45, 1 - Math.exp(-dt * 5))
+  grow()
+  if (live) { el('score').innerHTML = `${Math.round(G.pts).toLocaleString('en-US')}<small>${G.wild ? 'Wild cave' : fx.dayName()}</small>`; el('lamp').firstChild.style.transform = `scaleX(${G.light})`; el('lamp').classList.toggle('low', G.light < 0.2) }
+}
+const view = () => (G.nova > 0 ? 900 : (150 + 390 * G.light + G.pals.length * 26) * (1 + Math.sin(time * 9) * 0.012))
+
+/* ---------- pictures ---------- */
+const tile = (draw) => fx.sheet(512, 512, draw, 1)
+// Rock, drawn once in greys and tinted by the zone.
+const ROCK = tile((x) => {
+  x.fillStyle = '#6a6a6a'; x.fillRect(0, 0, 512, 512)
+  for (let i = 0; i < 150; i++) { const a = hash(i) * 512, b = hash(i + 200) * 512, r = 14 + hash(i + 400) * 58, g = Math.floor(70 + hash(i + 600) * 75); for (const [p, q] of [[0, 0], [512, 0], [-512, 0], [0, 512], [0, -512]]) { x.fillStyle = `rgba(${g},${g},${g},.55)`; x.beginPath(); for (let j = 0; j < 6; j++) { const t = (j / 6) * TAU + hash(i + j), rr = r * (0.65 + hash(i * 3 + j) * 0.5); x.lineTo(a + p + Math.cos(t) * rr, b + q + Math.sin(t) * rr * 0.6) } x.closePath(); x.fill(); x.strokeStyle = 'rgba(255,255,255,.13)'; x.lineWidth = 2; x.stroke() } }
+  for (let i = 0; i < 260; i++) disc(x, `rgba(255,255,255,${0.04 + hash(i + 9) * 0.12})`, hash(i + 70) * 512, hash(i + 170) * 512, 1 + hash(i + 270) * 2.4)
+})
+let rockPat = null
+const FLORA = {
+  // Mushrooms, ferns, bells and crystals. Each is drawn growing up from (0, 0).
+  shroom(x, c, o, f) { const h = 34; line(x, fx.mix('#0c1a1c', c, 0.3 * o), 6, 0, 2, 2, -h * 0.5, 0, -h); x.fillStyle = fx.mix('#10262a', c, 0.25 + 0.75 * o); x.beginPath(); x.moveTo(-19, -h + 2); x.quadraticCurveTo(-17, -h - 22, 0, -h - 23); x.quadraticCurveTo(17, -h - 22, 19, -h + 2); x.quadraticCurveTo(0, -h - 5, -19, -h + 2); x.fill(); for (const [a, b, r] of [[-8, -10, 3], [3, -16, 3.6], [10, -7, 2.4]]) disc(x, `rgba(255,255,255,${0.12 + o * 0.75})`, a, -h + b, r); if (o) glow(x, c, 0, -h - 6, 52, o * 0.42) },
+  fern(x, c, o, f) { for (let i = -2; i <= 2; i++) { const a = i * 0.36 + Math.sin(time * 1.4 + f.x + i) * 0.05, l = 44 - Math.abs(i) * 7, px = Math.sin(a) * l, py = -Math.cos(a) * l; x.strokeStyle = fx.mix('#0e2225', c, 0.2 + 0.7 * o); x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, 2); x.quadraticCurveTo(px * 0.3, py * 0.8, px * 1.25, py); x.stroke(); if (o) { disc(x, '#fff', px * 1.25, py, 2.6 * o); glow(x, c, px * 1.25, py, 20, o) } } },
+  bell(x, c, o, f) { const s = Math.sin(time * 1.7 + f.x) * 4; x.strokeStyle = fx.mix('#0e2225', c, 0.35 * o); x.lineWidth = 3; x.beginPath(); x.moveTo(0, 2); x.quadraticCurveTo(-4, -40, 14 + s, -52); x.stroke(); x.save(); x.translate(14 + s, -52); x.rotate(0.3); x.fillStyle = fx.mix('#10262a', c, 0.25 + 0.75 * o); x.beginPath(); x.moveTo(-3, 0); x.quadraticCurveTo(-13, 8, -14, 24); x.quadraticCurveTo(-7, 18, 0, 25); x.quadraticCurveTo(7, 18, 14, 24); x.quadraticCurveTo(13, 8, 3, 0); x.fill(); if (o) { disc(x, '#fff', 0, 25, 3.5 * o); glow(x, c, 0, 20, 42, o * 0.6) } x.restore() },
+  gem(x, c, o) { for (const [a, w, h] of [[-0.45, 7, 30], [0.4, 8, 34], [0, 11, 52]]) { x.save(); x.rotate(a); poly(x, fx.mix('#10202c', c, 0.2 + 0.6 * o), -w, 2, -w, -h * 0.7, 0, -h, 0, 2); poly(x, fx.mix('#18303c', c, 0.3 + 0.7 * o), 0, 2, 0, -h, w, -h * 0.7, w, 2); if (o) line(x, `rgba(255,255,255,${o * 0.7})`, 1.4, 0, -h, 0, -6); x.restore() } if (o) glow(x, c, 0, -26, 56, o * 0.4) },
+}
+const KIND = [['shroom', 'fern', 'bell', 'shroom'], ['gem', 'gem', 'bell', 'gem'], ['gem', 'fern', 'shroom', 'gem'], ['bell', 'fern', 'fern', 'bell'], ['shroom', 'gem', 'bell', 'fern']]
+
+function firefly(x, c, s, flap, face = 'happy') {
+  x.save(); x.scale(s, s)
+  glow(x, c, -9, 5, 70, 0.9); glow(x, '#ffffff', -10, 6, 26, 0.8)
+  x.globalAlpha = 0.75; for (const d of [-0.25, 0.35]) { x.save(); x.translate(-1, -9); x.rotate(-0.5 + d + Math.sin(time * 60) * 0.35 * flap); oval(x, 'rgba(225,250,255,.75)', -7, -13, 6.5, 16, -0.35); x.restore() } x.globalAlpha = 1
+  oval(x, c, -10, 6, 12, 9.5, 0.35); oval(x, '#fffdf0', -12, 6, 7.5, 5.5, 0.35)
+  oval(x, '#33211a', 1, 0, 9, 8.5, 0.2); x.strokeStyle = fx.a('#ffffff', 0.18); x.lineWidth = 1.2; x.beginPath(); x.moveTo(-6, -2); x.lineTo(-3, 8); x.stroke()
+  // A red scarf, because caves are cold.
+  poly(x, '#e8384a', 3, 5, 9, 7, -6, 14 + Math.sin(time * 14) * 2, -16, 12 + Math.sin(time * 14 + 1) * 4, -14, 16 + Math.sin(time * 14 + 1) * 4, 0, 12)
+  disc(x, '#4a3024', 10, -5, 9.5); disc(x, '#5d3e2e', 10.5, -6, 8)
+  for (const e of [7.5, 14.5]) { oval(x, '#fff', e, -6.5, 3.6, 4.4); if (face === 'dead') { line(x, '#1a0f0a', 1.4, e - 1.8, -8, e + 1.8, -5); line(x, '#1a0f0a', 1.4, e + 1.8, -8, e - 1.8, -5) } else { disc(x, '#1a0f0a', e + 0.9, -6 + (face === 'up' ? -1 : 0.4), 2.1); disc(x, '#fff', e + 1.6, -7.2, 0.8) } }
+  x.strokeStyle = '#1a0f0a'; x.lineWidth = 1.3; x.beginPath(); face === 'dead' ? x.arc(12, 1.5, 2, Math.PI, TAU) : x.arc(11.5, -2, 2.6, 0.2, Math.PI - 0.4); x.stroke()
+  for (const [a, b] of [[7, -21], [16, -20]]) { x.strokeStyle = '#4a3024'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(10, -13); x.quadraticCurveTo(a, -16, a + 1, b); x.stroke(); disc(x, c, a + 1, b, 2); glow(x, c, a + 1, b, 9, 0.8) }
+  x.restore()
+}
+const THING = {
+  spire(x, q, c) { const base = q.side < 0 ? roof(q.x) - 26 : floor(q.x) + 26, d = -q.side, h = q.h + 26; x.save(); x.translate(q.x, base); x.scale(1, -d); x.beginPath(); x.moveTo(-q.w - 14, -4); x.lineTo(-q.w * 0.62, h * 0.34); x.lineTo(-q.w * 0.42, h * 0.42); x.lineTo(-q.w * 0.16, h * 0.78); x.lineTo(0, h); x.lineTo(q.w * 0.2, h * 0.7); x.lineTo(q.w * 0.36, h * 0.5); x.lineTo(q.w * 0.6, h * 0.3); x.lineTo(q.w + 14, -4); x.closePath(); x.fillStyle = rockPat; x.fill(); x.fillStyle = fx.a(hue(q.x, 'rock'), 0.72); x.fill(); poly(x, fx.a(c, 0.16), -q.w * 0.62, h * 0.34, -q.w * 0.16, h * 0.78, 0, h, -q.w * 0.12, h * 0.4); x.strokeStyle = fx.a(c, 0.75); x.lineWidth = 2; x.stroke(); x.restore() },
+  shard(x, q, c) { x.save(); x.translate(q.x, q.y + Math.sin(time * 1.6 + q.s) * 5); x.rotate(time * 0.5 + q.s); glow(x, c, 0, 0, q.r * 2.6, 0.55); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, l = q.r * (i % 2 ? 0.85 : 1.25); poly(x, fx.mix(c, i % 2 ? '#ffffff' : '#1a0a3a', 0.28), 0, 0, Math.cos(a - 0.3) * l * 0.5, Math.sin(a - 0.3) * l * 0.5, Math.cos(a) * l, Math.sin(a) * l, Math.cos(a + 0.3) * l * 0.5, Math.sin(a + 0.3) * l * 0.5) } disc(x, '#fff', 0, 0, q.r * 0.22); x.restore() },
+  bat(x, q) { const f = Math.sin(time * 15 + q.s); x.save(); x.translate(q.x, q.y); glow(x, '#ff5a4a', 0, 0, 44, 0.45); for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.fillStyle = '#2a1830'; x.strokeStyle = '#8a4a70'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(4, -4); x.quadraticCurveTo(18, -20 - f * 13, 36, -8 - f * 17); x.quadraticCurveTo(29, -2 - f * 6, 26, 5 - f * 7); x.quadraticCurveTo(19, 0, 15, 8 - f * 2); x.quadraticCurveTo(10, 3, 3, 8); x.fill(); x.stroke(); x.restore() } poly(x, '#2a1830', -10, -8, -9, -20, -2, -11); poly(x, '#2a1830', 10, -8, 9, -20, 2, -11); disc(x, '#38203e', 0, 0, 12); for (const e of [-5, 4]) { disc(x, '#ffcf4a', e, -2, 3.4); disc(x, '#2a0a0a', e - 0.8, -1.6, 1.6); glow(x, '#ff8a3a', e, -2, 12, 0.9) } poly(x, '#fff', -4, 4, -1.5, 4, -2.7, 8); poly(x, '#fff', 1.5, 4, 4, 4, 2.7, 8); x.restore() },
+  spider(x, q) { x.strokeStyle = 'rgba(230,250,255,.4)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(q.x, roof(q.x) - 10); x.lineTo(q.x, q.y); x.stroke(); x.save(); x.translate(q.x, q.y); glow(x, '#ff5a4a', 0, 0, 44, 0.4); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const w = Math.sin(time * 6 + i) * 2; line(x, '#4a2a50', 2.6, s * 7, -2 + i * 3, s * (18 + i), -12 + i * 7 + w, s * (22 + i), -1 + i * 8 + w) } disc(x, '#3b2145', 0, 0, 14); disc(x, '#5a3266', -3, -4, 8); for (const [a, b, r] of [[-5, 4, 3.6], [5, 4, 3.6], [-1.5, 9, 2], [2.5, 9, 2]]) { disc(x, '#ffcf4a', a, b, r); disc(x, '#2a0a0a', a, b + 0.6, r * 0.5) } glow(x, '#ff8a3a', 0, 5, 22, 0.8); x.restore() },
+  jelly(x, q, c) { const p = Math.sin(time * 3 + q.s) * 0.12; x.save(); x.translate(q.x, q.y); glow(x, '#ff7ac8', 0, 0, 76, 0.6); for (let i = -2; i <= 2; i++) { x.strokeStyle = `rgba(255,170,230,${0.65 - Math.abs(i) * 0.1})`; x.lineWidth = 2.4; x.beginPath(); x.moveTo(i * 7, 4); for (let j = 1; j <= 5; j++) x.lineTo(i * 7 + Math.sin(time * 4 + j + i) * 4, 4 + j * 9); x.stroke() } x.scale(1 + p, 1 - p); x.fillStyle = 'rgba(255,130,210,.72)'; x.beginPath(); x.arc(0, 2, 23, Math.PI, 0); x.quadraticCurveTo(12, 10, 8, 3); x.quadraticCurveTo(0, 11, -8, 3); x.quadraticCurveTo(-12, 10, -23, 2); x.fill(); oval(x, 'rgba(255,255,255,.55)', -8, -11, 6, 4, -0.5); for (const e of [-6, 6]) disc(x, '#3a0a3a', e, -3, 2.2); x.restore() },
+  jet(x, q) { const y = floor(q.x), h = q.h * q.on; oval(x, '#1a0806', q.x, y - 2, 26, 9); oval(x, q.warn || q.on ? '#ffb04a' : '#7a2a12', q.x, y - 4, 17, 5); glow(x, '#ff6a2a', q.x, y - 6, 60, q.warn ? 0.6 + 0.4 * Math.sin(time * 30) : 0.4 + q.on * 0.6); if (h > 2) { for (const [w, c] of [[38, '#c8321a'], [26, '#ff7a2a'], [13, '#fff0b0']]) { x.fillStyle = c; x.beginPath(); x.moveTo(q.x - w / 2, y); for (let i = 0; i <= 8; i++) x.lineTo(q.x - (w / 2) * (1 - i * 0.06) + Math.sin(time * 26 + i * 1.3) * 3, y - (h * i) / 8); x.quadraticCurveTo(q.x, y - h - 20, q.x + (w / 2) * 0.5, y - h); for (let i = 8; i >= 0; i--) x.lineTo(q.x + (w / 2) * (1 - i * 0.06) + Math.sin(time * 26 + i * 1.3 + 2) * 3, y - (h * i) / 8); x.fill() } for (let i = 0; i < 4; i++) glow(x, '#ff7a2a', q.x, y - h * (i / 3), 80, 0.5); if (Math.random() < 0.5) P.add({ k: 'spark', x: q.x, y: y - h, vx: rand(-90, 90), vy: rand(-260, -60), g: 500, c: '#ffd07a', life: 0.6 }) } },
+}
+function wall(x, top) {
+  const f = top ? roof : floor, a = Math.floor((cam.x - 60) / STEP) * STEP, edge = top ? cam.y - vh / 2 - 60 : cam.y + vh / 2 + 60
+  x.beginPath(); x.moveTo(a, edge)
+  let px = a, py = f(a); x.lineTo(px, py)
+  for (let i = a + STEP; i < cam.x + vw + 90; i += STEP) { const y = f(i); x.quadraticCurveTo(px, py, (px + i) / 2, (py + y) / 2); px = i; py = y }
+  x.lineTo(px, py); x.lineTo(px, edge); x.closePath()
+}
+function draw() {
+  V.pace(); const { x } = V
+  if (k !== Math.min(V.h / 700, V.w / 620) || Math.abs(vw - V.w / k) > 1) setView()
+  rockPat ??= x.createPattern(ROCK, 'repeat')
+  const [sx, sy] = fx.shake(0.016, 14), gx = G.x, reach = view(), cGlow = GLOWS[save.glow].c === '#ffffff' ? fx.mix(PAL[Math.floor(time * 1.5) % 5], PAL[Math.floor(time * 1.5 + 1) % 5], (time * 1.5) % 1) : GLOWS[save.glow].c
+  const A = hue(gx, 'a'), rock = hue(gx, 'rock'), far = hue(gx, 'far'), mist = hue(gx, 'mist')
+  x.save(); x.scale(k, k)
+  x.fillStyle = fx.mix(far, '#000000', 0.25); x.fillRect(0, 0, vw, vh)
+  // Mist and faraway halls.
+  for (let i = 0; i < 7; i++) { const w = 900, px = ((((i * 431 - cam.x * 0.12) % (vw + w)) + vw + w) % (vw + w)) - w / 2; glow(x, mist, px, vh * (0.3 + 0.45 * hash(i)), 320 + hash(i + 5) * 240, 0.34) }
+  for (const [d, a, s] of [[0.25, 0.35, 5], [0.5, 0.62, 9]]) {
+    const ox = cam.x * d, oy = cam.y * d; x.fillStyle = fx.mix(far, '#000000', a)
+    for (const up of [0, 1]) { x.beginPath(); x.moveTo(-20, up ? -20 : vh + 20); for (let i = Math.floor(ox / 46) * 46; i < ox + vw + 60; i += 46) { const h = 120 + wave(i / 300, s + up * 4) * 90 + Math.abs(wave(i / 70, s + up * 4 + 1)) * 80 * (up ? 1 : 0.7); x.lineTo(i - ox, up ? vh / 2 - 330 * (0.8 + d * 0.35) + h - oy * 0.4 : vh / 2 + 330 * (0.8 + d * 0.35) - h - oy * 0.4) } x.lineTo(vw + 60, up ? -20 : vh + 20); x.fill() }
+    for (let i = Math.floor(ox / 190); i < (ox + vw) / 190 + 1; i++) { const h = hash(i + s * 9); if (h < 0.55) { const px = i * 190 - ox + h * 90, py = vh / 2 + (hash(i + s) - 0.5) * 380 - oy * 0.4; glow(x, h < 0.28 ? A : hue(gx, 'b'), px, py, 60 + h * 130, 0.5 + 0.12 * Math.sin(time + i)) } }
+  }
+  x.translate(-cam.x + sx, vh / 2 - cam.y + sy)
+  // Plants grow behind the lip of the rock.
+  for (const f of flora) if (f.x < cam.x + vw + 40) { x.save(); x.translate(f.x, f.y + (f.up ? -5 : 5)); x.scale(f.s, f.s * (f.up ? -1 : 1) * (0.85 + 0.15 * fx.pop(clamp(f.lit * 1.4, 0, 1)))); x.rotate(f.lean); FLORA[KIND[f.z][f.k]](x, ZONES[f.z][f.c], f.lit * (0.86 + 0.14 * Math.sin(time * 2 + f.x)), f); x.restore() }
+  for (const q of things) if (!q.gone && q.t === 'spire') THING.spire(x, q, A)
+  // Rock, lit along its edge by whatever is near.
+  const rim = x.createRadialGradient(gx, G.y, 20, gx, G.y, reach * 1.05); rim.addColorStop(0, fx.a(cGlow, 1)); rim.addColorStop(0.45, fx.a(cGlow, 0.5)); rim.addColorStop(1, fx.a(A, 0.12))
+  const wash = x.createRadialGradient(gx, G.y, 20, gx, G.y, reach); wash.addColorStop(0, fx.a(fx.mix(cGlow, A, 0.6), 0.4)); wash.addColorStop(1, fx.a(cGlow, 0))
+  for (const top of [true, false]) { wall(x, top); x.fillStyle = rockPat; x.fill(); x.fillStyle = fx.a(rock, 0.72); x.fill(); x.fillStyle = wash; x.fill(); x.strokeStyle = rim; x.lineWidth = 5; x.stroke() }
+  // Woken plants throw their color on the stone.
+  for (const f of flora) if (f.lit > 0.05 && f.x < cam.x + vw + 40) { glow(x, ZONES[f.z][f.c], f.x, f.y + (f.up ? -16 : 16), 120 * f.s, f.lit * 0.2); fx.blob(x, ZONES[f.z][f.c], f.x, f.y + (f.up ? -2 : 2), 34 * f.s, f.lit * 0.4) }
+  for (const q of things) if (!q.gone && q.t !== 'spire' && q.x < cam.x + vw + 60) THING[q.t](x, q, hue(q.x, 'b'))
+  x.restore()
+
+  // Darkness, with holes burned in it.
+  dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, dark.width, dark.height); dx.fillStyle = fx.a(fx.mix(far, '#000000', 0.72), G.nova > 0 ? 0.05 : 0.86); dx.fillRect(0, 0, dark.width, dark.height); dx.globalCompositeOperation = 'destination-out'
+  const hole = (px, py, r, a = 1) => { const u = (px - cam.x) * DS, w = (py - cam.y + vh / 2) * DS, q = r * DS; if (u < -q || u > dark.width + q) return; const g = dx.createRadialGradient(u, w, 0, u, w, q); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.5, `rgba(0,0,0,${a * 0.72})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dx.fillStyle = g; dx.beginPath(); dx.arc(u, w, q, 0, TAU); dx.fill() }
+  hole(gx + 30, G.y, reach)
+  for (const f of flora) if (f.lit > 0.05) hole(f.x, f.y + (f.up ? 24 : -24), 150 * f.s, f.lit * 0.8)
+  for (const m of motes) hole(m.x, m.y, m.t ? 110 : 46, m.t ? 0.8 : 0.5)
+  for (const q of things) if (!q.gone) q.t === 'spire' ? hole(q.x, q.side < 0 ? roof(q.x) + q.h * 0.6 : floor(q.x) - q.h * 0.6, 100, 0.45) : hole(q.x, q.y ?? floor(q.x) - (q.on ? q.h * 0.4 : 10), q.t === 'jet' ? 130 : 90, 0.75)
+  x.imageSmoothingEnabled = true; x.drawImage(dark, 0, 0, vw * k, vh * k)
+
+  // Everything that shines on its own.
+  x.save(); x.scale(k, k); x.translate(-cam.x + sx, vh / 2 - cam.y + sy)
+  for (const m of motes) {
+    if (!m.t) { const b = 0.75 + 0.25 * Math.sin(time * 5 + m.s); glow(x, '#ffe9a0', m.x, m.y, 21, b); disc(x, '#fffdf0', m.x, m.y, 3.4 * b) }
+    else if (m.t === 'pal') { x.save(); x.translate(m.x, m.y + Math.sin(time * 3) * 5); glow(x, PAL[m.pal % 5], 0, 0, 80 + Math.sin(time * 5) * 12, 0.7); x.strokeStyle = fx.a(PAL[m.pal % 5], 0.8); x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 25, time * 2, time * 2 + 4.4); x.stroke(); firefly(x, PAL[m.pal % 5], 0.62, 0.5); x.restore() }
+    else { glow(x, '#ffffff', m.x, m.y, 90 + Math.sin(time * 6) * 14, 0.9); x.save(); x.translate(m.x, m.y); for (let i = 0; i < 8; i++) { x.rotate(TAU / 8); poly(x, 'rgba(255,255,255,.35)', -2, 0, 2, 0, 0, -34 - Math.sin(time * 4 + i) * 6) } x.restore(); disc(x, '#e8f4ff', m.x, m.y, 13); disc(x, '#fff', m.x - 4, m.y - 4, 5) }
+  }
+  P.draw(x)
+  G.pals.forEach((f, i) => { x.save(); x.translate(f.x, f.y); firefly(x, PAL[f.c], 0.55, 1); x.restore() })
+  if (G.nova > 0) { glow(x, '#ffffff', gx, G.y, 200 + Math.sin(time * 20) * 20, 0.6); x.save(); x.translate(gx, G.y); x.rotate(time * 1.5); for (let i = 0; i < 10; i++) { x.rotate(TAU / 10); poly(x, fx.a(PAL[i % 5], 0.32), -7, 0, 7, 0, 0, -130 - Math.sin(time * 9 + i * 2) * 26) } x.restore() }
+  if (!(G.hurt > 0 && Math.floor(time * 16) % 2)) { x.save(); x.translate(gx, G.y); x.rotate(G.mode === 'dead' || G.mode === 'end' ? 1.2 : clamp(G.vy / 900, -0.5, 0.5)); x.globalAlpha = 1; firefly(x, G.light > 0.02 ? fx.mix('#5a4a30', cGlow, 0.35 + G.light) : '#5a4a30', 1.55, G.mode === 'dead' || G.mode === 'end' ? 0 : 1, G.mode === 'dead' || G.mode === 'end' ? 'dead' : held ? 'up' : 'happy'); x.restore() }
+  x.restore()
+  fx.vignette(x, V.w, V.h, '#000000', 0.4)
+}
+
+/* ---------- input, music, title ---------- */
+const down = (e) => { if (kit.open()) return; held = true }
+addEventListener('pointerdown', (e) => { if (e.target.closest?.('button')) return; e.preventDefault(); down() }, { passive: false })
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { held = false })
+addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { if (!kit.open()) { e.preventDefault(); if (!e.repeat) down() } } })
+addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') held = false })
+const ROOT = [0, -3, -5, -1, 2]
+fx.music(84, (s, t, play) => {
+  if (!G) return; const r = ROOT[zoneAt(G.x) % 5], bar = Math.floor(s / 16) % 4, ch = [[0, 7, 12, 16], [-3, 4, 9, 12], [-5, 2, 7, 11], [-7, 0, 5, 9]][bar]
+  if (s % 16 === 0) for (const n of ch) play({ f: fx.hz(n + r - 12), d: 3.2, type: 'sine', v: 0.055, t, soft: 0.9 })
+  if (s % 8 === 0) play({ f: fx.hz(ch[0] + r - 24), d: 1.6, type: 'triangle', v: 0.1, t, soft: 0.03, cut: 400 })
+  if (G.mode === 'play' && [0, 3, 6, 10, 12, 14].includes(s % 16)) play({ f: fx.hz(ch[(s * 7) % 4] + r + 12), d: 0.5, type: 'triangle', v: 0.022, t, cut: 2400 })
+})
+start(true); setView()
+kit.loop(step, draw)
+document.fonts.load('40px GameFont').finally(() => menu({ title: 'Glimmerdeep', lines: ['The cave is dark until you pass. Hold to rise, let go to sink, and wake up everything that sleeps.', `Today’s cave is the same for everyone. ${save.best ? `Your best is ${save.best.toLocaleString('en-US')}.` : 'Your glow is your fuel, so gather light.'}`] }))
+</script>
+</body>
+</html>

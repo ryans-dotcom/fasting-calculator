@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyribbon</title>
+<meta name="claude:search" content="Draw-a-track sledding game. Paint ribbons of northern lights across the night sky, then let a polar bear cub ride them home on a red sled. Green ribbons glide, pink ones boost, blue ones bounce. Eighteen puzzle nights, a new daily sky, and free drawing with no limits.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Lettering: Comfortaa by Johan Aakerlund, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2); font-display: block; }
+:root { --bg: #050b1e; --fg: #e6f4ff; --title: #eafff6; --btn: #7dffc0; --btn-fg: #04231c; --alt: rgb(160 210 255 / .16); --veil: radial-gradient(circle at 50% 45%, rgb(4 10 30 / .1), rgb(4 10 30 / .62)); }
+body .scr h1 { font-size: clamp(54px, 15vmin, 150px); letter-spacing: -.03em; background: linear-gradient(100deg, #7dffc0, #6fd8ff 40%, #c99bff 70%, #ff8ad8); background-clip: text; -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgb(110 255 200 / .55)); padding: .05em .1em .15em; }
+body .scr .big { color: #eafff6; text-shadow: 0 0 30px #7dffc0; }
+body .scr p { text-shadow: 0 1px 6px #020617; }
+.grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 7px; max-width: 700px; }
+body .scr .grid button { margin: 0; padding: 9px 4px 6px; min-width: 52px; border-radius: 12px; background: rgb(150 210 255 / .14); color: #fff; font: 400 18px/1.1 GameFont; }
+.grid small { display: block; font: 12px/1.2 system-ui; letter-spacing: 1px; color: #ffe07a; min-height: 14px; }
+body .scr .grid button[aria-disabled=true] { opacity: .35; cursor: default; }
+body .scr .grid button.now { outline: 2px solid #7dffc0; }
+#bar { position: fixed; z-index: 6; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 7px; align-items: center; justify-content: center; width: max-content; max-width: calc(100vw - 16px); }
+#bar button { position: relative; border: 0; border-radius: 13px; min-width: 50px; height: 50px; padding: 0 9px; background: rgb(12 26 58 / .82); color: #dcefff; font: 600 12px/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+#bar button i { display: block; height: 7px; width: 30px; margin: 0 auto 6px; border-radius: 5px; background: var(--c, #9fc0e0); box-shadow: 0 -8px 12px var(--c, transparent); }
+#bar button[aria-pressed=true] { background: #dff4ff; color: #0a1a3a; }
+#bar #go { background: #7dffc0; color: #04231c; font: 400 20px/1 GameFont; padding: 0 20px; box-shadow: 0 0 24px rgb(125 255 192 / .5); } #bar #go.on { background: #ffb3c8; box-shadow: none; }
+#top { left: max(16px, env(safe-area-inset-left)); top: 12px; }
+#ink { width: min(38vw, 210px); height: 9px; margin-top: 8px; border-radius: 6px; background: rgb(255 255 255 / .16); overflow: hidden; } #ink i { display: block; height: 100%; background: linear-gradient(90deg, #7dffc0, #6fd8ff, #ff8ad8); transform-origin: left; }
+#menu { position: fixed; z-index: 6; right: max(12px, env(safe-area-inset-right)); top: 12px; border: 0; border-radius: 11px; padding: 11px 14px; background: rgb(12 26 58 / .82); color: #dcefff; font: 600 13px/1 system-ui; cursor: pointer; }
+.snd { bottom: auto !important; top: 52px; right: max(12px, env(safe-area-inset-right)) !important; }
+.tip { bottom: 76px; }
+[hidden] { display: none !important; }
+@media (max-width: 560px) { .grid { grid-template-columns: repeat(6, 1fr); } #bar { gap: 4px; } #bar button { min-width: 42px; padding: 0 5px; font-size: 11px; } #bar #go { padding: 0 11px; font-size: 17px; } }
+</style>
+</head>
+<body>
+<div class="hud" id="top" hidden><span id="name"></span><small id="info"></small><div id="ink"><i></i></div></div>
+<button id="menu" type="button" hidden>Menu</button>
+<div class="tip" id="tip"></div>
+<div id="bar" hidden></div>
+<script src="kit.js"></script>
+<script src="fx.js"></script>
+<script>
+'use strict'
+const { TAU, clamp, lerp, rand, pick } = kit, { glow, disc, oval, line, poly, hash, wave } = fx
+const el = (id) => document.getElementById(id)
+const W = 1100, H = 820, LAKE = 752
+const TOOLS = { glide: { name: 'Glide', c: '#6dffb8', d: '#1fc8a0', cost: 1 }, boost: { name: 'Boost', c: '#ff7ad0', d: '#b04aff', cost: 1.5 }, bounce: { name: 'Bounce', c: '#62c4ff', d: '#4a6bff', cost: 1.5 } }
+/* Every night: s start, g goal, * stars, r islands (x, y, radius), m moons that pull (x, y, reach), d storms where nothing can be drawn (x, y, width, height). */
+const NIGHTS = [
+  { n: 'First light', ink: 1150, s: [130, 170], g: [960, 560], star: [[330, 300], [560, 400], [760, 470]], say: 'Draw a ribbon from the sled down to the cabin, then press Go' },
+  { n: 'A dip', ink: 1250, s: [120, 200], g: [970, 420], star: [[330, 420], [540, 560], [760, 480]], say: 'Speed from the way down carries you up the other side' },
+  { n: 'Mind the gap', ink: 900, s: [120, 160], g: [980, 560], star: [[300, 290], [545, 330], [800, 500]], d: [[440, 0, 210, 760]], say: 'Ribbons cannot live inside a storm. Jump it' },
+  { n: 'Pink light', ink: 1200, s: [120, 560], g: [970, 330], star: [[330, 575], [560, 500], [780, 400]], t: 'gb', say: 'Pink ribbons push you the way you draw them' },
+  { n: 'Up and over', ink: 1300, s: [120, 360], g: [980, 560], star: [[340, 470], [550, 250], [760, 420]], r: [[550, 520, 105]], t: 'gb' },
+  { n: 'The long leap', ink: 1000, s: [110, 220], g: [990, 480], star: [[290, 400], [560, 330], [850, 440]], d: [[400, 0, 330, 760]], t: 'gb' },
+  { n: 'Blue light', ink: 1300, s: [120, 130], g: [1000, 360], star: [[318, 435], [500, 290], [775, 70]], t: 'gj', d: [[195, 0, 690, 520]], say: 'Blue ribbons bounce you back into the air. Lay one under the storm' },
+  { n: 'Two islands', ink: 1350, s: [120, 200], g: [980, 600], star: [[370, 210], [560, 440], [800, 560]], r: [[360, 380, 85], [740, 330, 95]], t: 'gbj' },
+  { n: 'Little moon', ink: 1150, s: [120, 250], g: [970, 330], star: [[330, 380], [560, 440], [780, 380]], m: [[560, 270, 210]], t: 'gb', say: 'Moons pull gently on anything that passes' },
+  { n: 'Stepping stones', ink: 800, s: [120, 180], g: [990, 600], star: [[340, 400], [570, 380], [800, 480]], d: [[220, 0, 90, 760], [450, 0, 90, 760], [680, 0, 90, 760]], t: 'gbj' },
+  { n: 'The valley', ink: 1800, s: [120, 140], g: [980, 190], star: [[330, 470], [560, 610], [790, 430]], t: 'gbj', r: [[560, 330, 100]] },
+  { n: 'Moon river', ink: 1200, s: [110, 180], g: [990, 560], star: [[310, 330], [560, 420], [800, 520]], m: [[380, 560, 200], [720, 270, 200]], t: 'gbj' },
+  { n: 'Eye of the storm', ink: 1350, s: [120, 140], g: [980, 620], star: [[300, 330], [550, 470], [790, 560]], d: [[400, 180, 300, 210], [400, 560, 300, 200]], t: 'gbj' },
+  { n: 'The long way', ink: 1850, s: [120, 120], g: [970, 640], star: [[340, 380], [560, 560], [800, 330]], t: 'gbj', m: [[680, 560, 170]], d: [[880, 0, 60, 520]] },
+  { n: 'Needle’s eye', ink: 1150, s: [120, 180], g: [980, 480], star: [[330, 330], [550, 440], [770, 450]], r: [[550, 270, 100], [550, 630, 110]], t: 'gbj' },
+  { n: 'High shelf', ink: 1650, s: [120, 640], g: [980, 190], star: [[340, 650], [600, 500], [830, 290]], t: 'gbj', r: [[620, 250, 95]] },
+  { n: 'Three moons', ink: 1500, s: [110, 300], g: [990, 380], star: [[320, 420], [550, 420], [790, 420]], m: [[320, 230, 190], [560, 620, 190], [790, 220, 190]], t: 'gbj' },
+  { n: 'Home', ink: 1800, s: [110, 130], g: [985, 330], star: [[300, 440], [560, 610], [800, 500]], r: [[330, 230, 60]], m: [[560, 380, 170]], d: [[690, 0, 60, 330]], t: 'gbj', say: 'One more night, and then a warm bed' },
+]
+const save = { best: {}, stars: {}, daily: 0, day: 0, dayPts: 0, at: 0, free: [], ...kit.load('skyribbon', {}) }
+const keep = () => kit.store('skyribbon', save)
+const total = () => Object.values(save.best).reduce((a, b) => a + b, 0) + save.daily
+const V = fx.canvas()
+
+/* ---------- state ---------- */
+let G = null, time = 0, P = fx.parts(420), cam = { x: 0, y: 0, z: 1 }, draw0 = null
+const RIDE = () => { const [x, y] = G.lv.s; return { p: [[x - 17, y - 8], [x + 17, y - 8], [x - 4, y - 34]].map(([a, b]) => ({ x: a, y: b, px: a, py: b })), crash: 0, still: 0, t: 0, air: 0, touch: 0, bump: 0 } }
+const TRI = [[0, 1, 34], [0, 2, Math.hypot(13, 26)], [1, 2, Math.hypot(21, 26)]]
+function open(lv, kind, index = 0, lines = []) {
+  G = { lv, kind, index, lines, tool: 'glide', mode: 'draw', got: new Set(), ride: null, cur: null, tries: 0, view: { x: 0, y: 0 } }
+  G.ride = RIDE(); P.list.length = 0; draw0 = null
+  el('top').hidden = el('bar').hidden = el('menu').hidden = false; el('name').textContent = lv.n; el('tip').textContent = lv.say ?? ''
+  bar(); cam = goalCam()
+}
+const spent = () => G.lines.reduce((a, l) => a + l.len * TOOLS[l.type].cost, 0)
+const left = () => (G.lv.ink ? Math.max(0, G.lv.ink - spent()) : Infinity)
+function bar() {
+  const t = G.lv.t ?? 'g', b = []
+  for (const [k, id] of [['g', 'glide'], ['b', 'boost'], ['j', 'bounce']]) if (t.includes(k)) b.push(`<button type="button" data-t="${id}" aria-pressed="${G.tool === id}" style="--c:${TOOLS[id].c}"><i></i>${TOOLS[id].name}</button>`)
+  b.push(`<button type="button" data-t="rub" aria-pressed="${G.tool === 'rub'}">Erase</button>`)
+  if (G.kind === 'free') b.push(`<button type="button" data-t="move" aria-pressed="${G.tool === 'move'}">Move</button>`)
+  b.push(`<button type="button" data-t="undo">Undo</button><button type="button" id="go" data-t="go" class="${G.mode === 'draw' ? '' : 'on'}">${G.mode === 'draw' ? 'Go' : 'Stop'}</button>`)
+  el('bar').innerHTML = b.join('')
+}
+el('bar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; act(b.dataset.t); b.blur() })
+function act(t) {
+  if (t === 'go') return G.mode === 'draw' ? go() : stop()
+  if (G.mode !== 'draw') stop()
+  if (t === 'undo') { G.lines.pop(); kit.tone({ f: 500, to: 300, d: 0.1, v: 0.12 }); if (G.kind === 'free') { save.free = G.lines; keep() } } else G.tool = t
+  bar()
+}
+function go() {
+  if (G.mode !== 'draw' || kit.open()) return
+  G.mode = 'ride'; G.ride = RIDE(); G.got = new Set(); G.tries++; el('tip').textContent = ''; bar()
+  kit.noise({ d: 0.4, v: 0.25, f: 500, to: 1800, type: 'bandpass' }); kit.tone({ f: 392, to: 784, d: 0.2, type: 'triangle', v: 0.16 })
+}
+function stop() { G.mode = 'draw'; G.ride = RIDE(); G.got = new Set(); bar() }
+
+/* ---------- drawing ribbons ---------- */
+function smooth(pts) {
+  for (let r = 0; r < 2; r++) { if (pts.length < 3) break; const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]) } o.push(pts.at(-1)); pts = o }
+  const out = [pts[0]]; let run = 0
+  for (let i = 1; i < pts.length; i++) { let [ax, ay] = out.at(-1), [bx, by] = pts[i], d = Math.hypot(bx - ax, by - ay); while (d >= 13) { const u = 13 / d; ax += (bx - ax) * u; ay += (by - ay) * u; out.push([ax, ay]); d = Math.hypot(bx - ax, by - ay) } }
+  const e = pts.at(-1), l = out.at(-1); if (Math.hypot(e[0] - l[0], e[1] - l[1]) > 4) out.push(e)
+  return out.map(([a, b]) => [Math.round(a * 10) / 10, Math.round(b * 10) / 10])
+}
+const lenOf = (p) => { let n = 0; for (let i = 1; i < p.length; i++) n += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return n }
+const blocked = (x, y) => (G.lv.d ?? []).some(([a, b, w, h]) => x > a && x < a + w && y > b && y < b + h) || (G.lv.r ?? []).some(([a, b, r]) => Math.hypot(x - a, y - b) < r) || (G.lv.m ?? []).some(([a, b, r]) => Math.hypot(x - a, y - b) < r * 0.2)
+function ribbon(type, pts) { const p = smooth(pts), l = { type, p, len: lenOf(p), f: new Array(p.length).fill(1.2) }; if (l.len < 14) return null; G.lines.push(l); return l }
+function endLine() { if (!G?.cur) return; const c = G.cur; G.cur = null; if (c.length > 1) ribbon(G.tool, c); if (G.kind === 'free') { save.free = G.lines.map(({ type, p, len }) => ({ type, p, len })); keep() } }
+function penAt(wx, wy) {
+  if (blocked(wx, wy)) return endLine()
+  if (!G.cur) { G.cur = [[wx, wy]]; return }
+  const [lx, ly] = G.cur.at(-1), d = Math.hypot(wx - lx, wy - ly)
+  if (d < 7) return
+  const room = left() - lenOf(G.cur) * TOOLS[G.tool].cost
+  if (room <= 0) { if (!G.dry || time - G.dry > 1) { G.dry = time; kit.tone({ f: 200, to: 140, d: 0.15, type: 'square', v: 0.08 }) } return }
+  const n = Math.ceil(d / 10); for (let i = 1; i <= n; i++) { const x = lerp(lx, wx, i / n), y = lerp(ly, wy, i / n); if (blocked(x, y)) return endLine(); if (i === n) G.cur.push([x, y]) }
+  if (Math.random() < 0.5) P.add({ k: 'glow', x: wx, y: wy, vx: rand(-30, 30), vy: rand(-70, -10), r: rand(6, 14), c: TOOLS[G.tool].c, life: 0.8 })
+  if (time - (G.hum ?? 0) > 0.07) { G.hum = time; kit.tone({ f: kit.note(Math.round((LAKE - wy) / 48), 196), d: 0.3, v: 0.05 }) }
+}
+function rubAt(wx, wy) { const i = G.lines.findLastIndex((l) => l.p.some(([a, b]) => Math.hypot(a - wx, b - wy) < 20)); if (i >= 0) { const [l] = G.lines.splice(i, 1); for (const [a, b] of l.p) if (Math.random() < 0.5) P.add({ k: 'glow', x: a, y: b, vx: rand(-40, 40), vy: rand(-90, 10), r: 10, c: TOOLS[l.type].c, life: 0.7 }); kit.noise({ d: 0.2, v: 0.2, f: 2000, to: 500 }) } }
+
+/* ---------- the ride ---------- */
+const GRAV = 560
+function sub(h) {
+  const r = G.ride, L = G.lv; r.t += h; r.air += h; r.bump -= h
+  for (const p of r.p) {
+    let ax = 0, ay = GRAV
+    for (const [mx, my, mr] of L.m ?? []) { const dx = mx - p.x, dy = my - p.y, d = Math.hypot(dx, dy) || 1, f = clamp(1 - d / mr, 0, 1) * 1150; ax += (dx / d) * f; ay += (dy / d) * f }
+    const vx = p.x - p.px, vy = p.y - p.py; p.px = p.x; p.py = p.y; p.x += vx * 0.99995 + ax * h * h; p.y += vy * 0.99995 + ay * h * h
+  }
+  for (let it = 0; it < 3; it++) {
+    if (!r.crash) for (const [a, b, d] of TRI) { const p = r.p[a], q = r.p[b], dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1, k = ((l - d) / l) * 0.5; p.x += dx * k; p.y += dy * k; q.x -= dx * k; q.y -= dy * k }
+    else { const p = r.p[0], q = r.p[1], dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1, k = ((l - 34) / l) * 0.5; p.x += dx * k; p.y += dy * k; q.x -= dx * k; q.y -= dy * k }
+    for (let i = 0; i < 3; i++) {
+      const p = r.p[i], R = i === 2 ? 9 : 6
+      for (const l of G.lines) for (let j = 1; j < l.p.length; j++) {
+        const a = l.p[j - 1], b = l.p[j]
+        if (p.x < Math.min(a[0], b[0]) - R || p.x > Math.max(a[0], b[0]) + R || p.y < Math.min(a[1], b[1]) - R || p.y > Math.max(a[1], b[1]) + R) continue
+        const ex = b[0] - a[0], ey = b[1] - a[1], ll = ex * ex + ey * ey, u = clamp(((p.x - a[0]) * ex + (p.y - a[1]) * ey) / ll, 0, 1), cx = a[0] + ex * u, cy = a[1] + ey * u
+        let nx = p.x - cx, ny = p.y - cy; const d = Math.hypot(nx, ny); if (d >= R || d === 0) continue
+        nx /= d; ny /= d
+        if (i === 2 && !r.crash) return wipe('Bumped a little head')
+        let vx = p.x - p.px, vy = p.y - p.py; const vn = vx * nx + vy * ny
+        p.x = cx + nx * R; p.y = cy + ny * R
+        if (vn < 0) { vx -= vn * nx; vy -= vn * ny } p.px = p.x - vx * 0.9999; p.py = p.y - vy * 0.9999
+        r.air = 0; l.f[j] = l.f[j - 1] = 1; r.last = l.type
+        if (l.type === 'boost' && it === 0) { const s = Math.sqrt(ll), sp = Math.hypot(vx, vy) / h; if (sp < 880) { p.px -= (ex / s) * 950 * h * h; p.py -= (ey / s) * 950 * h * h } }
+        if (l.type === 'bounce' && r.bump <= 0) { r.bump = 0.16; const kick = Math.max(-vn / h, 0) * 0.55 + 470; for (const q of r.p) { let wx = q.x - q.px, wy = q.y - q.py; const wn = wx * nx + wy * ny; wx += (kick * h - wn) * nx; wy += (kick * h - wn) * ny; q.px = q.x - wx; q.py = q.y - wy } if (!G.quiet) { kit.tone({ f: 240, to: 720, d: 0.22, v: 0.28 }); P.add({ k: 'ring', x: cx, y: cy, r: 6, to: 60, c: '#62c4ff', life: 0.4 }) } }
+      }
+      const round = (cx, cy, cr) => { let nx = p.x - cx, ny = p.y - cy; const d = Math.hypot(nx, ny); if (d >= cr + R) return false; nx /= d; ny /= d; const vx = p.x - p.px, vy = p.y - p.py, vn = vx * nx + vy * ny; p.x = cx + nx * (cr + R); p.y = cy + ny * (cr + R); p.px = p.x - (vx - vn * nx) * 0.995; p.py = p.y - (vy - vn * ny) * 0.995; return true }
+      for (const [a, b, c] of L.r ?? []) if (round(a, b, c)) { r.air = 0; if (i === 2 && !r.crash) return wipe('Bonked an island') }
+      for (const [a, b, c] of L.m ?? []) if (round(a, b, c * 0.2) && i === 2 && !r.crash) return wipe('Bonked the moon')
+      // The little snowy ledge at the start.
+      const [sx, sy] = L.s; if (p.x > sx - 46 && p.x < sx + 30 && p.y > sy - R && p.y < sy + 16) { p.y = sy - R; if (p.py < p.y - 2) p.py = p.y; if (r.t < 1.2) p.px = Math.min(p.px, p.x - 95 * h) }
+      if (G.kind !== 'free' && p.y > LAKE - R) { if (!r.crash) return wipe('Into the lake'); p.y = LAKE - R; p.py = p.y + (p.y - p.py) * 0.2 }
+    }
+  }
+}
+function wipe(why) { const r = G.ride; if (r.crash) return; r.crash = 0.001; r.why = why; if (G.quiet) return; fx.kick(0.5); P.burst(24, r.p[2].x, r.p[2].y, { k: 'puff', c: ['#fff', '#d8ecff'], r: 7, lo: 40, hi: 240, g: 200, life: 0.8 }); kit.noise({ d: 0.35, v: 0.35, f: 900, to: 150 }); kit.tone({ f: 420, to: 130, d: 0.4, type: 'triangle', v: 0.2 }) }
+function rideStep(dt) {
+  const r = G.ride, n = Math.round(dt * 240); for (let i = 0; i < n; i++) sub(dt / n)
+  const cx = (r.p[0].x + r.p[1].x) / 2, cy = (r.p[0].y + r.p[1].y) / 2, vx = (r.p[1].x - r.p[1].px) * n / dt, vy = (r.p[1].y - r.p[1].py) * n / dt; r.v = Math.hypot(vx, vy); r.x = cx; r.y = cy
+  if (!r.crash) {
+    G.lv.star.forEach(([a, b], i) => { if (!G.got.has(i) && Math.hypot(a - cx, b - (cy - 12)) < 46) { G.got.add(i); if (!G.quiet) { P.burst(18, a, b, { k: 'glow', c: ['#ffe07a', '#fff'], r: 11, lo: 40, hi: 260, life: 0.8 }); P.add({ k: 'ring', x: a, y: b, r: 8, to: 70, c: '#ffe07a', life: 0.5 }); for (let j = 0; j < 3; j++) kit.tone({ f: kit.note(G.got.size * 2 + j, 523), d: 0.25, type: 'triangle', v: 0.16, at: j * 0.06 }) } } })
+    if (G.lv.g && Math.hypot(G.lv.g[0] - cx, G.lv.g[1] - 24 - cy) < 44) return 'home'
+    if (r.v < 14) r.still += dt; else r.still = 0
+    if (r.still > 1.3) return 'stuck'
+    if (G.kind === 'free' ? r.y > 6000 : r.x < -120 || r.x > W + 120 || r.y < -500) return 'lost'
+  } else { r.crash += dt; if (r.crash > 1.4) return 'crash' }
+  return null
+}
+function home() {
+  G.mode = 'done'
+  const s = G.got.size, ink = G.lv.ink ? left() / G.lv.ink : 0, pts = 300 + s * 300 + Math.round(ink * 600)
+  fx.kick(0.3); for (let i = 0; i < 6; i++) { kit.tone({ f: kit.note(i, 523), d: 0.4, type: 'triangle', v: 0.16, at: i * 0.08 }); setTimeout(() => P.burst(22, G.lv.g[0] + rand(-120, 120), G.lv.g[1] - rand(90, 220), { k: 'glow', c: ['#7dffc0', '#ff8ad8', '#6fd8ff', '#ffe07a'], r: 11, lo: 40, hi: 300, g: 120, life: 1.2 }), i * 130) }
+  let was = 0
+  if (G.kind === 'day') { const d = fx.today(); if (save.day !== d) { save.day = d; save.dayPts = 0 } was = save.dayPts; save.dayPts = Math.max(save.dayPts, pts); save.daily = Math.max(save.daily, pts) }
+  else { was = save.best[G.index] ?? 0; save.best[G.index] = Math.max(was, pts); save.stars[G.index] = Math.max(save.stars[G.index] ?? 0, s); save.at = Math.max(save.at, Math.min(NIGHTS.length - 1, G.index + 1)) }
+  keep(); fx.post(total())
+  const last = G.index === NIGHTS.length - 1, mode = G
+  setTimeout(() => { if (G !== mode) return
+    hide(); fx.menu({ big: '★'.repeat(s) + '☆'.repeat(3 - s), lines: [`${pts.toLocaleString('en-US')} points${pts > was && was ? ', your best yet here' : ''}. ${Math.round(ink * 100)}% of your light left over.`, `All nights together: ${total().toLocaleString('en-US')}`], buttons: [
+      G.kind === 'day' ? { text: 'Try again', go: () => again() } : last ? { text: 'All nights', go: title } : { text: 'Next night', go: () => night(G.index + 1) },
+      ...(G.kind === 'day' ? [{ text: 'All nights', go: title }] : [{ text: 'Improve this one', go: again }, { text: 'Menu', go: title }])] }) }, 1500)
+}
+function again() { const { lv, kind, index, lines } = G; open(lv, kind, index, lines) }
+const hide = () => { el('top').hidden = el('bar').hidden = el('menu').hidden = true; el('tip').textContent = '' }
+const night = (i) => open(NIGHTS[i], 'night', i)
+
+/** A daily sky: ride an invisible ribbon first, then hang the stars where the sled went. That way it can always be done. */
+function makeDay(seed) {
+  const R = kit.seeded(seed), lv = { n: fx.dayName(), t: 'gbj', ink: 1300, s: [120, 130 + R() * 130], star: [], r: [], m: [], d: [] }
+  const keepG = G
+  for (let tryn = 0; tryn < 60; tryn++) {
+    G = { lv: { ...lv, g: null, star: [] }, kind: 'day', lines: [], tool: 'glide', got: new Set(), quiet: true }
+    let y = lv.s[1]; const pts = [[lv.s[0] + 18, y + 4]], n = 5, gap = R() < 0.6 ? 2 + Math.floor(R() * 2) : 9
+    for (let i = 1; i <= n; i++) { y = clamp(y + 20 + R() * 150 - (i > 2 ? R() * 170 : 0), 180, 640); pts.push([lv.s[0] + i * 172, y]) }
+    const curve = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)]; for (let u = 0; u < 1; u += 0.1) { const f = (q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u ** 3); curve.push([f(0), f(1)]) } }
+    if (gap < 9) { const cut = curve.slice(0, gap * 10 - 4), rest = curve.slice(gap * 10 + 5).map(([a, b]) => [a, b + 36]); ribbon('glide', cut); ribbon('glide', rest) } else ribbon('glide', curve)
+    G.ride = RIDE(); const path = []; let end = null
+    for (let f = 0; f < 60 * 14 && !end; f++) { end = rideStep(1 / 60); if (f % 4 === 0) path.push([G.ride.x, G.ride.y]); if (G.ride.crash) end = 'crash'; if (G.ride.x > 960) break }
+    if (G.ride.crash || G.ride.x < 900) continue
+    const at = (x) => path.find((q) => q[0] >= x) ?? path.at(-1)
+    lv.star = [300, 540, 770].map((x) => { const [a, b] = at(x + R() * 60); return [Math.round(a), Math.round(b - 12)] }); const [gx, gy] = at(955); lv.g = [Math.round(gx), Math.round(gy + 24)]
+    for (let i = 0; i < 30 && lv.r.length < 2; i++) { const x = 250 + R() * 600, y2 = 120 + R() * 520, rr = 45 + R() * 50; if (path.every(([a, b]) => Math.hypot(a - x, b - y2) > rr + 75) && lv.r.every(([a, b, c]) => Math.hypot(a - x, b - y2) > rr + c + 50)) lv.r.push([Math.round(x), Math.round(y2), Math.round(rr)]) }
+    if (gap < 9) { const a = curve[gap * 10 - 4][0] + 18, b = curve[gap * 10 + 5][0] - 18; if (b - a > 40) lv.d.push([Math.round(a), 0, Math.round(b - a), 760]) }
+    break
+  }
+  G = keepG; return lv.star.length ? lv : { ...NIGHTS[1], n: fx.dayName() }
+}
+
+/* ---------- time ---------- */
+const fit = () => Math.min(V.w / W, (V.h - 60) / H)
+function goalCam() { const z = fit(); if (G.kind === 'free') { const zz = Math.max(0.5, Math.min(0.9, V.w / 1100)); if (G.mode !== 'draw' && G.ride.x !== undefined) return { x: G.ride.x + 60, y: G.ride.y, z: zz }; return { x: W / 2 + G.view.x, y: H / 2 + G.view.y, z: zz } }
+  const near = 0.72; if (z < near && (G.mode === 'ride') && G.ride.x !== undefined) return { x: clamp(G.ride.x + 40, V.w / near / 2 - 60, W - V.w / near / 2 + 60), y: clamp(G.ride.y, V.h / near / 2 - 200, H + 60 - V.h / near / 2), z: near }
+  return { x: W / 2, y: H / 2 + 14 / z, z } }
+function step(dt) {
+  time += dt; P.step(dt); if (!G) return
+  const t = goalCam(), e = 1 - Math.exp(-dt * 5); cam.x = lerp(cam.x, t.x, e); cam.y = lerp(cam.y, t.y, e); cam.z = lerp(cam.z, t.z, e)
+  for (const l of G.lines) for (let i = 0; i < l.p.length; i++) if (l.f[i] > 0) l.f[i] = Math.max(0, l.f[i] - dt * 0.7)
+  if (G.mode === 'ride' || (G.mode === 'done' && G.ride.t < 90)) {
+    if (G.mode === 'done') { G.ride.fade = (G.ride.fade ?? 0) + dt; return }
+    const r = G.ride; let out = null
+    // Always the same small steps, so a ribbon that works on one screen works on every screen.
+    G.owe = Math.min(0.05, (G.owe ?? 0) + dt); while (G.owe >= 1 / 120 && !out) { G.owe -= 1 / 120; out = rideStep(1 / 120) }
+    if (!r.crash && r.air < 0.05) {
+      if (time - (G.sing ?? 0) > 0.085) { G.sing = time; kit.tone({ f: kit.note(Math.round((LAKE - r.y) / 44), 262), d: 0.5, type: r.last === 'boost' ? 'triangle' : 'sine', v: 0.07 }) }
+      P.add({ k: 'glow', x: r.p[0].x, y: r.p[0].y + 5, vx: rand(-60, 10), vy: rand(-90, -10), r: rand(4, 10), c: TOOLS[r.last ?? 'glide'].c, life: 0.7 }); if (Math.random() < 0.6) P.add({ x: r.p[0].x, y: r.p[0].y + 4, vx: rand(-70, 0), vy: rand(-80, -10), g: 160, r: 2.4, c: '#fff', life: 0.6 })
+    }
+    if (out === 'home') home()
+    else if (out) { const say = { stuck: 'Not enough speed', lost: 'Lost in the sky', crash: r.why }[out]; stop(); el('tip').textContent = `${say}. Change a ribbon and try again` }
+  }
+  const full = G.lv.ink, lf = full ? left() - (G.cur ? lenOf(G.cur) * TOOLS[G.tool].cost : 0) : 1
+  el('ink').hidden = !full; if (full) { el('ink').firstChild.style.transform = `scaleX(${clamp(lf / full, 0, 1)})` }
+  el('info').textContent = G.kind === 'free' ? `${Math.round((G.ride.v ?? 0) / 8)} km/h` : `${G.got.size} of 3 stars · light ${Math.round(clamp(lf / full, 0, 1) * 100)}%`
+}
+
+/* ---------- pictures ---------- */
+/** One slice of a curtain of light, tall and soft, stretched over each piece of a ribbon. */
+const curtain = Object.fromEntries(Object.entries(TOOLS).map(([id, t]) => [id, fx.sheet(4, 128, (x) => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, fx.a(t.d, 0)); g.addColorStop(0.45, fx.a(t.d, 0.22)); g.addColorStop(0.85, fx.a(t.c, 0.55)); g.addColorStop(1, fx.a(t.c, 0.95)); x.fillStyle = g; x.fillRect(0, 0, 4, 128) }, 1)]))
+const veil = ['#2affb0', '#3fb8ff', '#a05aff', '#ff5ac0'].map((c) => fx.sheet(4, 128, (x) => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, fx.a(c, 0)); g.addColorStop(0.7, fx.a(c, 0.34)); g.addColorStop(0.95, fx.a('#c8ffe8', 0.4)); g.addColorStop(1, fx.a(c, 0)); x.fillStyle = g; x.fillRect(0, 0, 4, 128) }, 1))
+function drawRibbon(x, type, p, f) {
+  const T = TOOLS[type]
+  x.globalCompositeOperation = 'lighter'
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], w = b[0] - a[0], x0 = Math.min(a[0], b[0]), pw = Math.max(5, Math.abs(w) + 1.5), n = wave(a[0] / 46 + time * 0.55, 3) + wave(a[0] / 17 - time * 0.9, 5) * 0.5, h = 70 + n * 34 + (f?.[i] ?? 0) * 95
+    x.globalAlpha = clamp(0.5 + wave(a[0] / 22 + time * 1.2, 9) * 0.28 + (f?.[i] ?? 0) * 0.5, 0.1, 1); x.drawImage(curtain[type], x0, (a[1] + b[1]) / 2 - h, pw, h)
+  }
+  x.globalAlpha = 1; x.lineCap = x.lineJoin = 'round'
+  x.beginPath(); p.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)))
+  x.strokeStyle = fx.a(T.c, 0.28); x.lineWidth = 20; x.stroke(); x.strokeStyle = fx.a(T.c, 0.8); x.lineWidth = 7; x.stroke(); x.globalCompositeOperation = 'source-over'; x.strokeStyle = '#ffffff'; x.lineWidth = 2.6; x.stroke()
+  if (type === 'boost') for (let i = 3; i < p.length; i += 5) { const a = p[i - 1], b = p[i], an = Math.atan2(b[1] - a[1], b[0] - a[0]), q = (time * 3 + i * 0.2) % 1; x.save(); x.translate(a[0], a[1]); x.rotate(an); x.globalAlpha = 0.5 + 0.5 * Math.sin(time * 8 - i); line(x, '#fff', 3, -5, -8, 4, 0, -5, 8); x.restore() }
+  if (type === 'bounce') for (let i = 2; i < p.length; i += 4) disc(x, '#eaf6ff', p[i][0], p[i][1], 4.2)
+  x.globalAlpha = 1
+}
+function cub(x, r) {
+  const [a, b, h] = r.p, an = Math.atan2(b.y - a.y, b.x - a.x), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
+  x.save(); x.translate(mx, my); x.rotate(an); glow(x, '#ffd98a', 22, -10, 60, 0.55)
+  // The sled.
+  x.strokeStyle = '#7a4a1e'; x.lineWidth = 3.4; x.lineCap = 'round'; x.beginPath(); x.moveTo(-26, 6); x.lineTo(20, 6); x.quadraticCurveTo(34, 5, 31, -7); x.stroke(); line(x, '#7a4a1e', 3, -14, 5, -14, -2); line(x, '#7a4a1e', 3, 12, 5, 12, -2)
+  x.fillStyle = '#e8384a'; x.beginPath(); x.roundRect(-25, -8, 48, 7, 3.5); x.fill(); x.fillStyle = '#ff7a80'; x.fillRect(-22, -7, 42, 2)
+  line(x, '#5a3a1e', 2, 27, -6, 27, -20); disc(x, '#ffe9a0', 27, -13, 5); glow(x, '#ffd070', 27, -13, 26, 1)
+  if (!r.crash) body(x, r); x.restore()
+  if (r.crash) { x.save(); x.translate(h.x, h.y); x.rotate((h.x - mx) * 0.05 + r.crash * 9); x.translate(4, 20); body(x, r); x.restore() }
+}
+function body(x, r) {
+  const w = clamp((r.v ?? 0) / 500, 0, 1), f = Math.sin(time * 16) * 3
+  poly(x, '#4fb8ff', -8, -24, -34 - w * 14, -26 + f - w * 4, -32 - w * 14, -18 + f, -6, -17)
+  oval(x, '#dfe9f5', -5, -14, 14, 13); oval(x, '#ffffff', -4, -15, 12, 11); oval(x, '#eef4fb', 10, -9, 6, 5, 0.3); oval(x, '#cfdcec', -14, -5, 6, 4)
+  disc(x, '#dfe9f5', -13, -42, 5.5); disc(x, '#dfe9f5', 7, -44, 5.5); disc(x, '#f7b8c8', -12.5, -41.5, 2.8); disc(x, '#f7b8c8', 7, -43.5, 2.8)
+  disc(x, '#ffffff', -2, -34, 13); oval(x, '#eaf1fa', 6, -30, 7, 5.4); oval(x, '#1a2440', 10.5, -32, 3, 2.2); line(x, '#1a2440', 1.4, 8, -28, 5, -27)
+  if (r.crash) { for (const e of [-3, 5]) { line(x, '#1a2440', 1.8, e - 2, -39, e + 2, -35); line(x, '#1a2440', 1.8, e + 2, -39, e - 2, -35) } } else { disc(x, '#1a2440', -2.5, -37, 2); disc(x, '#1a2440', 5, -37.5, 2); disc(x, '#fff', -1.9, -37.7, 0.7); disc(x, '#fff', 5.6, -38.2, 0.7) }
+  oval(x, 'rgba(255,150,170,.5)', -6, -31, 3, 2); x.fillStyle = '#4fb8ff'; x.beginPath(); x.roundRect(-12, -24, 20, 6, 3); x.fill()
+}
+function island(x, a, b, r, seed) {
+  x.save(); x.translate(a, b); glow(x, '#8fd8ff', 0, 0, r * 1.7, 0.18)
+  const pt = (t, m = 1) => { const q = r * m * (0.97 + 0.05 * Math.sin(t * 5 + seed) + 0.03 * Math.sin(t * 11 + seed)); return [Math.cos(t) * q, Math.sin(t) * q * (Math.sin(t) > 0 ? 1.03 : 0.98)] }
+  const path = (m) => { x.beginPath(); for (let t = 0; t < TAU; t += 0.16) x.lineTo(...pt(t, m)); x.closePath() }
+  path(1); const g = x.createLinearGradient(-r, -r, r * 0.4, r); g.addColorStop(0, '#5a78b8'); g.addColorStop(0.5, '#2c4482'); g.addColorStop(1, '#131f4e'); x.fillStyle = g; x.fill(); x.save(); x.clip()
+  for (let i = 0; i < 7; i++) { const q = hash(i + seed) * TAU, d = r * hash(i + seed + 9) * 0.8; poly(x, `rgba(170,210,255,${0.06 + hash(i) * 0.08})`, Math.cos(q) * d, Math.sin(q) * d, Math.cos(q) * d + r * 0.4, Math.sin(q) * d + r * 0.12, Math.cos(q) * d + r * 0.1, Math.sin(q) * d + r * 0.5) }
+  x.fillStyle = '#eaf6ff'; x.beginPath(); x.moveTo(-r * 1.2, -r * 1.2); x.lineTo(r * 1.2, -r * 1.2); for (let i = 10; i >= -10; i--) x.lineTo((i / 10) * r * 1.1, -r * 0.42 + Math.sin(i * 1.7 + seed) * r * 0.09 + Math.abs(i / 10) ** 2 * r * 0.5); x.fill(); x.fillStyle = 'rgba(120,170,230,.35)'; x.beginPath(); x.moveTo(r * 0.1, -r); x.quadraticCurveTo(r * 1.1, -r * 0.6, r * 1.1, r * 0.2); x.lineTo(r * 1.3, -r); x.fill(); x.restore()
+  for (let i = 0; i < 4; i++) { const px = (hash(i + seed + 3) - 0.5) * r * 1.1, py = -Math.sqrt(Math.max(0, r * r - px * px)) * 0.97 + 3, s = r * (0.16 + hash(i + seed) * 0.14); for (let j = 0; j < 3; j++) { poly(x, ['#123a54', '#174a66', '#1d5c78'][j], px - s * (0.62 - j * 0.14), py - s * j * 0.72, px + s * (0.62 - j * 0.14), py - s * j * 0.72, px, py - s * (1.1 + j * 0.72)); poly(x, '#dff2ff', px - s * 0.16, py - s * (0.72 + j * 0.72), px + s * 0.16, py - s * (0.72 + j * 0.72), px, py - s * (1.1 + j * 0.72)) } }
+  x.restore()
+}
+let sky = null
+function backdrop() {
+  if (sky && sky.kw === V.w && sky.kh === V.h) return sky
+  sky = fx.sheet(V.w, V.h, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#040920'); g.addColorStop(0.45, '#0b1f4a'); g.addColorStop(0.75, '#1a4a78'); g.addColorStop(1, '#2c6f92'); x.fillStyle = g; x.fillRect(0, 0, w, h)
+    for (let i = 0; i < 26; i++) fx.blob(x, ['#3a4aa0', '#2a6fa0', '#5a3a90'][i % 3], w * (i / 26) + hash(i) * 80 - 40, h * (0.52 - (i / 26) * 0.42) + hash(i + 40) * 70, 70 + hash(i + 80) * 130, 0.2)
+    for (let i = 0; i < 420; i++) { const a = hash(i + 11), y = hash(i + 511) ** 1.4 * h * 0.8; disc(x, `rgba(${a < 0.2 ? '255,225,190' : '225,240,255'},${0.25 + a * 0.7})`, hash(i + 1011) * w, y, 0.5 + hash(i + 71) ** 5 * 1.7) }
+    const ridge = (base, amp, top, bot, s, snow) => { const at = (i) => base - Math.abs(wave(i / 130, s)) * amp - Math.abs(wave(i / 47, s + 1)) * amp * 0.32; const gg = x.createLinearGradient(0, base - amp * 1.2, 0, h * 0.94); gg.addColorStop(0, top); gg.addColorStop(1, bot); x.fillStyle = gg; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= w + 12; i += 12) x.lineTo(i, at(i)); x.lineTo(w + 12, h); x.fill(); if (!snow) return; for (let i = 0; i <= w; i += 12) { const y = at(i), d = at(i + 12) - y; x.fillStyle = `rgba(225,245,255,${d > 0 ? 0.34 : 0.12})`; x.beginPath(); x.moveTo(i, y); x.lineTo(i + 12, y + d); x.lineTo(i + 12, y + d + 12 + hash(i) * amp * 0.24); x.lineTo(i, y + 12 + hash(i - 12) * amp * 0.24); x.fill() } }
+    ridge(h * 0.8, h * 0.3, '#3a6a9c', '#23507c', 3, true); ridge(h * 0.88, h * 0.2, '#1f4870', '#1a3f66', 6, true); ridge(h * 0.93, h * 0.07, '#0c2844', '#0c2844', 9)
+  }, Math.min(1.5, V.dpr)); sky.kw = V.w; sky.kh = V.h; return sky
+}
+function draw() {
+  V.pace(); const { x, w, h } = V; if (!G) return
+  x.globalAlpha = 1; x.drawImage(backdrop(), 0, 0, w, h)
+  for (let i = 0; i < 26; i++) { const a = 0.5 + 0.5 * Math.sin(time * (1 + hash(i) * 2) + i * 3); glow(x, '#e8f6ff', hash(i + 300) * w, hash(i + 350) * h * 0.55, 3 + a * 5, a * 0.8) }
+  // The sky's own northern lights, slow and far away.
+  x.globalCompositeOperation = 'lighter'
+  for (let b = 0; b < 3; b++) for (let i = 0; i < 132; i++) { const u = i / 131, px = u * w, n = wave(u * 5 + time * 0.07, b * 5 + 1), y = h * (0.3 + b * 0.09) + n * h * 0.12, hh = h * (0.24 + 0.12 * wave(u * 14 + time * 0.22, b + 20)); x.globalAlpha = clamp(0.24 + 0.3 * wave(u * 9 - time * 0.16, b + 30), 0, 0.6) * Math.sin(u * Math.PI) ** 0.5; x.drawImage(veil[(b + Math.floor(u * 2.4)) % 4], px - 2, y - hh, w / 131 + 1.5, hh) }
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1
+  const [sx, sy] = fx.shake(0.016, 10), z = cam.z
+  x.save(); x.translate(w / 2 + sx, h / 2 + sy); x.scale(z, z); x.translate(-cam.x, -cam.y)
+  const L = G.lv
+  for (const [a, b, ww, hh] of L.d ?? []) {
+    x.save(); x.beginPath(); x.rect(a, b, ww, hh); x.clip(); x.fillStyle = 'rgba(14,10,38,.62)'; x.fillRect(a, b, ww, hh)
+    for (let i = 0; i < Math.ceil(ww * hh / 9000); i++) { const px = a + hash(i + a) * ww + Math.sin(time * 0.4 + i) * 16, py = b + ((hash(i + 50) * hh + time * 14 * (0.5 + hash(i))) % hh); fx.blob(x, i % 3 ? '#5a4a9a' : '#38307a', px, py, 70 + hash(i + 8) * 40, 0.34) }
+    x.strokeStyle = 'rgba(190,200,255,.42)'; x.lineWidth = 1.6; for (let i = 0; i < ww * hh / 5200; i++) { const px = a + hash(i + 5) * ww, py = b + ((hash(i + 90) * hh + time * 620) % hh); x.beginPath(); x.moveTo(px, py); x.lineTo(px - 5, py + 20); x.stroke() }
+    if (hash(Math.floor(time * 3) + a) < 0.1) { x.globalAlpha = 1 - (time * 3) % 1; x.fillStyle = 'rgba(200,190,255,.4)'; x.fillRect(a, b, ww, hh); const p = [a + ww * 0.5, b]; for (let i = 1; i < 9; i++) p.push(a + ww * (0.5 + (hash(i + Math.floor(time * 3)) - 0.5) * 0.7), b + (hh * i) / 9); line(x, '#fff', 3, ...p); x.globalAlpha = 1 } x.restore()
+    x.setLineDash([9, 9]); x.strokeStyle = 'rgba(190,170,255,.65)'; x.lineWidth = 2; x.strokeRect(a, b, ww, hh); x.setLineDash([])
+  }
+  ;(L.m ?? []).forEach(([a, b, r], i) => { for (let j = 0; j < 3; j++) { const u = (1 - ((time * 0.28 + j / 3) % 1)); x.strokeStyle = `rgba(255,236,190,${0.3 * (1 - u)})`; x.lineWidth = 2; x.beginPath(); x.arc(a, b, r * (0.2 + u * 0.8), 0, TAU); x.stroke() } glow(x, '#ffe9b0', a, b, r * 0.72, 0.75); disc(x, '#fff3d0', a, b, r * 0.2); x.save(); x.beginPath(); x.arc(a, b, r * 0.2, 0, TAU); x.clip(); disc(x, 'rgba(214,180,120,.45)', a + r * 0.09, b + r * 0.06, r * 0.18); for (const [p, q, s] of [[-0.07, -0.05, 0.035], [0.05, 0.05, 0.05], [0.02, -0.11, 0.025]]) disc(x, 'rgba(190,150,90,.5)', a + r * p, b + r * q, r * s); x.restore(); disc(x, '#6a4a2a', a - r * 0.06, b, 2.6); disc(x, '#6a4a2a', a + r * 0.05, b, 2.6) })
+  ;(L.r ?? []).forEach(([a, b, r], i) => island(x, a, b, r, i * 7 + a))
+  // Start ledge.
+  { const [a, b] = L.s; x.save(); x.translate(a - 8, b); x.fillStyle = '#2c4482'; x.beginPath(); x.moveTo(-42, 0); x.quadraticCurveTo(-26, 58, -4, 74); x.quadraticCurveTo(14, 46, 38, 0); x.fill(); x.fillStyle = '#eaf6ff'; x.beginPath(); x.roundRect(-46, -2, 86, 16, 8); x.fill(); for (const [p, q] of [[-28, 14], [-6, 20], [18, 13]]) disc(x, '#eaf6ff', p, q - 4, 8); x.restore(); line(x, '#8a5a2e', 4, a - 40, b, a - 40, b - 46); poly(x, '#ffcf5a', a - 40, b - 46, a - 14, b - 38, a - 40, b - 30) }
+  if (L.g) { const [a, b] = L.g; x.save(); x.translate(a, b); x.fillStyle = '#2c4482'; x.beginPath(); x.moveTo(-62, 4); x.quadraticCurveTo(-30, 74, 4, 86); x.quadraticCurveTo(40, 60, 62, 4); x.fill(); x.fillStyle = '#eaf6ff'; x.beginPath(); x.roundRect(-68, -4, 136, 18, 9); x.fill(); glow(x, '#ffc060', 6, -28, 150, 0.7 + 0.15 * Math.sin(time * 3)); x.fillStyle = '#7a4526'; x.fillRect(-26, -46, 62, 44); for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#8a5230' : '#6a3a20'; x.fillRect(-26, -46 + i * 11, 62, 5) } poly(x, '#eaf6ff', -38, -42, 5, -82, 48, -42); poly(x, '#bcd8f0', 5, -82, 48, -42, 34, -42); x.fillStyle = '#ffe08a'; x.fillRect(8, -36, 18, 16); x.fillStyle = '#7a4526'; x.fillRect(16, -36, 2, 16); x.fillRect(8, -29, 18, 2); x.fillStyle = '#4a2614'; x.beginPath(); x.roundRect(-18, -34, 17, 32, 8); x.fill(); x.fillStyle = '#5a3a2a'; x.fillRect(22, -82, 11, 22); for (let i = 0; i < 4; i++) { const u = (time * 0.35 + i / 4) % 1; x.globalAlpha = (1 - u) * 0.5; disc(x, '#e8f2ff', 28 + Math.sin(u * 5 + i) * 8 + u * 10, -88 - u * 60, 5 + u * 11) } x.globalAlpha = 1; x.restore() }
+  for (const l of G.lines) drawRibbon(x, l.type, l.p, l.f)
+  if (G.cur?.length > 1) drawRibbon(x, G.tool, G.cur)
+  L.star.forEach(([a, b], i) => { if (G.got.has(i)) return; const s = 1 + Math.sin(time * 3 + i) * 0.08; x.save(); x.translate(a, b); x.scale(s, s); glow(x, '#ffd75a', 0, 0, 62, 0.75); fx.star(x, 0, 0, 21, 5, Math.sin(time + i) * 0.15, 0.52); x.fillStyle = '#ffcf3a'; x.strokeStyle = '#a8650a'; x.lineWidth = 3; x.lineJoin = 'round'; x.stroke(); x.fill(); fx.star(x, -1, -2, 11, 5, Math.sin(time + i) * 0.15, 0.52); x.fillStyle = '#fff3b8'; x.fill(); x.restore() })
+  if (!G.ride.fade || G.ride.fade < 0.3) cub(x, G.ride)
+  P.draw(x); x.restore()
+  // The frozen lake remembers everything above it.
+  if (G.kind !== 'free') { const y = h / 2 + sy + (LAKE + 8 - cam.y) * z, d = h - y; if (d > 4) { const q = V.dpr; x.save(); x.beginPath(); x.rect(0, y, w, d); x.clip(); x.translate(0, y); x.scale(1, -1); const sh = Math.min(y, d * 2.4); x.drawImage(V.c, 0, (y - sh) * q, w * q, sh * q, 0, -sh * (d / sh) , w, d); x.restore(); const g = x.createLinearGradient(0, y, 0, h); g.addColorStop(0, 'rgba(150,215,240,.34)'); g.addColorStop(0.2, 'rgba(30,80,130,.35)'); g.addColorStop(1, 'rgba(4,14,40,.75)'); x.fillStyle = g; x.fillRect(0, y, w, d); x.fillStyle = 'rgba(230,250,255,.5)'; x.fillRect(0, y - 1, w, 2); for (let i = 0; i < 9; i++) { x.fillStyle = 'rgba(220,245,255,.16)'; x.fillRect(hash(i) * w, y + d * (0.12 + hash(i + 9) * 0.8), 40 + hash(i + 3) * 160, 1.5) } } }
+  for (let i = 0; i < 40; i++) { const px = (hash(i) * w + time * (8 + hash(i + 2) * 16) + Math.sin(time + i) * 12) % w, py = (hash(i + 99) * h + time * (16 + hash(i + 5) * 26)) % h; x.fillStyle = `rgba(255,255,255,${0.25 + hash(i + 7) * 0.5})`; x.fillRect(px, py, 2, 2) }
+  fx.vignette(x, w, h, '#020514', 0.45)
+}
+
+/* ---------- input ---------- */
+const at = (e) => [(e.clientX - V.w / 2) / cam.z + cam.x, (e.clientY - V.h / 2) / cam.z + cam.y]
+let pen = null
+V.c.addEventListener('pointerdown', (e) => { if (kit.open() || !G) return; e.preventDefault(); if (G.mode === 'ride') return; if (G.mode !== 'draw' || pen) return; pen = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { V.c.setPointerCapture(e.pointerId) } catch { /* gone already */ } const [a, b] = at(e); if (G.tool === 'rub') rubAt(a, b); else if (G.tool !== 'move') penAt(a, b) })
+V.c.addEventListener('pointermove', (e) => { if (!pen || pen.id !== e.pointerId || G.mode !== 'draw') return; for (const q of e.getCoalescedEvents?.() ?? [e]) { const [a, b] = at(q); if (G.tool === 'rub') rubAt(a, b); else if (G.tool !== 'move') penAt(a, b) } if (G.tool === 'move') { G.view.x -= (e.clientX - pen.x) / cam.z; G.view.y -= (e.clientY - pen.y) / cam.z; pen.x = e.clientX; pen.y = e.clientY; cam.x = goalCam().x; cam.y = goalCam().y } })
+for (const t of ['pointerup', 'pointercancel']) V.c.addEventListener(t, (e) => { if (pen?.id !== e.pointerId) return; pen = null; endLine() })
+addEventListener('keydown', (e) => { if (kit.open() || !G || G.mode === 'done' || e.repeat) return; const k = { Space: 'go', Enter: 'go', KeyZ: 'undo', Digit1: 'glide', Digit2: 'boost', Digit3: 'bounce', KeyE: 'rub' }[e.code]; if (!k) return; e.preventDefault(); if ((k === 'boost' && !(G.lv.t ?? '').includes('b')) || (k === 'bounce' && !(G.lv.t ?? '').includes('j'))) return; act(k) })
+el('menu').addEventListener('click', () => title())
+
+fx.music(72, (s, t, play) => {
+  const c = [[0, 7, 14, 16], [-4, 3, 8, 15], [-7, 0, 5, 12], [-5, 2, 7, 14]][Math.floor(s / 32) % 4]
+  if (s % 32 === 0) for (const n of c) play({ f: fx.hz(n), d: 6, type: 'sine', v: 0.04, t, soft: 1.6 })
+  if (s % 16 === 0) play({ f: fx.hz(c[0] - 24), d: 2.6, type: 'triangle', v: 0.08, t, soft: 0.05, cut: 320 })
+  if (s % 4 === 2 && hash(s) < 0.55) play({ f: fx.hz(c[Math.floor(hash(s + 9) * 4)] + 24), d: 1.4, type: 'sine', v: 0.018, t })
+})
+function title() {
+  hide(); G = { lv: { n: '', s: [70, 250], g: null, star: [] }, kind: 'title', lines: [], tool: 'glide', mode: 'draw', got: new Set(), view: { x: 0, y: 0 } }; G.ride = RIDE()
+  const ln = (type, f, a, b) => ribbon(type, Array.from({ length: 60 }, (_, i) => { const u = i / 59; return [lerp(a, b, u), f(u)] })); ln('glide', (u) => 262 + 330 * u ** 0.8 - Math.sin(u * 7) * 26, 90, 560); ln('boost', (u) => 596 - 230 * u ** 1.9, 566, 850); ln('bounce', (u) => 470 + Math.sin(u * 3) * 30, 880, 1090)
+  Object.assign(G.ride, { v: 400 }); const put = [[300, 442], [334, 460], [326, 424]]; G.ride.p.forEach((p, i) => { p.x = p.px = put[i][0]; p.y = p.py = put[i][1] }); cam = goalCam()
+  const grid = document.createElement('div'); grid.className = 'grid'
+  grid.innerHTML = NIGHTS.map((l, i) => `<button type="button" data-i="${i}" title="${l.n}" class="${i === save.at ? 'now' : ''}" aria-disabled="${i > save.at}">${i + 1}<small>${'★'.repeat(save.stars[i] ?? 0)}</small></button>`).join('')
+  grid.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || +b.dataset.i > save.at) return; fx.close(s, () => night(+b.dataset.i)) }); grid.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation() })
+  const s = fx.menu({ title: 'Skyribbon', lines: ['Paint the northern lights, and a small bear will ride them home.'], cls: 'long', after: Object.keys(save.best).length ? grid : undefined, buttons: [
+    { text: save.at ? `Night ${save.at + 1}` : 'Start drawing', go: () => night(save.at) }, { text: save.day === fx.today() ? `Today’s sky: ${save.dayPts}` : 'Today’s sky', go: () => open(makeDay(fx.today()), 'day') }, { text: 'Draw freely', go: () => open({ n: 'Free sky', t: 'gbj', s: [130, 200], g: null, star: [], say: 'No limits here. Move pans the sky' }, 'free', 0, (save.free ?? []).map((l) => ({ ...l, f: new Array(l.p.length).fill(0) }))) }] })
+}
+G = { lv: NIGHTS[0], mode: 'draw', kind: 'night', lines: [], got: new Set(), view: { x: 0, y: 0 } }; G.ride = RIDE()
+document.fonts.load('40px GameFont').finally(title)
+kit.loop(step, draw)
+</script>
+</body>
+</html>

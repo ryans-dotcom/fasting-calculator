@@ -138,6 +138,7 @@
   }
   addEventListener('keydown', (e) => { if (current && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); current.start() } })
   kit.open = () => !!current
+  kit.shut = () => { current = null }
 
   const snd = Object.assign(D.createElement('button'), { className: 'snd', type: 'button', tabIndex: -1 })
   const label = () => (snd.textContent = muted ? 'Sound off' : 'Sound on')
