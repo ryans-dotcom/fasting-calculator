@@ -764,7 +764,7 @@ body .title p { text-shadow: 0 2px 8px rgb(50 5 30 / .95); font-weight: 600 }
         x.globalAlpha = p.out !== undefined ? 0.5 : 1
         x.fillStyle = fx.a(def.barColor ?? '#1a1030', 0.72); fx.round(x, px + 2, 7, each - 4, r * 2 + 6, r + 3); x.fill()
         fx.disc(x, SEATS[i], cx, cy, r + 2); fx.disc(x, '#fff6e4', cx, cy, r - 0.5); x.drawImage(face(p.cast, p.out !== undefined), cx - r, cy - r, r * 2, r * 2)
-        const tx = flip ? cx - r - 9 : cx + r + 8, name = q.uid === uid || q.me ? 'You' : tight && n > 2 ? cast[p.cast].name.split(' ')[0] : cast[p.cast].name
+        const tx = flip ? cx - r - 9 : cx + r + 8, name = q.uid === uid || q.me ? 'You' : tight && n > 2 ? cast[p.cast].name.split(' ').pop() : cast[p.cast].name
         x.textAlign = flip ? 'right' : 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffffff'
         let fs = tight ? 13 : 18; x.font = `${fs}px GameFont, sans-serif`; const room = each - r * 2 - 22; while (x.measureText(name).width > room && fs > 9) { fs--; x.font = `${fs}px GameFont, sans-serif` }
         x.fillText(name, tx, cy - 2)

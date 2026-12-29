@@ -72,6 +72,46 @@ export const STARTER_GAMES: StarterGame[] = [
     controls: 'Arrow keys or A and D: walk. Up or Enter: open a door\nClick a door to walk there and go in\nSpace or click: play the little games\nPhone: tap a door, or hold the street to walk',
   },
   {
+    slug: 'scarab-slam', title: 'Scarab Slam', category: 'sports', tags: ['party', 'multiplayer', 'online', 'beetles', 'desert', 'physics'], featured: true, orientation: 'any', mobile: true,
+    description: 'Beetles on dung balls, on a stone disc in the desert sky, and only one may stay. Roll to grow bigger and heavier, then bump everyone else off before the rings fall away. Climb the Sun Disc alone against eight rivals, each with a trick, a tell and a weak spot. Or play with up to four, on your own screens, with bots filling the empty seats.',
+    controls: 'Arrow keys, WASD or hold the mouse: roll\nSpace or Dash: dash\nPhone: thumb to roll, button to dash',
+  },
+  {
+    slug: 'gargoyle-grin', title: 'Gargoyle Grin', category: 'puzzle', tags: ['party', 'multiplayer', 'online', 'faces', 'funny', 'drawing'], orientation: 'any', mobile: true,
+    description: 'A cathedral full of rubber-faced gargoyles is having its portrait painted. Pull noses, ears, brows and fangs until your face matches the golden one, before the candle burns out. Eight stone rivals each play a dirty trick, and each trick gives itself away. Up to four can pull faces together, each on their own screen.',
+    controls: 'Mouse: drag the glowing dots\nSpace: next dot. Arrow keys: move it\nPhone: drag the dots with a finger',
+  },
+  {
+    slug: 'cut-it-close', title: 'Cut It Close', category: 'action', tags: ['party', 'multiplayer', 'online', 'cookies', 'dodge', 'bakery'], orientation: 'any', mobile: true,
+    description: 'You are a cookie. The giant cookie cutter is coming down. Get to a hole in its shadow before it lands, and stand as near the rim as you dare. The holes shrink, turn, slide and lie. Work through eight bakery rivals from a nervous gingerbread boy to the burnt one at the back of the oven, or be the last cookie standing among four.',
+    controls: 'Arrow keys, WASD or hold the mouse: run\nSpace or Shove: dash, and push\nPhone: thumb to run, button to shove',
+  },
+  {
+    slug: 'yak-attack', title: 'Yak Attack', category: 'action', tags: ['party', 'multiplayer', 'online', 'yaks', 'snow', 'dodge'], featured: true, orientation: 'any', mobile: true,
+    description: 'Yaks come down the mountain pass, and they do not go round you. Slip through the gaps, spring over a woolly back, and stay on the ledge longer than everyone else. Eight mountain rivals each have a habit you can learn and beat. Play the climb alone, or bring up to four players together from separate computers and phones.',
+    controls: 'Arrow keys, WASD or hold the mouse: run\nSpace or Leap: jump a yak, or shove a neighbor\nPhone: thumb to run, button to leap',
+  },
+  {
+    slug: 'lilypanic', title: 'Lilypanic', category: 'arcade', tags: ['party', 'multiplayer', 'online', 'frogs', 'pond', 'reaction'], orientation: 'any', mobile: true,
+    description: 'The Maestro holds up a flower. Six lily pads are about to sink, and yours had better be the seventh. Hop, shove and leap across the moonlit pond while the pads turn, the flowers trade places and the sign plays tricks. Eight pond rivals in the solo ladder, and room for four frogs online. The last one dry wins.',
+    controls: 'Arrow keys, WASD or hold the mouse: hop about\nSpace or Leap: jump the gap, or shove\nPhone: thumb to hop, button to leap',
+  },
+  {
+    slug: 'captain-puffin-says', title: 'Captain Puffin Says', category: 'arcade', tags: ['party', 'multiplayer', 'online', 'reaction', 'memory', 'puffin'], featured: true, orientation: 'any', mobile: true,
+    description: 'Left, right, up, down. The captain gives the signal and the crew copies it, and whoever gets it wrong is slapped with a wet fish. Watch for bluffs, red flags that mean the opposite, and whole messages in one go. Eight captains to outlast alone, each with a giveaway, or one crew of up to four on separate screens.',
+    controls: 'Arrow keys or WASD: raise your flags\nPhone: tap the arrows, or swipe',
+  },
+  {
+    slug: 'teacup-derby', title: 'Teacup Derby', category: 'racing', tags: ['party', 'multiplayer', 'online', 'one-button', 'mice', 'slot-cars'], featured: true, orientation: 'any', mobile: true,
+    description: 'Mice race china teacups on golden rails, between the cake stand and the teapot. There is one button. Hold it to go, and let go before the bend, or you will wear the tea. Beat eight rivals on four tables, from a nervous kitchen mouse to the cat who owns the house, or line up four cups with friends on their own screens.',
+    controls: 'Hold Space, Up or the mouse: go\nLet go: slow down for the bend\nPhone: hold anywhere, or hold Go',
+  },
+  {
+    slug: 'comet-skip', title: 'Comet Skip', category: 'arcade', tags: ['party', 'multiplayer', 'online', 'one-button', 'rhythm', 'space'], featured: true, orientation: 'any', mobile: true,
+    description: 'Recess at Moon School. Two robots swing a comet, and you jump it. Tap to hop, hold to float, and read the colors: orange is fat, white has frozen at the top, and pink means a second one is coming. Every turn of the rope plays a note, so listen. Eight classmates to outlast, and a yard big enough for four players online.',
+    controls: 'Space or click: tap to hop, hold to float\nPhone: tap to hop, hold to float',
+  },
+  {
     slug: 'night-overpass', title: 'Night Overpass', category: 'racing', tags: ['3d', 'driving', 'endless', 'neon'], featured: true, orientation: 'any', mobile: true,
     description: 'Late night, empty tank of patience, a city that never turns its lights off. Weave through traffic at silly speeds and pass as close as you dare. Near misses build your combo and fill your boost.',
     controls: 'Arrow keys or A and D: steer\nSpace or up arrow: boost\nPhone: drag to steer, two fingers to boost',

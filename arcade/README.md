@@ -39,6 +39,6 @@ Sign in and open **Admin**.
 - One codebase that runs on Cloudflare (Workers, D1, R2) or on any computer with Node.js. The database creates and updates itself.
 - Uploaded games run in a sealed frame. They cannot read accounts, open pop-ups, send players to other sites or contact outside servers.
 - Games fit any screen. Fixed-size games are scaled, keyboard games get on-screen buttons on phones, and a finger works as the mouse.
-- Nineteen finished starter games in `public/starter`. Night Overpass is built from `starter-src`.
+- Twenty-seven finished starter games in `public/starter`. Night Overpass is built from `starter-src`.
 - `node scripts/pack-game.mjs tannenboom` turns a starter game into one HTML file you can upload to any games site. The result is in `ready-to-upload`.
 - `npm test` runs the tests. `BASE_URL=https://… npm test` runs most of them against a site that is already running. They create accounts and games, so never point them at your real site.

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Comet Skip</title>
+<meta name="claude:search" content="Jump-rope party game on the moon for one to four players. Two robots swing a glowing comet for a rope. Tap to hop, hold to float, and watch for frozen ropes, fat tails and changing gravity. Beat eight classmates, or play online with a room code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Lettering: Righteous by Astigmatic, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2) format("woff2"); font-display: block }
+:root { --bg: #1c1450; --fg: #ffffff; --title: #b8fff0; --veil: rgb(24 14 72 / .46); --deep: rgb(24 14 72 / .88); --btn: #5affd8; --btn-fg: #14103c; --alt: rgb(74 52 160 / .95); --card: rgb(255 255 255 / .15); --card-on: rgb(255 255 255 / .36) }
+body .title { background: linear-gradient(rgb(24 14 72 / 0), rgb(24 14 72 / .5)) }
+body .title h1 { font-size: clamp(56px, min(25vmin, 18vw), 210px); color: #fff; text-shadow: 0 0 34px rgb(90 255 216 / .75), 0 3px 0 #5affd8, 0 7px 0 #2a9ad8, 0 11px 0 #3a2a9a; line-height: .92; letter-spacing: .01em }
+body .title p { text-shadow: 0 2px 8px rgb(12 6 44 / .95); font-weight: 600 }
+</style>
+</head>
+<body>
+<script src="kit.js"></script>
+<script src="fx.js"></script>
+<script src="party.js"></script>
+<script>
+const { TAU, clamp, lerp } = kit, { mix, a: al, hash } = fx
+const INK = '#1a1246', V0 = 300, G = 1250, LOW = 600, NEED = 8
+const fill = (x, c, w) => { x.lineJoin = 'round'; if (w) { x.strokeStyle = INK; x.lineWidth = w; x.stroke() } x.fillStyle = c; x.fill() }
+
+/* ---------- the class: small animals, large helmets ---------- */
+/** About 124 tall, feet at 0,0. */
+function pal(x, c, o = {}) {
+  const { t = 0, pose = 'idle', look = 0.2, air = 0, squash = 0 } = o, sad = pose === 'sad', up = pose === 'cheer', lift = up ? Math.abs(Math.sin(t * 6)) * 14 : 0, legs = clamp(air + (up ? lift / 14 : 0), 0, 1), blink = Math.sin(t * 1.7 + c.s) > 0.985
+  x.save(); x.lineCap = x.lineJoin = 'round'; x.translate(0, -lift); x.scale(1 + squash * 0.16, 1 - squash * 0.2 + Math.sin(t * 3 + c.s) * 0.01); if (sad) x.rotate(Math.sin(t * 9) * 0.05)
+  c.back?.(x, t); fx.round(x, -25, -54, 50, 36, 11); fill(x, mix(c.suit, INK, 0.35), 7); for (const s of [-1, 1]) { const kx = s * (13 + legs * 5), ky = -8 - legs * 4; fx.line(x, INK, 19, s * 11, -20, kx, ky); fx.line(x, c.suit, 12, s * 11, -20, kx, ky); fx.round(x, kx - 12, ky - 2, 24, 13, 6); fill(x, c.trim, 6) }
+  fx.round(x, -23, -55, 46, 40, 17); fill(x, c.suit, 7); fx.round(x, -10, -45, 20, 15, 4); fill(x, '#ffffff', 3.4); fx.disc(x, '#ff5a7a', -4, -40, 2.3); fx.disc(x, '#5affa8', 4, -40, 2.3); fx.line(x, INK, 2, -5, -34, 5, -34)
+  for (const s of [-1, 1]) { const ax = s * (up || legs > 0.4 ? 40 : 33), ay = up ? -78 : legs > 0.4 ? -56 : -28 + Math.sin(t * 3 + s) * 1.5; for (const [w, col] of [[17, INK], [10.5, c.suit]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(s * 20, -45); x.quadraticCurveTo(s * 34, -44, ax, ay); x.stroke() } fx.disc(x, INK, ax, ay, 9.4); fx.disc(x, c.trim, ax, ay, 6.2) }
+  x.translate(0, -83); // the helmet: a glass bubble with a head in it
+  const R = c.R ?? 38; fx.disc(x, INK, 0, 0, R + 4); const g = x.createRadialGradient(-12, -14, 5, 0, 0, R); g.addColorStop(0, '#e4f6ff'); g.addColorStop(1, '#8ab4f0'); fx.disc(x, g, 0, 0, R); x.save(); x.beginPath(); x.arc(0, 0, R, 0, TAU); x.clip(); x.translate(0, 7); x.scale(0.98, 0.98); EARS[c.ear ?? 'round'](x, c, t)
+  x.beginPath(); x.ellipse(0, 1, 26, 23, 0, 0, TAU); const h = x.createRadialGradient(-8, -10, 3, 0, 0, 30); h.addColorStop(0, mix(c.c1, '#ffffff', 0.4)); h.addColorStop(0.7, c.c1); h.addColorStop(1, mix(c.c1, c.c2, 0.5)); fill(x, h, 6); x.save(); x.clip(); c.mark?.(x); x.restore(); const l = look * 4; for (const s of [-1, 1]) fx.oval(x, c.cheek ?? '#fff4e6', l * 0.6 + s * 10, 10, 12, 9)
+  for (const s of [-1, 1]) { const ex = s * 11.5 + l, ey = -2.5; if (up || blink) { x.strokeStyle = INK; x.lineWidth = 3.8; x.beginPath(); x.arc(ex, ey + 2, 5.4, Math.PI + 0.2, -0.2); x.stroke() } else { fx.oval(x, INK, ex, ey, 8.2, 9.4); fx.oval(x, c.eye ?? '#ffffff', ex, ey, 6.2, 7.4); fx.disc(x, INK, ex + look * 1.6, ey + 0.5, 4.5); fx.disc(x, '#ffffff', ex + look * 1.6 - 1.5, ey - 1.8, 1.8); if (pose === 'taunt' || (c.mean && !sad)) fx.line(x, INK, 4, ex + s * 8, ey - 11, ex - s * 5, ey - 6); if (sad) fx.line(x, INK, 3.4, ex + s * 8, ey - 7, ex - s * 4, ey - 11) } }
+  fx.oval(x, INK, l * 1.2, 5, 4, 3); x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); if (sad) x.arc(l, 17, 5, Math.PI + 0.4, -0.4); else if (up || air > 0.3) { x.arc(l, 10, 5.4, 0, Math.PI); x.closePath(); x.fillStyle = '#a82858'; x.fill() } else { x.arc(l - 3.4, 9, 3.4, 0.2, Math.PI - 0.2); x.moveTo(l + 6.8, 9.6); x.arc(l + 3.4, 9, 3.4, 0.2, Math.PI - 0.2) } x.stroke(); x.restore()
+  x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, R - 7, -2.75, -1.95); x.stroke(); fx.disc(x, '#ffffff', -R * 0.24, -R * 0.78, 2.6); fx.round(x, -19, R - 9, 38, 10, 5); fill(x, c.trim, 5); c.top?.(x, t, R); x.restore()
+}
+const EARS = {
+  round: (x, c) => { for (const s of [-1, 1]) { fx.disc(x, INK, s * 19, -17, 11.5); fx.disc(x, c.c1, s * 19, -17, 8.6); fx.disc(x, '#ffb8c8', s * 19, -16, 4.6) } },
+  big: (x, c) => { for (const s of [-1, 1]) { fx.oval(x, INK, s * 21, -17, 14, 16, s * 0.4); fx.oval(x, c.c1, s * 21, -17, 11, 13, s * 0.4); fx.oval(x, '#ffb8c8', s * 21, -16, 6.4, 8.6, s * 0.4) } },
+  long: (x, c) => { for (const s of [-1, 1]) { fx.oval(x, INK, s * 11, -28, 9, 20, s * 0.3); fx.oval(x, c.c1, s * 11, -28, 6, 17, s * 0.3); fx.oval(x, '#ffb8c8', s * 11, -26, 3, 12, s * 0.3) } },
+  flop: (x, c) => { for (const s of [-1, 1]) { fx.oval(x, INK, s * 24, 3, 9, 15, s * -0.3); fx.oval(x, mix(c.c1, c.c2, 0.5), s * 24, 3, 6, 12, s * -0.3) } },
+  moth: (x, c, t) => { for (const s of [-1, 1]) { x.strokeStyle = INK; x.lineWidth = 6; x.beginPath(); x.moveTo(s * 7, -16); x.quadraticCurveTo(s * 13, -30, s * 25, -29 + Math.sin(t * 5) * 1.5); x.stroke(); x.strokeStyle = c.trim; x.lineWidth = 2.6; x.stroke(); for (let i = 1; i < 4; i++) fx.line(x, c.trim, 2.4, s * (8 + i * 5), -20 - i * 2.6, s * (5 + i * 5), -27 - i * 2.4) } },
+  none: () => {},
+}
+const CAST = [
+  { id: 'crumb', s: 1, name: 'Crumb', from: 'First day at Moon School', c1: '#ffc878', c2: '#d88a3a', suit: '#ff8a5a', trim: '#ffffff', mark: (x) => fx.oval(x, '#ffffff', 0, -16, 6, 16),
+    say: 'Is it all right if I count out loud?', again: 'I can count to twenty now!', win: 'I counted! It worked!', lose: 'Fifteen comes after fourteen. I forgot.', tips: ['Tap to hop, just before the comet reaches your feet.', 'Listen: the comet plays a note each time it passes. Jump on the beat.', 'Do not hold the button yet. Short hops land sooner.'], ai: {} },
+  { id: 'zip', s: 9, name: 'Zip', from: 'Late for everything, quickly', ear: 'big', c1: '#e8b890', c2: '#a87050', suit: '#ffd23a', trim: '#e8453a', back: (x, t) => { x.strokeStyle = INK; x.lineWidth = 9; x.beginPath(); x.moveTo(18, -20); x.bezierCurveTo(50, -14, 44, -46, 60, -48 + Math.sin(t * 5) * 5); x.stroke(); x.strokeStyle = '#e8b890'; x.lineWidth = 4; x.stroke(); fx.disc(x, INK, 60, -48 + Math.sin(t * 5) * 5, 7); fx.disc(x, '#a87050', 60, -48 + Math.sin(t * 5) * 5, 4.4) },
+    say: 'Come on come on come on come on.', again: 'Faster this time. Fasterfaster.', win: 'Done! Next! Bye!', lose: 'Slow down? Me?', tips: ['Three easy turns, then two quick ones. Every time.', 'Count “one, two, three, quick-quick”.', 'Tap for the quick ones. A held jump lands too late.'], ai: { quick: 1 } },
+  { id: 'bertha', s: 17, name: 'Big Biscuit', from: 'Lunch monitor. Eats the lunch', ear: 'flop', c1: '#c89a78', c2: '#7a4a3a', cheek: '#e8cdb4', suit: '#5ab0f0', trim: '#ffe08a', size: 1.14, mark: (x) => { fx.oval(x, '#7a4a3a', -20, -10, 17, 22) },
+    say: 'I like my comets with extra tail.', again: 'Second helping!', win: 'Delicious.', lose: 'I am full. I give up.', tips: ['Fat comets take longer to go by. Hold the button to float over them.', 'A fat comet glows orange a whole turn before it arrives.', 'Hold for orange, tap for teal. That is the whole trick.'], ai: { fat: 0.42, more: 1 } },
+  { id: 'metro', s: 25, name: 'Prof. Tempo', from: 'Teaches music, and patience', ear: 'none', c1: '#b0b0c8', c2: '#7a7898', suit: '#8a5ae8', trim: '#ffd0f0', top: (x, t, R) => { fx.poly(x, INK, -26, -R - 1, 26, -R - 1, 0, -R - 17); fx.poly(x, '#3a2a7a', -20, -R - 3, 20, -R - 3, 0, -R - 13); fx.line(x, '#ffd23a', 3, 0, -R - 8, 22, -R + 1 + Math.sin(t * 4) * 2) }, mark: (x) => { x.strokeStyle = INK; x.lineWidth = 2.4; for (const s of [-1, 1]) { x.beginPath(); x.arc(s * 11.5 + 1, -2.5, 11, 0, TAU); x.stroke() } },
+    say: 'Long, short, short. And again.', again: 'Today, class, in five-four time.', win: 'You rushed the second bar.', lose: 'Bravo! What a sense of rhythm.', tips: ['Tempo turns the rope in patterns: long, short, short.', 'Hum the notes. The pattern stays the same for a whole verse.', 'When the pattern changes, the first turn is always a long one.'], ai: { waltz: 1, more: -5 } },
+  { id: 'trixie', s: 33, name: 'Trixie', from: 'Sits in the back row', ear: 'long', c1: '#ffffff', c2: '#c8b8e8', eye: '#ffd8f0', suit: '#ff5aa8', trim: '#5affd8', mean: 1,
+    say: 'Jump! Ha. Not yet. Now! No.', again: 'I made up some new ones.', win: 'You jumped at nothing!', lose: 'You were not supposed to wait.', tips: ['Trixie freezes the comet at the top. It turns white when it stops.', 'Do not count. Watch it come down, and then jump.', 'It always falls at the same speed, however long it has waited.'], ai: { freeze: 0.4, more: -6 } },
+  { id: 'dots', s: 41, name: 'Dot Double', from: 'Two of everything, please', ear: 'big', c1: '#8a8aa8', c2: '#4a4a6a', suit: '#3ad8a8', trim: '#ffffff', mark: (x) => { for (const [a, b] of [[-14, -14], [12, -17], [0, -20], [19, -6], [-21, -2]]) fx.disc(x, '#d8d8f0', a, b, 3) },
+    say: 'One comet is for babies.', again: 'I nearly brought a third.', win: 'Two, two, two, too good.', lose: 'I tripped over both of them.', tips: ['Two comets, taking turns. The pink one follows the teal one.', 'Stop watching the ropes. Keep a steady beat with short hops.', 'Tap, tap, tap. If you hold, the second comet gets you.'], ai: { two: 1, more: -2 } },
+  { id: 'crater', s: 49, name: 'Old Crater', from: 'Caretaker. Has the gravity key', ear: 'round', c1: '#9a8a78', c2: '#5a4a44', cheek: '#e8e0d4', suit: '#7a8a5a', trim: '#ffb03a', mean: 1, size: 1.08, mark: (x) => { for (const s of [-1, 1]) fx.line(x, '#f4f0e8', 6, s * 5, -13, s * 18, -15) },
+    say: 'Who has been playing with the gravity?', again: 'I have oiled the big lever.', win: 'What goes up. Heh.', lose: 'Fine. Leave it on low.', tips: ['When the sky turns red, gravity is up. You land much sooner.', 'With heavy gravity, jump later: just before your feet.', 'The ground hums for a second before the lever moves. Get ready.'], ai: { heavy: 1, more: 3 } },
+  { id: 'vesper', s: 57, name: 'Queen Vesper', from: 'She named the comet. After herself', ear: 'moth', c1: '#e8e0ff', c2: '#9a80d8', eye: '#c8ffe8', suit: '#3a2a8a', trim: '#ffd23a', mean: 1, size: 1.12, back: (x, t) => { const f = 1 + Math.sin(t * 7) * 0.08; for (const s of [-1, 1]) { x.save(); x.scale(s * f, 1); x.beginPath(); x.moveTo(12, -46); x.bezierCurveTo(48, -104, 86, -84, 70, -46); x.bezierCurveTo(78, -14, 44, -6, 12, -30); x.closePath(); fill(x, '#b8a0ff', 7); fx.disc(x, '#5a3ac8', 54, -62, 10); fx.disc(x, '#5affd8', 54, -62, 5); fx.disc(x, '#ffd23a', 48, -28, 5); x.restore() } }, top: (x, t, R) => { x.beginPath(); x.moveTo(-15, -R + 1); x.lineTo(-20, -R - 16); x.lineTo(-8, -R - 6); x.lineTo(0, -R - 21); x.lineTo(8, -R - 6); x.lineTo(20, -R - 16); x.lineTo(15, -R + 1); x.closePath(); fill(x, '#ffd23a', 5) },
+    say: 'My comet, my rules, my moon.', again: 'The comet has asked to see you again.', win: 'Bow. No, lower.', lose: 'You may hold the rope. Once.', tips: ['Fat comets, freezes, two at once. Read the color first.', 'Orange: hold. White: wait. Pink: a second comet is coming.', 'Five close jumps in a row win back a heart. Jump late when you dare.'], ai: { fat: 0.2, freeze: 0.2, two: 0.12, quick: 0.5, more: -6 } },
+]
+
+/* ---------- the rules: a list of the moments when the comet goes by ---------- */
+function make(S, P, M) {
+  S.rival = S.demo ? -1 : M.players.findIndex((q) => q.rival); const A = S.rival >= 0 ? S.p[S.rival].c.ai : null, rung = M.rung ?? 0, hard = S.hard ? 1 : 0, r = S.rnd; S.pass = []; S.quake = []
+  const n = A ? 17 + rung * 2 + hard * 4 + (A.more ?? 0) : 170; let t = 1.7, verse = 0, pat = [1, 1, 1], two = 0, heavy = false, hold = 0
+  for (let i = 0; i < n; i++) {
+    const q = A ? i / n : Math.min(1, i / 44), base = A ? 1.3 - rung * 0.045 - q * 0.26 - hard * 0.13 : 1.2 - q * 0.5; let gap = base, k = {}; const free = A || i > 6
+    if (A?.quick === 1) gap = i % 5 > 2 ? base * 0.62 : base * 1.06; if (A?.waltz) { if (i % 12 === 0) { pat = [[1.36, 0.7, 0.7], [1.36, 0.7, 1], [1.3, 1.3, 0.66], [1.36, 0.66, 0.66]][verse++ % 4] } gap = base * pat[i % 3] }
+    if (A?.quick === 0.5 && i % 7 > 4) gap = base * 0.74
+    const T = A ? { fat: A.fat ?? 0, freeze: A.freeze ?? 0, two: A.two ?? 0 } : { fat: 0.14, freeze: i > 12 ? 0.14 : 0, two: i > 16 ? 0.1 : 0 }
+    if (two > 0) { two--; k.rope = two % 2; gap = Math.max(0.62, base * 0.7); if (!two) k.last = true } else if (free && i > 1 && r() < T.two) { two = A?.two === 1 ? 99 : 5 + 2 * Math.floor(r() * 2); k.rope = 0; gap += 0.3 }
+    else if (free && i > 1 && r() < T.fat) { k.fat = true; gap = Math.max(gap, 1.05) } else if (free && i > 1 && r() < T.freeze) { k.stop = 0.25 + r() * 1.0; k.back = r() < 0.5; gap = 0.95 + k.stop }
+    if (S.pass.length && S.pass[S.pass.length - 1].fat) gap = Math.max(gap, 1.0); if (A?.two === 1) { k.rope = i % 2; gap = Math.max(0.62, base * 0.76) }
+    t += Math.max(0.6, gap); if ((A?.heavy || (!A && i > 24)) && hold-- <= 0 && i > 3) { heavy = !heavy; hold = 4 + Math.floor(r() * 4) + (heavy ? 0 : A ? 0 : 5); S.quake.push({ t: t - 0.32, on: heavy }); t += 0.5 }
+    S.pass.push({ t, w: k.fat ? 0.2 : 0.035, rope: 0, ...k })
+  }
+  S.i = 0; S.total = n; S.ropes = [0, 1].map((j) => S.pass.filter((q) => q.rope === j)); S.note = 0
+  S.p.forEach((p) => { p.x = p.y = p.vx = p.vy = 0; p.hp = 3; p.bad = -9; p.near = -9; p.close = 0; p.safe = 0; p.sq = 0; p.held = false; p.done = -1 })
+}
+const heavyAt = (S, t) => { let on = false; for (const q of S.quake) if (t >= q.t) on = q.on; return on }
+/** Where a rope is: 0 at the feet, half a turn at the top. */
+function rope(S, j, t) {
+  const L = S.ropes[j]; if (!L.length) return null; let i = 0; while (i < L.length && L[i].t < t) i++; const b = L[i], a = L[i - 1]; if (!b) return { a: Math.min(1, (t - a.t) / 0.7) * 0.5, end: t - a.t }; const from = a ? a.t : b.t - 1.4, gap = b.t - from; if (gap > 2.7 && j && (t - from > 0.7 && b.t - t > 0.9)) return null; const u = (t - from) / gap
+  if (j && !a && t < from) return null; if (gap > 2.7 && j) { return t - from < 0.7 ? { a: ((t - from) / 0.7) * 0.5, p: b, end: t - from } : { a: 1 - ((b.t - t) / 0.9) * 0.5, p: b, end: 0.9 - (b.t - t) > 0.3 ? 0 : 0.7 } }
+  if (b.stop) { const h = (gap - b.stop) / 2; if (t - from < h) return { a: ((t - from) / h) * 0.5, p: b }; if (t < b.t - h) return { a: 0.5, p: b, ice: true }; const v = (t - (b.t - h)) / h; return { a: b.back ? 0.5 - v * 0.5 : 0.5 + v * 0.5, p: b, was: true } } return { a: u, p: b }
+}
+function step(S, dt, P) {
+  const t = S.t, heavy = heavyAt(S, t), g0 = heavy ? 2.05 : 1; if (heavy !== S.heavy) { if (S.heavy !== undefined && !S.demo) { fx.kick(0.6); kit.tone({ f: heavy ? 160 : 90, to: heavy ? 50 : 240, d: 0.5, type: 'sawtooth', v: 0.12 }) } S.heavy = heavy }
+  const soon = S.quake.find((q) => q.t > t && q.t - t < 1); if (soon && S.hum !== soon) { S.hum = soon; if (!S.demo) for (let i = 0; i < 4; i++) kit.tone({ f: 70 + i * 8, d: 0.2, type: 'square', v: 0.06, at: i * 0.24 }) }
+  for (const p of S.p) {
+    p.sq = Math.max(0, p.sq - dt * 5); if (p.out !== undefined) { p.y = Math.max(0, p.y - 200 * dt); continue } if (!P.mine(p.i)) { p.y = Math.max(0, p.y + p.vy * dt); if (p.y > 0) p.vy -= G * dt; continue }
+    const a = !!p.in.a; if (a && !p.held) p.buf = 0.09; p.held = a; p.buf = Math.max(0, (p.buf ?? 0) - dt)
+    if (p.y <= 0 && p.buf > 0 && t - p.bad > 0.35) { p.vy = V0; p.y = 0.01; p.buf = 0; p.took = t; p.sq = -0.6; if (p.i === P.me && !S.demo) kit.tone({ f: 300, to: 620, d: 0.12, type: 'sine', v: 0.13 }) }
+    if (p.y > 0) { p.vy -= (a && t - p.took < 0.95 ? LOW : p.vy > 0 || !a ? G : G) * g0 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.sq = 1; if (p.i === P.me && !S.demo) kit.noise({ d: 0.05, v: 0.08, f: 500 }) } }
+    // the comet is at our feet for a moment; be somewhere else
+    for (let j = Math.max(0, S.i - 1); j <= S.i && j < S.pass.length; j++) { const q = S.pass[j]; if (Math.abs(t - q.t) <= q.w && p.done !== j) { if (p.y < NEED && t > p.safe) { p.done = j; hurt(P, S, p) } else p.low = Math.min(p.low ?? 99, p.y) } }
+  }
+  const q = S.pass[S.i]; if (!q) return; if (t > q.t && !q.rang) { q.rang = true; ring(S, P, q) } if (t <= q.t + q.w) return
+  for (const p of S.p) { if (p.out !== undefined || !P.mine(p.i)) continue; if (p.done !== S.i && t > p.safe) { const d = Math.min(Math.abs(q.t - (p.took ?? -9)), 9); p.pts += 1; if ((p.low ?? 99) < 24 && d < 0.8) { p.pts += 0.5; p.close++; p.near = t; if (p.i === P.me && !S.demo) kit.tone({ f: 1568, to: 2093, d: 0.12, type: 'triangle', v: 0.1 }); if (p.close >= 5) { p.close = 0; if (p.hp < 3) { p.hp++; if (p.i === P.me && !S.demo) P.shout('Heart back!', { size: 0.6, life: 0.8, c: '#ffb0d0' }) } } } } p.low = undefined; if (p.hp <= 0 && !S.demo) P.out(S, p.i, 'comet') }
+  S.i++; if (S.rival >= 0 && S.i >= S.total && P.alive(S).length > 1) P.out(S, S.rival, 'tired')
+}
+const SONG = [0, 4, 7, 12, 11, 7, 9, 5, 4, 7, 12, 16, 14, 11, 7, 2, 0, 5, 9, 12, 16, 12, 14, 11], ROOT = [0, 0, 5, -5, -3, 5, -5, 0]
+function ring(S, P, q) { // every pass is a note of the tune
+  if (S.demo) return; const n = SONG[S.note % SONG.length], r = ROOT[Math.floor(S.note / 3) % 8]; S.note++; kit.tone({ f: fx.hz(n + 3), d: 0.34, type: 'triangle', v: 0.17 }); kit.tone({ f: fx.hz(n + 15), d: 0.2, type: 'sine', v: 0.06 }); kit.tone({ f: fx.hz(r - 21), d: 0.4, type: 'triangle', v: 0.2 }); for (const c of [4, 7]) kit.tone({ f: fx.hz(r - 9 + c), d: 0.3, type: 'triangle', v: 0.035, at: 0.02 }); kit.noise({ d: q.fat ? 0.4 : 0.14, v: 0.1, f: q.fat ? 500 : 1400, to: 300 })
+}
+function hurt(P, S, p) { p.hp--; p.bad = S.t; p.safe = S.t + 0.95; p.close = 0; p.vy = 0; if (S.demo) p.hp = 3; else { kit.tone({ f: 260, to: 90, d: 0.3, type: 'square', v: 0.09 }); kit.noise({ d: 0.2, v: 0.2, f: 1000, to: 200 }); if (p.i === P.me) { fx.kick(0.7); P.slow(0.45, 0.2) } } }
+function think(P, S, i, who) {
+  const p = S.p[i], m = p.ai, rival = who.rival && !S.demo, L = rival ? 3 : who.lvl ?? 0.5, t = S.t, none = { x: 0, y: 0, a: 0 }; let j = S.i; while (S.pass[j] && S.pass[j].t < t - 0.02) j++; const q = S.pass[j]; if (!q) return none
+  if (m.j !== j) { m.j = j; const prev = S.pass[j - 1], gap = q.t - (prev?.t ?? 0), hv = heavyAt(S, q.t), slip = rival ? 0 : (1 - L) * 0.15 + clamp(0.85 - gap, 0, 0.3) * (1.5 - L) * 0.42 + (q.fat ? 0.05 : 0) + (q.stop ? 0.13 * (1.2 - L) + 0.03 : 0) + (hv ? 0.09 * (1.4 - L) : 0) + (prev && Math.abs(gap - (m.gap ?? gap)) > 0.25 ? 0.1 * (1.3 - L) : 0) + (q.rope || S.pass[j + 1]?.rope ? 0.04 : 0); m.gap = gap; m.lead = q.fat ? 0.3 : (hv ? 0.13 : 0.2) + kit.rand(-0.05, 0.05); m.miss = Math.random() < slip; if (m.miss) m.lead = q.stop ? 0.75 : Math.random() < 0.5 ? 0.6 : -0.05; m.go = false }
+  if (!m.go && t >= q.t - m.lead) { m.go = true; m.until = t + (q.fat && !m.miss ? 0.62 : 0.05) } return { ...none, a: m.go && t < m.until ? 1 : 0 }
+}
+
+/* ---------- painting ---------- */
+let back = null
+function size(w, h) {
+  const hz = h * (h > w ? 0.5 : 0.56)
+  back = fx.sheet(w, h, (x) => {
+    const g = x.createLinearGradient(0, 0, 0, hz * 1.1); g.addColorStop(0, '#120a3c'); g.addColorStop(0.5, '#3a2288'); g.addColorStop(1, '#c868c8'); x.fillStyle = g; x.fillRect(0, 0, w, h); const u = clamp(Math.max(w, h * 0.8) / 1200, 0.6, 1.25)
+    for (const [a, b, r, c] of [[0.2, 0.22, 420, '#2ab8d8'], [0.78, 0.4, 460, '#ff6aa8'], [0.5, 0.05, 380, '#6a4af0']]) fx.glow(x, c, a * w, b * h, r * u, 0.34); for (let i = 0; i < 170; i++) { const r = 0.6 + hash(i + 3) ** 4 * 2.6; x.globalAlpha = 0.4 + hash(i + 8) * 0.6; fx.disc(x, ['#ffffff', '#c8f0ff', '#ffe0f4'][i % 3], hash(i) * w, hash(i + 50) * hz, r) } x.globalAlpha = 1
+    // a big ringed neighbor
+    const px = w * (h > w ? 0.8 : 0.82), py = h * (h > w ? 0.2 : 0.24), R = 92 * u; fx.glow(x, '#8affe0', px, py, R * 2.2, 0.5); const ringed = (a0, a1) => { for (const [k, c, lw] of [[1.72, '#ffe0a8', 9], [1.5, '#ff9ac0', 12]]) { x.strokeStyle = c; x.lineWidth = lw * u; x.beginPath(); x.ellipse(px, py, R * k, R * k * 0.27, -0.32, a0, a1); x.stroke() } }; ringed(Math.PI, TAU); const pg = x.createRadialGradient(px - R * 0.4, py - R * 0.4, R * 0.1, px, py, R); pg.addColorStop(0, '#c8fff0'); pg.addColorStop(0.5, '#3ac8c0'); pg.addColorStop(1, '#1a5a9a'); fx.disc(x, pg, px, py, R); x.save(); x.beginPath(); x.arc(px, py, R, 0, TAU); x.clip(); x.translate(px, py); x.rotate(-0.32); for (const [b, q, c] of [[-0.5, 0.12, '#8affe0'], [-0.1, 0.2, '#2a9ac8'], [0.35, 0.13, '#a8ffe8']]) { x.globalAlpha = 0.45; x.fillStyle = c; x.fillRect(-R, b * R, R * 2, q * R) } x.restore(); x.globalAlpha = 1; ringed(0, Math.PI)
+    // the moon: far hills, the school, then the yard
+    for (const [y, c, a, s] of [[-10, '#8a6ad0', 34, 1], [16, '#a888e0', 24, 7]]) { x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 40; i++) x.lineTo((i / 40) * w, hz + y * u - Math.sin(i * 0.5 + s) * a * u * 0.6 - hash(i + s * 9) * 9 * u); x.lineTo(w, h); x.fillStyle = c; x.fill() }
+    const sx = w * (h > w ? 0.2 : 0.17), sy = hz + 18 * u, dome = (a, r, c) => { x.beginPath(); x.arc(a, sy, r * u, Math.PI, 0); x.closePath(); const q = x.createLinearGradient(a - r * u, 0, a + r * u, 0); q.addColorStop(0, '#ffffff'); q.addColorStop(0.4, c); q.addColorStop(1, mix(c, INK, 0.45)); x.strokeStyle = INK; x.lineWidth = 6 * u; x.stroke(); x.fillStyle = q; x.fill(); for (let i = -1; i < 2; i++) { fx.disc(x, INK, a + i * r * 0.5 * u, sy - r * 0.38 * u, r * 0.17 * u); fx.disc(x, '#ffe88a', a + i * r * 0.5 * u, sy - r * 0.38 * u, r * 0.12 * u) } }; dome(sx - 78 * u, 46, '#8ac8ff'); dome(sx + 74 * u, 40, '#ffa8d0'); dome(sx, 76, '#c8a8ff'); fx.line(x, INK, 6 * u, sx, sy - 76 * u, sx, sy - 128 * u); fx.poly(x, INK, sx, sy - 132 * u, sx + 46 * u, sy - 118 * u, sx, sy - 100 * u); fx.poly(x, '#5affd8', sx + 3 * u, sy - 126 * u, sx + 36 * u, sy - 117 * u, sx + 3 * u, sy - 107 * u)
+    const mg = x.createLinearGradient(0, hz, 0, h); mg.addColorStop(0, '#d8c0f4'); mg.addColorStop(0.45, '#b49ae0'); mg.addColorStop(1, '#6a4ab0'); x.beginPath(); x.moveTo(-5, h); x.lineTo(-5, hz + 26 * u); x.quadraticCurveTo(w / 2, hz - 6 * u, w + 5, hz + 26 * u); x.lineTo(w + 5, h); x.closePath(); x.fillStyle = mg; x.fill()
+    for (let i = 0; i < 26; i++) { const q = hash(i + 5) ** 1.3, b = lerp(hz + 34 * u, h, q), a = hash(i + 31) * w, r = (10 + hash(i + 77) * 46) * (0.35 + q) * u; if (Math.abs(a - w / 2) < w * 0.3 && q < 0.7) continue; fx.oval(x, '#ecdcff', a, b + r * 0.1, r, r * 0.34); fx.oval(x, '#7a5ac0', a, b, r * 0.95, r * 0.3); fx.oval(x, '#9478d4', a, b + r * 0.08, r * 0.8, r * 0.2) }
+  }, Math.min(2, devicePixelRatio || 1)); back.key = `${w}x${h}`; back.hz = hz
+}
+const COL = { teal: ['#5affd8', '#d8fff6', '#1ab8d8'], fat: ['#ff9a3a', '#fff0c8', '#ff4d6a'], ice: ['#c8e8ff', '#ffffff', '#8ab8ff'], pink: ['#ff6ad0', '#ffe0f6', '#a84af0'] }
+/** The rope as seen from the front. Half a turn is behind us, half in front. */
+function line(x, cx, gy, W, K, a, flip) {
+  const th = a * TAU, Rr = 214, up = (1 - Math.cos(th)) / 2, z = Math.sin(th) * (flip ? -1 : 1), hand = 74, pts = []; for (let i = 0; i <= 22; i++) { const u = i / 11 - 1, bow = 1 - Math.abs(u) ** 2.7, y = hand + (up * Rr - 0 - hand + 2) * bow; pts.push([cx + u * W, gy - y * K + z * 34 * K * bow]) } return pts
+}
+const path = (x, pts) => { x.beginPath(); x.moveTo(...pts[0]); for (let i = 1; i < pts.length - 1; i++) x.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2); x.lineTo(...pts[pts.length - 1]) }
+function comet(x, R, j, cx, gy, W, K, S, t, P) {
+  const c = R.ice || R.was ? COL.ice : R.p?.fat ? COL.fat : j ? COL.pink : COL.teal, fat = R.p?.fat ? 2.3 : 1, fade = R.end ? clamp(1 - R.end / 0.7, 0, 1) : 1; x.save(); x.lineCap = x.lineJoin = 'round'; x.globalCompositeOperation = 'lighter'; for (let i = 7; i > 0; i--) { const o = rope(S, j, t - i * 0.02 * (fat > 1 ? 1.7 : 1)); if (!o) continue; path(x, line(x, cx, gy, W, K, o.a, o.p?.back && o.was)); x.globalAlpha = 0.13 * (1 - i / 8) * fade * 1.6; x.strokeStyle = c[2]; x.lineWidth = (24 - i * 1.6) * K * fat; x.stroke() }
+  x.globalCompositeOperation = 'source-over'; const L = line(x, cx, gy, W, K, R.a, R.p?.back && R.was); x.globalAlpha = 0.3 * fade; path(x, L); x.strokeStyle = c[0]; x.lineWidth = 24 * K * fat; x.stroke(); x.globalAlpha = fade; x.strokeStyle = c[0]; x.lineWidth = 11 * K * fat; x.stroke(); x.strokeStyle = c[1]; x.lineWidth = 5 * K * fat; x.stroke(); const m = L[11]; fx.glow(x, c[1], ...m, 46 * K * fat, 0.8); fx.star?.(x, c[1], ...m, 9 * K * fat, t * 3); x.restore(); if (Math.random() < 0.7 * fade) { const q = L[Math.floor(kit.rand(3, 20))]; P.fx.add({ x: q[0], y: q[1], vx: kit.rand(-30, 30), vy: kit.rand(-20, 50), r: kit.rand(1.4, 3.4) * K, c: c[Math.floor(Math.random() * 2)], life: 0.6 }) }
+}
+function bot(x, a, y, K, side, hand, t, hot) { // a robot that turns the rope
+  x.save(); x.translate(a, y); x.scale(K, K); x.lineCap = x.lineJoin = 'round'; fx.oval(x, 'rgba(26,18,70,.3)', 0, 2, 44, 12); fx.round(x, -34, -18, 68, 20, 10); fill(x, '#4a3a8a', 7); for (const q of [-20, 0, 20]) { fx.disc(x, INK, q, -8, 7); fx.disc(x, '#c8b8f0', q, -8, 4) } fx.round(x, -25, -84, 50, 66, 13); const g = x.createLinearGradient(-25, 0, 25, 0); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#a8a0e0'); fill(x, g, 7); fx.round(x, -13, -50, 26, 18, 5); fill(x, '#ffd23a', 4); for (let i = 0; i < 3; i++) fx.line(x, INK, 2.6, -8 + i * 8, -46, -8 + i * 8, -37)
+  fx.round(x, -29, -128, 58, 42, 17); fill(x, '#ffffff', 7); fx.round(x, -21, -120, 42, 25, 11); x.fillStyle = INK; x.fill(); const e = hot ? '#ff6a5a' : '#5affd8'; for (const s of [-1, 1]) { fx.disc(x, e, s * 9 - side * 2, -108, 5); fx.disc(x, '#ffffff', s * 9 - side * 2 - 1.4, -110, 1.6) } fx.line(x, INK, 5, 0, -128, 0, -143); fx.disc(x, INK, 0, -147, 8); fx.disc(x, Math.sin(t * 6) > 0 ? '#ff6ad0' : '#ffd23a', 0, -147, 5); x.restore(); const sx = a - side * 24 * K, sy = y - 62 * K; for (const [w, c] of [[16, INK], [9, '#ffd23a']]) { x.strokeStyle = c; x.lineWidth = w * K; x.lineCap = 'round'; x.beginPath(); x.moveTo(sx, sy); x.lineTo(...hand); x.stroke() } fx.disc(x, INK, ...hand, 11 * K); fx.disc(x, '#ffffff', ...hand, 7.4 * K)
+}
+function draw(x, P, S) {
+  const { V, time } = P, w = V.w, h = V.h, tall = h > w * 1.05; if (!back || back.key !== `${w}x${h}`) size(w, h); const [sx, sy] = fx.shake(1 / 60, 14), t = S.t; x.drawImage(back, 0, 0, w, h); x.translate(sx, sy)
+  for (let i = 0; i < 9; i++) { const a = hash(i + 14) * w, b = hash(i + 44) * back.hz * 0.8, u = 0.5 + 0.5 * Math.sin(time * 2.4 + i * 2); x.globalAlpha = u; fx.line(x, '#ffffff', 1.6, a - 6 * u, b, a + 6 * u, b); fx.line(x, '#ffffff', 1.6, a, b - 6 * u, a, b + 6 * u) } x.globalAlpha = 1
+  const n = S.n, K = Math.min(w / (tall ? 118 + n * 84 : 760), (h - 150) / (tall ? 360 : 380), 1.7), gy = tall ? h * 0.66 : h - 78 - 26 * K, cx = w / 2, W = Math.min(w / 2 - 34 * K, (150 + n * 46) * K)
+  // classmates watching from the rim
+  const rim = back.hz + 30 * clamp(Math.max(w, h * 0.8) / 1200, 0.6, 1.25); for (let i = 0; i < 9; i++) { const a = w * (0.3 + (i / 8) * 0.66), b = rim + Math.sin(i * 2.2) * 3, k = K * 0.27, up = Math.abs(Math.sin(time * 3 + i * 1.3)) * 7 * K * 0.6; x.save(); x.translate(a, b - up); x.scale(k, k); fx.oval(x, INK, 0, -26, 34, 36); fx.oval(x, ['#8affb0', '#ffb86a', '#8ac8ff', '#ff9ad8'][i % 4], 0, -26, 28, 30); const e = i % 3; for (let j = 0; j <= e; j++) { const q = (j - e / 2) * 17; fx.disc(x, '#ffffff', q, -34, 9); fx.disc(x, INK, q, -34, 5) } x.strokeStyle = INK; x.lineWidth = 5; x.beginPath(); x.arc(0, -20, 8, 0.2, Math.PI - 0.2); x.stroke(); x.restore() }
+  // the mat, then ropes behind, people, ropes in front
+  fx.oval(x, 'rgba(26,18,70,.24)', cx, gy + 7 * K, W * 0.92, 32 * K); fx.oval(x, '#5a40b0', cx, gy + 2 * K, W * 0.9, 29 * K); fx.oval(x, '#7a5ad0', cx, gy, W * 0.86, 25 * K); x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2.5 * K; x.setLineDash([12 * K, 9 * K]); x.beginPath(); x.ellipse(cx, gy, W * 0.78, 21 * K, 0, 0, TAU); x.stroke(); x.setLineDash([])
+  const T = S.t < 0 ? Math.max(-9, S.t) : S.t, ropes = [0, 1].map((j) => rope(S, j, T)).map((R, j) => (S.done !== undefined && S.t > S.done + 0.1 ? null : R && { ...R, j, front: Math.sin(R.a * TAU) * (R.p?.back && R.was ? -1 : 1) >= 0 && !(R.a > 0.94 || R.a < 0.0) })), th = (ropes[0]?.a ?? 0.25) * TAU
+  const soon = S.quake.find((q) => q.t > t && q.t - t < 1); for (const s of [-1, 1]) { const a = cx + s * W, hh = [a, gy - 74 * K]; bot(x, cx + s * (W + (tall ? 6 : 34) * K), gy + 4 * K, K * 0.78, s, [hh[0] + Math.sin(th) * 5 * K, hh[1] - (1 - Math.cos(th)) * 10 * K], time, soon || S.heavy) }
+  // a shadow shows where the comet will be
+  for (const R of ropes) if (R) { const z = Math.sin(R.a * TAU) * (R.p?.back && R.was ? -1 : 1), near = (1 + Math.cos(R.a * TAU)) / 2; x.globalAlpha = 0.12 + near * 0.4; fx.oval(x, INK, cx, gy + z * 22 * K, W * 0.76, (3 + near * 3) * K); x.globalAlpha = 1 }
+  for (const R of ropes) if (R && !R.front) comet(x, R, R.j, cx, gy, W, K, S, T, P)
+  const gap = Math.min((W * 1.36) / Math.max(1, n), 118 * K); S.p.forEach((p, i) => jumper(x, P, S, p, cx + (i - (n - 1) / 2) * gap, gy, K * (n > 2 ? 0.8 : 0.92), time, t))
+  for (const R of ropes) if (R && R.front) comet(x, R, R.j, cx, gy, W, K, S, T, P)
+  if (S.heavy || soon) { x.globalAlpha = S.heavy ? 0.2 : 0.09 + 0.06 * Math.sin(time * 9); x.fillStyle = '#ff2a4a'; x.fillRect(-20, -20, w + 40, h + 40); x.globalAlpha = 1; for (let i = 0; i < (S.heavy ? 9 : 0); i++) { const u = (time * 1.3 + i * 0.37) % 1, a = hash(i + 6) * w; x.globalAlpha = 0.5 * Math.sin(u * Math.PI); fx.line(x, '#ffb0a0', 3 * K, a, h * (0.2 + u * 0.4), a, h * (0.26 + u * 0.4)) } x.globalAlpha = 1 }
+  P.fx.draw(x); if (!S.demo) {
+    const s = Math.min(25, w * 0.055), say = (text, y, c) => { x.font = `${s}px GameFont`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = s * 0.3; x.strokeStyle = INK; x.strokeText(text, cx, y); x.fillStyle = c; x.fillText(text, cx, y) }, y0 = tall || S.n > 2 ? 84 : 36
+    if (S.rival >= 0) { const left = S.total - S.i, W2 = Math.min(w * 0.6, 320), q = S.i / S.total; say(left > 0 ? `${S.p[S.rival].c.name.split(' ').pop()} tires in ${left}` : 'Out of breath!', y0, '#b8fff0'); fx.round(x, cx - W2 / 2 - 3, y0 + 9, W2 + 6, 14, 7); x.fillStyle = INK; x.fill(); fx.round(x, cx - W2 / 2, y0 + 12, Math.max(8, W2 * (1 - q)), 8, 4); x.fillStyle = '#5affd8'; x.fill() } else say(`${S.i} ${S.i === 1 ? 'turn' : 'turns'}`, y0, '#b8fff0')
+    if ((P.M?.rung === 0 || P.M?.rung === undefined) && S.t < 5 && S.round === 1) say(fx.touch ? 'Tap to hop, hold to float' : 'Space or click: tap to hop, hold to float', y0 + s * 2.3, '#ffffff')
+  }
+  fx.vignette(x, w, h, '#0c0630', 0.45)
+}
+function jumper(x, P, S, p, a, y, k, time, t) {
+  const [, py0] = P.draws(S, p.i), py = Math.max(0, p.out !== undefined ? 0 : py0) * k * 1.25, bad = t - p.bad, gone = p.out !== undefined, win = S.done !== undefined && S.win === p.i, big = p.c.size ?? 1; fx.oval(x, 'rgba(26,18,70,.34)', a, y + 2 * k, (30 - py * 0.1) * k, (9 - py * 0.03) * k); x.strokeStyle = P.seats[p.i]; x.lineWidth = 4 * k; x.beginPath(); x.ellipse(a, y + 2 * k, 37 * k, 12 * k, 0, 0, TAU); x.stroke(); const flick = bad < 0.9 && bad > 0 && !gone && Math.sin(time * 40) > 0.2; x.save(); x.globalAlpha = gone ? 0.5 : flick ? 0.4 : 1; x.translate(a + (bad < 0.35 && bad >= 0 ? Math.sin(time * 60) * 5 * k : 0), y - py); x.scale(k * big, k * big); if (gone) { x.translate(0, -4); x.scale(1, 0.94) } pal(x, p.c, { t: time + p.i * 1.3, pose: win ? 'cheer' : gone || (bad < 0.8 && bad >= 0) ? 'sad' : 'idle', air: clamp(py / (26 * k), 0, 1), squash: gone ? 0 : p.sq }); x.restore()
+  const nr = t - p.near; if (nr >= 0 && nr < 0.55) { const u = nr / 0.55; for (let i = 0; i < 6; i++) { const q = (i / 6) * TAU + 0.4, r = (20 + u * 50) * k; x.globalAlpha = 1 - u; fx.star ? fx.star(x, '#fff3a0', a + Math.cos(q) * r, y - 14 * k + Math.sin(q) * r * 0.5, 7 * k * (1 - u * 0.5), q) : fx.disc(x, '#fff3a0', a + Math.cos(q) * r, y - 14 * k + Math.sin(q) * r * 0.5, 4 * k) } x.globalAlpha = 1 }
+  if (!S.demo) for (let i = 0; i < 3; i++) { const on = i < p.hp && !gone, hx = a + (i - 1) * 25 * k, hy = y + 34 * k, r = 9.5 * k; x.beginPath(); x.moveTo(hx, hy + r); x.bezierCurveTo(hx - r * 1.7, hy - r * 0.1, hx - r * 0.95, hy - r * 1.4, hx, hy - r * 0.45); x.bezierCurveTo(hx + r * 0.95, hy - r * 1.4, hx + r * 1.7, hy - r * 0.1, hx, hy + r); x.closePath(); fill(x, on ? '#ff5a8a' : 'rgba(26,18,70,.5)', r * 0.6) } if (!S.demo && !gone && p.close > 0) for (let i = 0; i < p.close; i++) fx.disc(x, '#fff3a0', a + (i - 2) * 11 * k, y + 51 * k, 3.4 * k)
+}
+
+/* ---------- between matches there is an ordinary tune; in a match the comet plays ---------- */
+const TUNE = [0, , 4, , 7, , 12, , 11, , 7, , 9, , , , 5, , 9, , 12, , 16, , 14, , 11, , 7, , , ,]
+function beat(s, t, play, P) {
+  const i = s % 32, r = [0, 5, -3, -5][Math.floor(s / 8) % 4], live = P.S && !P.S.demo && P.S.t > 0 && P.S.done === undefined && !kit.open(); if (live) { if (s % 8 === 0) for (const q of [-12, 0, 7]) play({ f: fx.hz(q - 9), d: 1.4, type: 'sine', v: 0.028, t }); return }
+  if (s % 8 === 0) { play({ f: fx.hz(r - 21), d: 0.8, type: 'triangle', v: 0.17, t }); for (const q of [4, 7, 11]) play({ f: fx.hz(r - 9 + q), d: 0.9, type: 'sine', v: 0.035, t }) } if (s % 4 === 2) play({ n: true, d: 0.03, v: 0.035, f: 6500, type: 'highpass', t }); if (s % 2 === 0) play({ f: fx.hz(r + [0, 7, 12, 16][(s / 2) % 4] - 9), d: 0.14, type: 'triangle', v: 0.035, t }); const n = TUNE[i]; if (n !== undefined) { play({ f: fx.hz(n + 3), d: 0.4, type: 'triangle', v: 0.08, t }); play({ f: fx.hz(n + 15), d: 0.3, type: 'sine', v: 0.03, t: t + 0.12 }) }
+}
+
+party({
+  slug: 'comet-skip', title: 'Comet Skip', tagline: 'Recess, on the moon. The rope is a comet.', cup: 'The Recess Cup', cup2: 'After-School Finals', coach: 'Nurse Nebula', go: 'Skip!', button: 'Hop', accent: '#5affd8', ink: INK, barColor: '#33238a', stick: false,
+  tiers: [{ from: 0, name: 'The Schoolyard' }, { from: 3, name: 'The Dark Side' }, { from: 6, name: 'The Comet Court' }],
+  prize: 'Champion of recess', prize2: 'The comet knows your name', ending: 'Queen Vesper hands you the end of the rope. It is warm, and it hums.',
+  how: ['Press Space, click or tap just before the comet reaches your feet.', 'A tap is a short hop. Hold to float for longer.', 'Teal: hop. Orange is fat, so hold. White has stopped at the top, so wait. Pink means there are two.', 'Three touches and you are out. Jump at the last moment for a star; five stars win back a heart.', 'On the ladder, stay in until your rival is out of breath. Two rounds win the match.', 'With friends, the last one skipping wins.'],
+  cast: CAST, sync: ['hp', 'bad', 'near', 'close', 'pts'], limit: 170, make, step, think, draw, beat, bpm: 112, size: () => { back = null },
+  read: (P) => ({ x: 0, y: 0, a: P.input.held || P.hit() ? 1 : 0 }),
+  portrait: (x, c, o) => pal(x, c, { ...o, look: o.pose === 'taunt' ? 0.6 : 0.2 }),
+  onOut: (P, S) => { if (!S.demo) P.slow(0.45, 0.35) },
+  over: (S, P) => P.alive(S).length <= 1, extra: (S, i) => clamp((S.p[i].hp ?? 0) * 210 + ((S.p[i].pts - S.i) / Math.max(1, S.i)) * 740, 0, 1000),
+})
+</script>
+</body>
+</html>

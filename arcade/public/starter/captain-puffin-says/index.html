@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Captain Puffin Says</title>
+<meta name="claude:search" content="Copy-the-captain reaction game for one to four players. A ship full of seabirds and sea creatures follows flag signals: left, right, up and down. Watch for bluffs, red flags that mean the opposite, and signals to remember. Beat eight captains in turn, or play online with a room code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Lettering: Titan One by Rodrigo Fuenzalida, SIL Open Font License 1.1 -->
+<style>
+@font-face { font-family: GameFont; src: url(font.woff2) format("woff2"); font-display: block }
+:root { --bg: #1378b8; --fg: #ffffff; --title: #fff3c4; --veil: rgb(10 58 110 / .46); --deep: rgb(10 48 98 / .88); --btn: #ffcf33; --btn-fg: #14305c; --alt: rgb(20 74 140 / .95); --card: rgb(255 255 255 / .18); --card-on: rgb(255 255 255 / .4) }
+body .title { background: linear-gradient(rgb(10 58 110 / 0), rgb(10 58 110 / .5)) }
+body .title h1 { font-size: clamp(44px, min(19vmin, 13.5vw), 158px); color: #fff; text-shadow: 0 3px 0 #ff5a4d, 0 7px 0 #c22a3e, 0 11px 0 #14305c, 0 20px 34px rgb(5 30 70 / .7); line-height: .96; max-width: 9em; margin-inline: auto }
+body .title p { text-shadow: 0 2px 8px rgb(5 30 70 / .95); font-weight: 600 }
+</style>
+</head>
+<body>
+<script src="kit.js"></script>
+<script src="fx.js"></script>
+<script src="party.js"></script>
+<script>
+const { TAU, clamp, lerp } = kit, { mix, a: al, hash } = fx
+const INK = '#14264a', DIRS = ['L', 'R', 'U', 'D'], BACK = { L: 'R', R: 'L', U: 'D', D: 'U' }
+const ARMS = { idle: [38, 38], ready: [58, 58], L: [96, 12], R: [12, 96], U: [166, 166], D: [-14, -14], cheer: [150, 150], sad: [6, 6], taunt: [60, 60] }
+const fill = (x, c, w) => { x.lineJoin = 'round'; if (w) { x.strokeStyle = INK; x.lineWidth = w; x.stroke() } x.fillStyle = c; x.fill() }
+
+/* ---------- a crew with two flags each ---------- */
+function flag(x, red, wave) { // held at 0,0, pole going down the arm's direction
+  fx.line(x, INK, 7, 0, -10, 0, 50); fx.line(x, '#e8c48a', 3.4, 0, -10, 0, 50); x.beginPath(); x.moveTo(0, 14); x.quadraticCurveTo(16, 10 + wave * 3, 34, 14 + wave * 2); x.lineTo(34, 47 + wave * 2); x.quadraticCurveTo(16, 43 + wave * 3, 0, 47); x.closePath(); fill(x, red ? '#ff3b4e' : '#ffd21f', 6); x.beginPath(); x.moveTo(0, 14); x.quadraticCurveTo(16, 10 + wave * 3, 34, 14 + wave * 2); x.lineTo(0, 47); x.closePath(); x.fillStyle = red ? '#ffffff' : '#ff4d3a'; x.fill()
+}
+/** Everyone wears the striped shirt. arms = [left, right] in degrees from hanging down. About 116 tall, feet at 0,0. */
+function sailor(x, c, o = {}) {
+  const { t = 0, pose = 'idle', look = 0, red, squint } = o, arms = o.arms ?? ARMS[pose] ?? ARMS.idle, down = o.duck ?? (pose === 'D' ? 1 : 0), lean = o.lean ?? (pose === 'L' ? -1 : pose === 'R' ? 1 : 0), hop = pose === 'cheer' ? Math.abs(Math.sin(t * 6)) * 12 : pose === 'U' ? 5 : 0, sad = pose === 'sad'
+  x.save(); x.lineCap = x.lineJoin = 'round'; x.translate(0, -hop); for (const s of [-1, 1]) { fx.line(x, INK, 9, s * 11, -14, s * 12, -5); fx.line(x, c.foot, 4.6, s * 11, -14, s * 12, -5); x.beginPath(); x.moveTo(s * 12 - 11, 1); x.quadraticCurveTo(s * 12, -11, s * 12 + 11, 1); x.closePath(); fill(x, c.foot, 5) }
+  x.scale(1 + down * 0.13, 1 - down * 0.17 + Math.sin(t * 3) * 0.008); x.rotate(lean * 0.13 + (pose === 'cheer' ? Math.sin(t * 12) * 0.05 : 0))
+  if (c.back) c.back(x, t)
+  const arm = (s) => { const a = (arms[s < 0 ? 0 : 1] * Math.PI) / 180, sx = s * 23, sy = -52, L = 30, ex = sx + s * Math.sin(a) * L, ey = sy + Math.cos(a) * L; for (const [w, col] of [[18, INK], [11.5, c.arm]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(sx - s * 4, sy); x.quadraticCurveTo(sx + s * Math.sin(a) * 12 + s * 3, sy + Math.cos(a) * 12, ex, ey); x.stroke() } if (o.empty) return; x.save(); x.translate(ex, ey); x.scale(s, 1); x.rotate(-a); flag(x, red, Math.sin(t * 7 + s)); x.restore(); fx.disc(x, INK, ex, ey, 8.4); fx.disc(x, c.arm, ex, ey, 5.6) }
+  const front = (s) => arms[s < 0 ? 0 : 1] < 20; for (const s of [-1, 1]) if (!front(s)) arm(s)
+  x.beginPath(); x.ellipse(0, -40, 30, 31, 0, 0, TAU); fill(x, '#ffffff', 8); x.save(); x.beginPath(); x.ellipse(0, -40, 30, 31, 0, 0, TAU); x.clip(); x.fillStyle = c.shirt; for (let i = 0; i < 4; i++) x.fillRect(-40, -56 + i * 13, 80, 6.5); fx.oval(x, al(INK, 0.16), 16, -28, 24, 34); x.restore()
+  for (const s of [-1, 1]) if (front(s)) arm(s)
+  x.translate(0, -82); if (sad) x.rotate(0.1); HEADS[c.head](x, c, { t, look, pose, sad, squint, blink: Math.sin(t * 1.9 + c.s) > 0.985 }); x.restore()
+}
+/** Two eyes, whatever the mood. */
+function eyes(x, c, o, gap, y, r = 8) { for (const s of [-1, 1]) { const ex = s * gap + o.look * 3; if (o.pose === 'cheer' || o.blink || o.squint) { x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); o.squint ? (x.moveTo(ex - 7, y - 3), x.lineTo(ex + 6 * -s * 0.2, y + 1), x.lineTo(ex - 7, y + 5)) : x.arc(ex, y + 2, r * 0.75, Math.PI + 0.2, -0.2); x.stroke(); continue } fx.oval(x, INK, ex, y, r + 2.4, r + 3.4); fx.oval(x, '#ffffff', ex, y, r, r + 1); fx.disc(x, INK, ex + o.look * 2.4, y + 0.6, r * 0.6); fx.disc(x, '#ffffff', ex + o.look * 2.4 - 1.7, y - 2, r * 0.24); if (o.pose === 'taunt' || (c.mean && !o.sad)) fx.line(x, INK, 5, ex + s * 9, y - 14, ex - s * 6, y - 8); if (o.sad) fx.line(x, INK, 4, ex + s * 9, y - 9, ex - s * 5, y - 14) } }
+const cap = (x, y, c, w = 1) => { x.save(); x.translate(0, y); x.scale(w, 1); x.beginPath(); x.ellipse(0, -9, 28, 11, 0, 0, TAU); fill(x, '#ffffff', 6); fx.round(x, -20, -7, 40, 11, 4); fill(x, c, 5); x.restore() }
+const big = (x, y) => { x.beginPath(); x.moveTo(-31, y); x.quadraticCurveTo(-42, y - 27, 0, y - 29); x.quadraticCurveTo(42, y - 27, 31, y); x.closePath(); fill(x, '#ffffff', 6); fx.round(x, -27, y - 8, 54, 12, 4); fill(x, '#1f3f7a', 5); x.beginPath(); x.ellipse(0, y + 5, 27, 6, 0, 0, Math.PI); fill(x, INK, 3); fx.disc(x, INK, 0, y - 13, 9); fx.disc(x, '#ffd21f', 0, y - 13, 6.4); fx.line(x, INK, 2.4, 0, y - 17, 0, y - 9); fx.line(x, INK, 2.4, -3, y - 14, 3, y - 14) }
+const HEADS = {
+  puffin: (x, c, o) => { x.beginPath(); x.ellipse(0, 0, 30, 27, 0, 0, TAU); fill(x, c.c1, 8); for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 13, 2, 15, 18, s * 0.2, 0, TAU); x.fillStyle = '#ffffff'; x.fill() } eyes(x, c, o, 13, -1); for (const s of [-1, 1]) fx.poly(x, '#ff8a3a', s * 21, -9, s * 25, 4, s * 17, 7); const l = o.look * 4; x.beginPath(); x.moveTo(l - 10, 0); x.quadraticCurveTo(l, -13, l + 10, 0); x.quadraticCurveTo(l + 9, 15, l, 23); x.quadraticCurveTo(l - 9, 15, l - 10, 0); x.closePath(); fill(x, '#ff6a2c', 5); x.save(); x.clip(); x.fillStyle = '#2c4a8a'; x.fillRect(l - 14, -12, 28, 10); x.fillStyle = '#ffd21f'; x.fillRect(l - 14, -2, 28, 4); x.restore(); if (o.pose === 'cheer' || o.sad) fx.line(x, INK, 2.6, l - 6, o.sad ? 13 : 9, l + 6, o.sad ? 13 : 9); c.boss ? big(x, -19) : cap(x, -20, c.shirt) },
+  gull: (x, c, o) => { x.beginPath(); x.ellipse(0, 0, 28, 27, 0, 0, TAU); fill(x, '#ffffff', 8); for (const s of [-1, 1]) fx.oval(x, '#d8e4f4', s * 20, 10, 7, 9); eyes(x, c, o, 12, -3); const l = o.look * 5; x.beginPath(); x.moveTo(l - 11, 5); x.quadraticCurveTo(l, -5, l + 11, 5); x.quadraticCurveTo(l + 8, 21, l + 1, 25); x.quadraticCurveTo(l - 8, 20, l - 11, 5); x.closePath(); fill(x, '#ffc02c', 5); fx.disc(x, '#ff4d3a', l + 1, 17, 3.4); fx.line(x, INK, 2.6, l - 9, 9, l + 9, 9); x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.moveTo(-2, -26); x.quadraticCurveTo(-4, -40, 7, -40); x.moveTo(4, -26); x.quadraticCurveTo(6, -36, 15, -34); x.stroke() },
+  octo: (x, c, o) => { x.beginPath(); x.ellipse(0, -10, 33, 35, 0, 0, TAU); const g = x.createRadialGradient(-10, -26, 4, 0, -8, 44); g.addColorStop(0, mix(c.c1, '#ffffff', 0.45)); g.addColorStop(1, c.c1); fill(x, g, 8); for (const [a, b, r] of [[-18, -30, 5], [14, -34, 4], [22, -20, 3]]) fx.disc(x, mix(c.c1, '#ffffff', 0.4), a, b, r); eyes(x, c, o, 13, 0, 9); for (const s of [-1, 1]) fx.oval(x, al('#ff3b6e', 0.5), s * 22, 12, 6, 4); x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); o.sad ? x.arc(0, 22, 6, Math.PI + 0.3, -0.3) : x.arc(0, 11, 7, 0.3, Math.PI - 0.3); x.stroke(); for (const s of [-1, 1]) fx.poly(x, INK, s * 3 + 9, -43, s * 18 + 9, -53, s * 18 + 9, -34); for (const s of [-1, 1]) fx.poly(x, '#ffd21f', s * 5 + 9, -43, s * 15 + 9, -49, s * 15 + 9, -38) },
+  otter: (x, c, o) => { for (const s of [-1, 1]) { fx.disc(x, INK, s * 24, -15, 10); fx.disc(x, c.c1, s * 24, -15, 7) } x.beginPath(); x.ellipse(0, 0, 32, 27, 0, 0, TAU); fill(x, c.c1, 8); fx.oval(x, '#ffe9cc', o.look * 4, 9, 20, 14); eyes(x, c, o, 14, -5, 7); fx.oval(x, INK, o.look * 5, 3, 7, 5); x.strokeStyle = INK; x.lineWidth = 3.6; x.beginPath(); if (o.sad) x.arc(0, 20, 6, Math.PI + 0.3, -0.3); else { x.arc(-5, 10, 5, 0.1, Math.PI - 0.1); x.moveTo(10, 10); x.arc(5, 10, 5, 0.1, Math.PI - 0.1) } x.stroke(); for (const s of [-1, 1]) for (const a of [-3, 3]) fx.line(x, INK, 2, s * 18, 8 + a * 0.4, s * 32, 6 + a * 1.6); cap(x, -19, c.shirt, 0.86) },
+  crab: (x, c, o) => { for (const s of [-1, 1]) { fx.line(x, INK, 9, s * 13, -10, s * 15, -28); fx.line(x, c.c1, 4.6, s * 13, -10, s * 15, -28) } x.beginPath(); x.ellipse(0, 3, 38, 23, 0, 0, TAU); const g = x.createLinearGradient(0, -20, 0, 26); g.addColorStop(0, mix(c.c1, '#ffffff', 0.3)); g.addColorStop(1, c.c1); fill(x, g, 8); eyes(x, c, o, 15, -32, 9); for (const s of [-1, 1]) fx.oval(x, al('#ffffff', 0.4), s * 25, 2, 5, 3); x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); o.sad ? x.arc(0, 18, 9, Math.PI + 0.3, -0.3) : x.arc(0, 2, 11, 0.3, Math.PI - 0.3); x.stroke(); fx.poly(x, INK, -28, -14, 28, -14, 34, -5, -34, -5); fx.poly(x, '#1f8a8a', -26, -12, 26, -12, 29, -7, -29, -7) },
+  walrus: (x, c, o) => { x.beginPath(); x.ellipse(0, -2, 35, 30, 0, 0, TAU); fill(x, c.c1, 8); eyes(x, c, o, 14, -12, 6.6); const tw = o.pose === 'twitch' ? Math.sin(o.t * 70) * 3 : 0; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 6, 14); x.lineTo(s * 9, 38); x.lineTo(s * 15, 14); x.closePath(); fill(x, '#fff6e0', 4.5) } for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 13, 8 + tw * s, 17, 13, s * 0.14, 0, TAU); fill(x, '#f4d8c4', 5); for (const [a, b] of [[8, 4], [15, 7], [11, 12]]) fx.disc(x, INK, s * a, b + tw * s, 1.7) } fx.oval(x, INK, 0, -1, 7, 5); if (o.sad) fx.line(x, '#7ad0ff', 4, 20, -4, 21, 4); big(x, -25) },
+  seal: (x, c, o) => { x.beginPath(); x.ellipse(0, 0, 31, 28, 0, 0, TAU); const g = x.createRadialGradient(-9, -12, 4, 0, 0, 36); g.addColorStop(0, mix(c.c1, '#ffffff', 0.5)); g.addColorStop(1, c.c1); fill(x, g, 8); eyes(x, c, o, 13, -4, 9); for (const s of [-1, 1]) fx.oval(x, '#ffffff', s * 7 + o.look * 3, 11, 9, 7); fx.oval(x, INK, o.look * 4, 5, 6, 4.4); x.strokeStyle = INK; x.lineWidth = 3.4; x.beginPath(); o.sad ? x.arc(0, 22, 5, Math.PI + 0.3, -0.3) : x.arc(0, 14, 5, 0.3, Math.PI - 0.3); x.stroke(); for (const s of [-1, 1]) for (const a of [-2, 3]) fx.line(x, INK, 2, s * 14, 11 + a, s * 30, 9 + a * 2); if (c.hat !== false) big(x, -20) },
+}
+const CAST = [
+  { id: 'button', s: 1, head: 'puffin', name: 'Button', from: 'Cabin boy, since this morning', c1: '#3a4a7a', arm: '#3a4a7a', shirt: '#2f9ae8', foot: '#ff8a3a',
+    say: 'Um. Left! I mean, please go left?', again: 'I practiced on the mop.', win: 'I was the captain! Did you see?', lose: 'You were really good at that.', tips: ['Do what the captain does, on the same side of the screen.', 'Wait for the flags to move. Button always takes a breath first.', 'You have plenty of time. The bar under him shows how much.'], ai: {} },
+  { id: 'gary', s: 9, head: 'gull', name: 'Gary', from: 'Took your lunch. Yes, him', c1: '#ffffff', arm: '#c8d4e8', shirt: '#7a8ab8', foot: '#ffc02c',
+    say: 'Look, a chip! Ha. No chip.', again: 'There really is a chip this time.', win: 'Mine. Mine. Mine.', lose: 'Fine. Have your chip back.', tips: ['Half of what Gary does is a bluff. A bluff only goes halfway.', 'Watch his eyes. He squeezes them shut before every bluff.', 'If nothing moves all the way, do nothing at all.'], ai: { bluff: 0.42 } },
+  { id: 'octavia', s: 17, head: 'octo', name: 'Octavia', from: 'Hands of the ship. All of them', c1: '#e86ab8', arm: '#e86ab8', shirt: '#8a4ae8', foot: '#ff9ad0', back: (x, t) => { for (const s of [-1, 1]) for (const [w, c] of [[17, INK], [10, '#c84a9a']]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(s * 16, -20); x.quadraticCurveTo(s * 42, -14, s * 46, 2 + Math.sin(t * 3 + s) * 4); x.stroke() } },
+    say: 'So much to do, darling, and only eight arms.', again: 'I have learned to juggle.', win: 'You were watching the wrong one.', lose: 'I am all tied up.', tips: ['Only the yellow and red flags count. The handkerchiefs mean nothing.', 'Look at her shoulders, where the two real arms begin.', 'Let the handkerchiefs go past. The flags stay up longer.'], ai: { decoy: 1 } },
+  { id: 'morse', s: 25, head: 'otter', name: 'Morse', from: 'Radio room. Do not touch anything', c1: '#a8683a', arm: '#a8683a', shirt: '#1fa87a', foot: '#7a4428',
+    say: 'Dot, dash, dash. You got that? Good.', again: 'Longer message tonight. Ready?', win: 'Message not received.', lose: 'Loud and clear. Over and out.', tips: ['Morse shows the whole message first. Then it is your turn.', 'Say it out loud: “left, up, left”. It really helps.', 'You can answer as fast as you like. There is no need to keep his time.'], ai: { seq: 1 } },
+  { id: 'bess', s: 33, head: 'crab', name: 'Bosun Bess', from: 'Goes sideways. In everything', c1: '#ff5a3a', arm: '#ff5a3a', shirt: '#e8302c', foot: '#ff8a5a', mean: 1,
+    say: 'When I say left, you say right. Right?', again: 'When I say right, what is left?', win: 'Contrary beats clever.', lose: 'You are not not bad.', tips: ['Red and white flags mean the opposite: left is right, up is down.', 'Look at the color first and the arm second.', 'Say the color in your head: “red, so… right.”'], ai: { opp: 0.5 } },
+  { id: 'finn', s: 41, head: 'walrus', name: 'Admiral Finn', from: 'Commands a very large chair', c1: '#b8826a', arm: '#b8826a', shirt: '#1f3f7a', foot: '#8a5a4a',
+    say: 'Wait for it. Waaait for it.', again: 'I once waited eleven years.', win: 'Too soon, my boy. Too soon.', lose: 'Hrumph. Splendid patience.', tips: ['Finn holds his breath for as long as he likes. Move early and it counts against you.', 'His whiskers twitch just before he moves.', 'Look at the whiskers, not the flags.'], ai: { hold: 1, bluff: 0.12 } },
+  { id: 'twins', s: 49, head: 'seal', name: 'Flip & Flop', from: 'One of them is in charge', c1: '#8ab0d8', arm: '#8ab0d8', shirt: '#ff7a2c', foot: '#6a90c0',
+    say: 'I am the captain!  No, I am!', again: 'We have decided. We take turns!', win: 'We told you. He told you. I told you!', lose: 'It was his fault.  It was HIS fault.', tips: ['Follow the one with the captain’s hat. The other one is just waving.', 'They throw the hat across. Watch where it lands before you look at the flags.', 'Eyes on the hat, always. The flags are right below it.'], ai: { twin: 1, opp: 0.12 } },
+  { id: 'captain', s: 57, head: 'puffin', boss: 1, name: 'Captain Puffin', from: 'The one the ship is named after', c1: '#20284a', arm: '#20284a', shirt: '#c22a3e', foot: '#ff8a3a', mean: 1,
+    say: 'I say. You do. It is not complicated.', again: 'It has become complicated.', win: 'Swab the deck, sailor.', lose: 'Captain on deck! And it is you.', tips: ['He uses everything: bluffs, red flags, and two signals in a row.', 'He shuts his eyes before a bluff, just as Gary did. Who do you think taught whom?', 'Two signals in a row come after a double hop. Do both, in order.'], ai: { bluff: 0.2, opp: 0.24, two: 0.26, hold: 0.4 } },
+]
+
+/* ---------- the rules ---------- */
+function make(S, P, M) {
+  S.rival = S.demo ? -1 : M.players.findIndex((q) => q.rival); const A = S.rival >= 0 ? S.p[S.rival].c.ai : null, rung = M.rung ?? 0, hard = S.hard ? 1 : 0, r = S.rnd; S.items = []; let t = 1.1, hat = 0, last = ''
+  const n = A ? 13 + rung + hard * 2 : 90
+  for (let i = 0; i < n; i++) {
+    const q = A ? i / n : Math.min(1, i / 34), I = { t }; let d = DIRS[Math.floor(r() * 4)]; if (d === last && r() < 0.6) d = DIRS[Math.floor(r() * 4)]; last = d; I.seq = [d]
+    I.win = A ? 1.22 - rung * 0.055 - q * 0.22 - hard * 0.17 : 1.15 - q * 0.62; let gap = A ? 0.78 - rung * 0.028 - q * 0.16 - hard * 0.08 : 0.74 - q * 0.36; I.wind = 0.42
+    const bluff = A ? A.bluff ?? 0 : i > 3 ? 0.2 : 0, opp = A ? A.opp ?? 0 : i > 9 ? 0.18 : 0, two = A ? A.two ?? 0 : i > 6 ? 0.16 : 0
+    if (A?.seq) { const len = clamp(2 + Math.floor(i / 4) + hard, 2, 5); I.seq = Array.from({ length: len }, () => DIRS[Math.floor(r() * 4)]); I.show = 0.62 - hard * 0.1; I.memo = true; I.win = 0.9 + len * 0.62 - hard * 0.15; }
+    else if (i > 1 && r() < bluff) { I.bluff = true; I.win = 0.62 }
+    else if (r() < two) { let e = DIRS[Math.floor(r() * 4)]; if (e === d) e = BACK[d]; I.seq.push(e); I.show = 0.4; I.win += 0.45 }
+    if (!I.bluff && (i > 0 || !A) && r() < opp) I.opp = true
+    if (A?.hold && r() < A.hold) { I.wind = 0.35 + r() * 1.1; I.soon = true; if (A.hold === 1) I.win -= 0.03 }
+    if (A?.decoy) I.dec = [DIRS[Math.floor(r() * 4)], DIRS[Math.floor(r() * 4)]]; if (A?.twin) { if (r() < 0.55) hat = 1 - hat; I.hat = hat; I.other = BACK[d] === 'x' ? d : DIRS.filter((e) => e !== d)[Math.floor(r() * 3)]; gap += 0.12 }
+    if (A && n > 9 && A.seq && i >= 8) break
+    I.t = t + I.wind; I.go = I.memo ? I.t + I.seq.length * I.show + 0.1 : I.t; I.end = I.go + I.win; I.from = t; S.items.push(I); t = I.end + gap
+  }
+  S.i = 0; S.total = S.items.length; S.p.forEach((p) => { p.x = p.y = p.vx = p.vy = 0; p.hp = 3; p.arm = 'idle'; p.at = -9; p.k = 0; p.ok = 0; p.bad = -9; p.arms = [38, 38]; p.judged = -1; p.good = -9 }); S.cap = { arms: [38, 38], pose: 'idle' }
+}
+const want = (I, k) => (I.opp ? BACK[I.seq[k]] : I.seq[k])
+function step(S, dt, P) {
+  const I = S.items[S.i], t = S.t; if (!I) return
+  for (const p of S.p) {
+    if (p.i === S.rival || p.out !== undefined || !P.mine(p.i)) continue
+    if (p.item !== S.i) { p.item = S.i; p.k = 0; p.state = 0 }
+    if (p.in.d) {
+      const d = p.in.d; p.in.d = undefined; p.arm = d; p.at = t; if (p.i === P.me && !S.demo) kit.tone({ f: { L: 392, R: 494, U: 587, D: 330 }[d], d: 0.09, type: 'triangle', v: 0.18 }); if (p.state) continue
+      if (I.bluff) { if (t > I.t - 0.02 && t < I.end) wrong(P, S, p, 'Bluff!') } else if (t < I.go - 0.03) { if (I.memo ? t > I.t : I.soon && t > I.from + 0.12) wrong(P, S, p, 'Too soon!') } else if (d === want(I, p.k)) { p.k++; p.good = t; if (p.k >= I.seq.length) { p.state = 1; p.ok++; p.pts += 1 + Math.max(0, 1 - (t - I.go) / I.win) * 0.5; if (p.i === P.me && !S.demo) { kit.tone({ f: 880, d: 0.1, type: 'triangle', v: 0.12, at: 0.05 }); if (S.rival >= 0) S.p[S.rival].hurt = t } } } else wrong(P, S, p, I.opp ? 'Opposite!' : '')
+    }
+  }
+  if (t < I.end) return
+  for (const p of S.p) { if (p.i === S.rival || p.out !== undefined || !P.mine(p.i)) continue; if (!p.state) { if (I.bluff) { p.state = 1; p.ok++; p.pts += 1; if (p.i === P.me && S.rival >= 0) S.p[S.rival].hurt = t } else wrong(P, S, p, 'Too slow!') } if (p.hp <= 0) P.out(S, p.i, 'fish') }
+  S.i++; if (S.rival >= 0 && S.i >= S.total && P.alive(S).length > 1) P.out(S, S.rival, 'done')
+}
+function wrong(P, S, p, text) { if (p.state) return; p.state = -1; p.hp--; p.bad = S.t; if (S.demo) p.hp = 3; if (!S.demo) { kit.noise({ d: 0.12, v: 0.3, f: 900, to: 300, at: 0.16 }); kit.tone({ f: 220, to: 110, d: 0.25, type: 'square', v: 0.07, at: 0.16 }); if (p.i === P.me) { fx.kick(0.5); if (text) P.shout(text, { life: 0.8, c: '#ff9a8a', size: 0.7 }) } } }
+/** Crew members see the signal, take a moment, and usually get it right. */
+function think(P, S, i, who) {
+  const p = S.p[i], m = p.ai, I = S.items[S.i], none = { x: 0, y: 0, a: 0 }; if (!I || i === S.rival) return none; const L = who.lvl ?? 0.5
+  if (m.n !== S.i) { m.n = S.i; m.k = 0; const press = clamp(1.15 - I.win, 0, 0.7), slip = (1 - L) * 0.2 + press * 0.3 * (1.35 - L); m.fail = Math.random() < slip * (I.opp ? 1.35 : I.memo ? 0.55 * I.seq.length : I.seq.length > 1 ? 1.35 : 1); m.fool = I.bluff && Math.random() < slip * 1.9 + 0.03; m.early = I.soon && I.wind > 0.9 && Math.random() < slip * 0.4; m.t = (0.3 + (1 - L) * 0.24) * kit.rand(0.75, 1.35); m.bad = Math.floor(Math.random() * I.seq.length) }
+  if (m.done === S.i) return none
+  if (m.early && S.t > I.from + 0.7 && S.t < I.t - 0.1) { m.done = S.i; return { ...none, d: 'U' } }
+  if (I.bluff) { if (m.fool && S.t > I.t + m.t * 0.8) { m.done = S.i; return { ...none, d: I.seq[0] } } return none }
+  if (S.t < I.go + m.t + m.k * 0.24) return none; let d = want(I, m.k); if (m.fail && m.k === m.bad) d = DIRS.filter((e) => e !== d)[Math.floor(Math.random() * 3)]; m.k++; if (m.k >= I.seq.length) m.done = S.i; return { ...none, d }
+}
+
+/* ---------- hands ---------- */
+let queue = [], swipe = null, touchy = matchMedia('(pointer: coarse)').matches, pad = []
+const KEYS = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D' }
+const key = (P, code, down) => { if (down && KEYS[code]) queue.push(KEYS[code]) }
+function touch(P, what, px, py) {
+  if (what === 'down') { swipe = [px, py]; const b = pad.find((q) => Math.hypot(q.x - px, q.y - py) < q.r * 1.12); if (b) { queue.push(b.d); b.lit = 1; swipe = null } }
+  if (what === 'move' && swipe) { const dx = px - swipe[0], dy = py - swipe[1]; if (Math.hypot(dx, dy) > 30) { queue.push(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'L' : 'R') : dy < 0 ? 'U' : 'D'); swipe = null } }
+  if (what === 'up') swipe = null
+}
+const read = () => ({ x: 0, y: 0, a: 0, d: queue.shift() })
+
+/* ---------- painting ---------- */
+let back = null
+function size(w, h) {
+  back = fx.sheet(w, h, (x) => {
+    const hz = h * 0.47, g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#1f8fe0'); g.addColorStop(1, '#bdf0ff'); x.fillStyle = g; x.fillRect(0, 0, w, h); const u = Math.min(1.25, Math.max(0.62, Math.max(w, h * 0.8) / 1200)); fx.glow(x, '#fff7c4', w * 0.82, h * 0.13, 300 * u, 0.9); fx.disc(x, '#fffbe4', w * 0.82, h * 0.13, 42 * u)
+    for (let i = 0; i < 6; i++) { const cx = hash(i + 2) * w, cy = hz * (0.3 + hash(i + 9) * 0.62), s = (0.6 + hash(i) * 0.8) * u; for (const [a, b, r, c] of [[-60, 12, 34, 1], [-20, 0, 48, 1], [34, 4, 42, 1], [74, 16, 28, 1], [-40, -2, 32, 0], [-6, -14, 42, 0], [38, -8, 36, 0]]) fx.disc(x, c ? '#d8f0ff' : '#ffffff', cx + a * s, cy + b * s, r * s) }
+    const sg = x.createLinearGradient(0, hz, 0, h); sg.addColorStop(0, '#2fc0d8'); sg.addColorStop(0.4, '#1390c8'); sg.addColorStop(1, '#0c5a9a'); x.fillStyle = sg; x.fillRect(0, hz, w, h)
+    // the lighthouse on its rock
+    const lx = w > h ? w * 0.13 : w * 0.16, ly = hz + 26 * u, s = u * (w > h ? 1.2 : 0.86); for (const [a, b, r, c] of [[-70, 4, 44, '#4a5a7a'], [70, 6, 40, '#4a5a7a'], [0, 0, 60, '#5e6e90'], [-40, -10, 34, '#7484a8'], [30, -12, 30, '#7484a8']]) fx.oval(x, c, lx + a * s, ly + b * s, r * s * 1.3, r * s * 0.62); const W = (v) => (38 - v * 14) * s, H = 250 * s, at = (v) => ly - 16 * s - v * H; for (let i = 0; i < 6; i++) { const a = i / 6, b = (i + 1) / 6; fx.poly(x, i % 2 ? '#ffffff' : '#f2453d', lx - W(a), at(a), lx + W(a), at(a), lx + W(b), at(b), lx - W(b), at(b)); fx.poly(x, 'rgba(20,38,74,.14)', lx + W(a) * 0.3, at(a), lx + W(a), at(a), lx + W(b), at(b), lx + W(b) * 0.3, at(b)) } x.fillStyle = '#14264a'; x.fillRect(lx - 32 * s, at(1) - 7 * s, 64 * s, 9 * s); fx.glow(x, '#fff3a0', lx, at(1) - 24 * s, 90 * s, 0.9); x.fillStyle = '#fff3a0'; x.fillRect(lx - 17 * s, at(1) - 40 * s, 34 * s, 34 * s); for (const q of [-17, 0, 17]) fx.line(x, '#14264a', 3 * s, lx + q * s, at(1) - 40 * s, lx + q * s, at(1) - 6 * s); fx.poly(x, '#f2453d', lx - 26 * s, at(1) - 39 * s, lx + 26 * s, at(1) - 39 * s, lx, at(1) - 68 * s); fx.round(x, lx - 8 * s, ly - 48 * s, 16 * s, 30 * s, 8 * s); x.fillStyle = '#14264a'; x.fill()
+    for (let i = 0; i < 90; i++) { const b = lerp(hz + 6, h, hash(i + 70)), q = 0.3 + (b - hz) / h * 2; x.globalAlpha = 0.5; fx.oval(x, '#d8fbff', hash(i + 170) * w, b, (10 + hash(i) * 34) * q * u, 1.8 * q) } x.globalAlpha = 1
+  }, Math.min(2, devicePixelRatio || 1)); back.key = `${w}x${h}`
+}
+function deck(x, w, h, top, t) { // planks that run away from you, with a rail behind
+  const cx = w / 2; x.save(); x.beginPath(); x.moveTo(-40, h + 40); x.lineTo(-40, top + 70); x.quadraticCurveTo(cx, top - 20, w + 40, top + 70); x.lineTo(w + 40, h + 40); x.closePath(); const g = x.createLinearGradient(0, top, 0, h); g.addColorStop(0, '#d89a58'); g.addColorStop(0.5, '#f0bc78'); g.addColorStop(1, '#c8803e'); x.fillStyle = g; x.fill(); x.clip(); x.strokeStyle = 'rgba(110,56,30,.5)'; x.lineWidth = 3; for (let i = -12; i <= 12; i++) { x.beginPath(); x.moveTo(cx + i * w * 0.055, top - 20); x.lineTo(cx + i * w * 0.14, h + 40); x.stroke() } for (let i = 0; i < 40; i++) { const q = hash(i + 4), b = lerp(top + 20, h, q), a = (Math.floor(hash(i + 60) * 22) - 11) * w * lerp(0.055, 0.14, (b - top) / (h - top)); fx.disc(x, 'rgba(110,56,30,.55)', cx + a + 8, b, 2.6) } x.restore()
+  const rail = (dy, lw, c) => { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); x.moveTo(-40, top + 70 + dy); x.quadraticCurveTo(cx, top - 20 + dy, w + 40, top + 70 + dy); x.stroke() }; const at = (q) => { const u = q, y = (1 - u) ** 2 * (top + 70) + 2 * u * (1 - u) * (top - 20) + u * u * (top + 70); return [(1 - u) ** 2 * -40 + 2 * u * (1 - u) * cx + u * u * (w + 40), y] }; for (let i = 0; i <= 16; i++) { const [a, b] = at(i / 16); fx.line(x, INK, 11, a, b, a, b - 44); fx.line(x, '#ffffff', 6, a, b, a, b - 44) } rail(-46, 14, INK); rail(-46, 8, '#f2453d'); rail(0, 10, INK); rail(0, 5, '#ffffff'); void t
+  for (const q of [0.13, 0.87]) { const [a, b] = at(q), r = Math.min(34, w * 0.06); x.strokeStyle = INK; x.lineWidth = r * 0.72; x.beginPath(); x.arc(a, b - 18, r, 0, TAU); x.stroke(); for (let i = 0; i < 8; i++) { x.strokeStyle = i % 2 ? '#ffffff' : '#ff5a4d'; x.lineWidth = r * 0.5; x.beginPath(); x.arc(a, b - 18, r, (i / 8) * TAU, ((i + 1) / 8) * TAU); x.stroke() } }
+}
+const ease = (p, to, k = 0.34) => { p.arms[0] += (to[0] - p.arms[0]) * k; p.arms[1] += (to[1] - p.arms[1]) * k }
+/** What the captain is doing at this moment. */
+function signal(S, t) {
+  const I = S.items[S.i]; if (!I || t < I.from) return { pose: 'idle' }
+  if (t < I.t) return { pose: 'ready', squint: I.bluff, twitch: I.soon && t > I.t - 0.24, hop: I.seq.length > 1 && !I.memo, opp: I.opp }
+  if (I.bluff) { const u = t - I.t; return u < 0.13 ? { pose: I.seq[0], half: true, squint: true } : { pose: 'ready', back: true } }
+  const k = I.seq.length > 1 ? Math.floor((t - I.t) / I.show) : 0; if (k >= I.seq.length) return I.memo ? { pose: 'idle', turn: true } : { pose: I.seq[I.seq.length - 1], opp: I.opp }
+  if (I.seq.length > 1 && (t - I.t) % I.show > I.show * 0.78) return { pose: 'ready', opp: I.opp }; return { pose: I.seq[k], opp: I.opp, k }
+}
+const arrow = (x, cx, cy, r, d, c) => { x.save(); x.translate(cx, cy); x.rotate({ U: 0, R: Math.PI / 2, D: Math.PI, L: -Math.PI / 2 }[d]); x.beginPath(); x.moveTo(0, -r); x.lineTo(r * 0.9, r * 0.05); x.lineTo(r * 0.36, r * 0.05); x.lineTo(r * 0.36, r * 0.86); x.lineTo(-r * 0.36, r * 0.86); x.lineTo(-r * 0.36, r * 0.05); x.lineTo(-r * 0.9, r * 0.05); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = r * 0.34; x.stroke(); x.fillStyle = c; x.fill(); x.restore() }
+function draw(x, P, S) {
+  const { V, time } = P, w = V.w, h = V.h, tall = h > w * 1.05; if (!back || back.key !== `${w}x${h}`) size(w, h); const [sx, sy] = fx.shake(1 / 60, 14), t = S.t, roll = Math.sin(time * 0.7) * 0.012; x.save(); x.translate(w / 2, h / 2); x.rotate(-roll * 1.4); x.scale(1.05, 1.05); x.drawImage(back, -w / 2, -h / 2 + Math.sin(time * 0.7) * 5, w, h)
+  for (let i = 0; i < 3; i++) { const y = h * (-0.02 + i * 0.05); x.strokeStyle = ['rgba(255,255,255,.55)', 'rgba(255,255,255,.4)', 'rgba(255,255,255,.3)'][i]; x.lineWidth = 3 + i; x.beginPath(); for (let j = 0; j <= 40; j++) x.lineTo(-w / 2 + (j / 40) * w, y + Math.sin(j * 0.9 + time * (1.2 + i * 0.3) + i * 2) * (3 + i * 2)); x.stroke() } x.restore()
+  for (let i = 0; i < 4; i++) { const q = ((time * 0.02 * (1 + i * 0.2) + i * 0.27) % 1.2) - 0.1, bx = q * w, by = h * (0.13 + i * 0.05) + Math.sin(time * 1.3 + i) * 10, f = Math.sin(time * 5 + i) * 7; x.strokeStyle = '#ffffff'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(bx - 17, by - f); x.quadraticCurveTo(bx - 7, by - 7, bx, by); x.quadraticCurveTo(bx + 7, by - 7, bx + 17, by - f); x.stroke() }
+  x.translate(sx, sy); const pads = !S.demo && P.me >= 0, padR = clamp(Math.min(w, h) * 0.085, 29, 46), padH = tall ? padR * 5.1 : 0, floor = h - padH, crew = S.p.filter((p) => p.i !== S.rival), solo = S.rival >= 0
+  const K = solo ? Math.min(w / (tall ? 230 : 480), (floor - (tall ? 100 : 66)) / 352) : Math.min(w / (tall ? 330 : 720), (floor - 70) / 316), capY = (tall ? 100 : 66) + (solo ? 160 : 128) * K, top = capY - 66 * K; deck(x, w, h, top, time)
+  // the captain on a crate
+  const c = S.demo || !solo ? CAST[7] : S.p[S.rival].c, sg = S.t < 0 ? { pose: 'idle' } : signal(S, t), I = S.items[S.i], end = S.done !== undefined, ck = K * (solo ? 1.08 : 0.94), beaten = solo && S.p[S.rival].out !== undefined, twin = solo && c.ai.twin, cx = w / 2
+  const aim = beaten ? ARMS.sad : end && solo ? ARMS.cheer : sg.half ? ARMS[sg.pose].map((v, i) => lerp(ARMS.ready[i], v, 0.62)) : ARMS[sg.pose] ?? ARMS.idle; ease(S.cap, aim, 0.38)
+  const crate = (a) => { fx.oval(x, 'rgba(20,38,74,.25)', a, capY + 40 * ck, 66 * ck, 15 * ck); fx.round(x, a - 52 * ck, capY - 4 * ck, 104 * ck, 44 * ck, 6 * ck); x.lineWidth = 6 * ck; x.strokeStyle = INK; x.stroke(); x.fillStyle = '#c87a3c'; x.fill(); for (let i = 0; i < 3; i++) { x.fillStyle = i % 2 ? '#e09a54' : '#d88a48'; x.fillRect(a - 49 * ck, capY + (i * 13) * ck, 98 * ck, 11 * ck) } }
+  const stand = (a, arms, o) => { x.save(); x.translate(a, capY + (sg.hop ? -Math.abs(Math.sin(time * 16)) * 7 * ck : 0)); x.scale(ck, ck); const hit = solo && t - (S.p[S.rival].hurt ?? -9) < 0.25; if (hit) x.translate(Math.sin(time * 60) * 3, 0); sailor(x, o.c ?? c, { t: time, arms, ...o }); x.restore() }, pose = beaten ? 'sad' : end && solo ? 'cheer' : sg.twitch ? 'twitch' : 'idle', lean = sg.pose === 'L' ? -1 : sg.pose === 'R' ? 1 : 0, duck = sg.pose === 'D' && !sg.half ? 1 : 0
+  if (twin) { const me = I?.hat ?? 0, prev = S.items[S.i - 1]?.hat ?? 0, gap = Math.min(92 * ck, w * 0.27), o = I && sg.pose === I.seq[0] ? I.other : 'idle'; S.two ??= { arms: [38, 38] }; ease(S.two, beaten ? ARMS.sad : ARMS[sg.pose === 'ready' ? 'ready' : o] ?? ARMS.idle, 0.38); for (const j of [0, 1]) { const a = cx + (j ? gap : -gap), has = j === me; crate(a); stand(a, has ? S.cap.arms : S.two.arms, { pose, red: has && sg.opp, lean: has ? lean : o === 'L' ? -1 : o === 'R' ? 1 : 0, duck: has ? duck : o === 'D' ? 1 : 0, c: { ...c, hat: false, c1: j ? '#d8a08a' : c.c1, arm: j ? '#d8a08a' : c.arm } }) } const u = I ? fx.out(clamp((t - I.from) / 0.3, 0, 1)) : 1, q = lerp(prev, me, u), hx = cx + lerp(-gap, gap, q); x.save(); x.translate(hx, capY - (82 + Math.sin(u * Math.PI) * (prev === me ? 0 : 60)) * ck); x.scale(ck * 1.12, ck * 1.12); if (duck) x.translate(0, 14); big(x, -20); x.restore() }
+  else { crate(cx); if (c.ai.decoy && solo) for (const j of [0, 1]) { const d = I && t > I.t && t < I.end ? I.dec[j] : 'idle', s = j ? 1 : -1, g = (ARMS[d][j] ?? 38) + Math.sin(time * 5 + j) * 12, a = (g * Math.PI) / 180; S.dec ??= [a, a]; S.dec[j] += (a - S.dec[j]) * 0.2; const bx = cx + s * 14 * ck, by = capY - 26 * ck, ex = bx + s * Math.sin(S.dec[j]) * 76 * ck, ey = by + Math.cos(S.dec[j]) * 70 * ck; for (const [lw, col] of [[17, INK], [10.5, '#c84a9a']]) { x.strokeStyle = col; x.lineWidth = lw * ck; x.lineCap = 'round'; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + s * 40 * ck, by + 10 * ck, ex, ey); x.stroke() } x.save(); x.translate(ex, ey); x.scale(ck, ck); fx.poly(x, INK, -15, -5, 17, -11, 14, 24, 3, 14, -10, 25); fx.poly(x, j ? '#7adfff' : '#ffffff', -10, -1, 12, -6, 10, 15, 3, 8, -7, 16); x.restore() } stand(cx, S.cap.arms, { pose, squint: sg.squint, red: sg.opp, lean: sg.half ? lean * 0.5 : lean, duck, look: 0 }) }
+  if (solo && !S.p[S.rival].c.ai.seq && !(S.rival >= 0 && M0(P).rung > 0) && I && t > I.t && t < I.end && DIRS.includes(sg.pose)) arrow(x, cx, capY - 152 * ck, 17 * ck, sg.pose, '#ffffff')
+  if (sg.squint || sg.twitch || (I?.opp && sg.pose === 'ready')) { x.font = `${34 * ck}px GameFont`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 9 * ck; x.strokeStyle = INK; x.strokeText('!', cx + 58 * ck, capY - 112 * ck); x.fillStyle = I?.opp ? '#ff6a5a' : '#ffe14d'; x.fillText('!', cx + 58 * ck, capY - 112 * ck) }
+  // time left, and how much of the captain's routine is left
+  if (I && t > I.go && t < I.end && !end) { const u = (I.end - t) / I.win, W = 120 * ck; fx.round(x, cx - W / 2 - 4, capY + 46 * ck, W + 8, 15 * ck, 7 * ck); x.fillStyle = INK; x.fill(); fx.round(x, cx - W / 2, capY + 49 * ck, Math.max(8, W * u), 9 * ck, 4 * ck); x.fillStyle = I.bluff || u > 0.4 ? '#7af0a0' : '#ff6a4d'; x.fill() }
+  if (sg.turn) { x.font = `${26 * ck}px GameFont`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 8 * ck; x.strokeStyle = INK; x.strokeText('Your turn!', cx, capY + 26 * ck); x.fillStyle = '#ffffff'; x.fillText('Your turn!', cx, capY + 26 * ck) }
+  if (solo && !end) { const n = S.total, W = Math.min(w * 0.72, 330 * K), y = capY - (twin ? 168 : 172) * ck; x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.moveTo(cx - W / 2, y); x.quadraticCurveTo(cx, y + 14 * K, cx + W / 2, y); x.stroke(); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n, a = cx - W / 2 + q * W, b = y + Math.sin(q * Math.PI) * 7 * K, r = (W / n) * 0.36, on = i >= S.i; fx.poly(x, INK, a - r - 2, b - 1, a + r + 2, b - 1, a, b + r * 2.4 + 3); fx.poly(x, on ? ['#ffd21f', '#ff5a4d', '#ffffff', '#4fd0f0'][i % 4] : 'rgba(255,255,255,.25)', a - r, b, a + r, b, a, b + r * 2.4) } }
+  // the crew
+  const n = crew.length, ky = solo ? K * 0.98 : Math.min(K * 0.88, w / n / 108), y0 = floor - 40 * K; crew.forEach((p, j) => { const a = solo ? w / 2 : w / 2 + (j - (n - 1) / 2) * Math.min(w / n, 190 * K), y = y0 - (n > 2 && j % 3 ? 0 : 0) * K; mate(x, P, S, p, a, y, ky, time, t, solo) })
+  P.fx.draw(x)
+  if (pads) { const px = tall ? w / 2 : w - padR * 3.1 - 14, py = tall ? h - padR * 2.6 : h - padR * 2.9 - 40, show = touchy || w < 700; const old = pad; pad = show ? [['L', -1, 0], ['R', 1, 0], ['U', 0, -1], ['D', 0, 1]].map(([d, a, b]) => ({ d, x: px + a * padR * (tall ? 2.5 : 1.55), y: py + b * padR * 1.25, r: padR, lit: Math.max(0, (old.find((q) => q.d === d)?.lit ?? 0) - 0.08) })) : []; for (const b of pad) { fx.disc(x, 'rgba(20,38,74,.82)', b.x, b.y, b.r); fx.disc(x, b.lit > 0 ? '#ffd21f' : 'rgba(255,255,255,.26)', b.x, b.y, b.r - 4); arrow(x, b.x, b.y, b.r * 0.5, b.d, '#ffffff') } if (!show && solo && S.t < 6 && (P.M?.rung ?? 0) < 2) { x.font = '20px GameFont'; x.textAlign = 'center'; x.fillStyle = '#ffffff'; x.strokeStyle = INK; x.lineWidth = 6; x.lineJoin = 'round'; const s = 'Arrow keys, or swipe'; x.textAlign = 'left'; x.strokeText(s, 18, h * 0.8); x.fillText(s, 18, h * 0.8) } }
+  fx.vignette(x, w, h, '#0a3a70', 0.3)
+}
+const M0 = (P) => P.M ?? { rung: 9 }
+function mate(x, P, S, p, a, y, k, time, t, solo) {
+  const since = t - p.at, bad = t - p.bad, held = since < 0.55 ? p.arm : 'idle', win = S.done !== undefined && S.win === p.i, gone = p.out !== undefined, pose = win ? 'cheer' : gone || bad < 0.8 ? 'sad' : held; ease(p, win ? ARMS.cheer : gone ? ARMS.sad : ARMS[held], 0.4)
+  fx.oval(x, 'rgba(20,38,74,.26)', a, y + 2 * k, 42 * k, 12 * k); x.lineWidth = 4 * k; x.strokeStyle = P.seats[p.i]; x.beginPath(); x.ellipse(a, y + 1 * k, 40 * k, 12 * k, 0, 0, TAU); x.stroke(); x.save(); x.globalAlpha = gone ? 0.55 : 1; x.translate(a, y); if (bad < 0.4 && bad > 0.14) x.translate(Math.sin(time * 70) * 4 * k, 0); x.scale(k, k); sailor(x, p.c, { t: time + p.i, pose, arms: p.arms, lean: held === 'L' ? -1 : held === 'R' ? 1 : 0, duck: held === 'D' ? 1 : 0 }); x.restore()
+  // the wrong flag earns a wet fish
+  if (bad >= 0 && bad < 1.1) { const u = bad / 0.16, fy = u < 1 ? y - (330 - 215 * u) * k : y - (115 + Math.sin(Math.min(1, (bad - 0.16) / 0.5) * Math.PI) * 50) * k + (bad > 0.66 ? ((bad - 0.66) * 26) ** 2 * k * 0.6 : 0), fx0 = a + (u < 1 ? 0 : (bad - 0.16) * 120 * k); x.save(); x.translate(fx0, fy); x.rotate(u < 1 ? 1.5 : 1.5 + (bad - 0.16) * 7); x.scale(k, k); fx.poly(x, INK, -20, 0, -40, -15, -36, 0, -40, 15); fx.poly(x, '#6ab0d8', -23, 0, -35, -8, -32, 0, -35, 8); fx.oval(x, INK, 0, 0, 27, 14); fx.oval(x, '#8ad0f0', 0, 0, 23.5, 10.5); fx.oval(x, '#d8f4ff', 0, 4, 19, 5); fx.disc(x, '#ffffff', 13, -2, 4.6); fx.disc(x, INK, 14, -2, 2.4); x.restore(); if (bad > 0.13 && bad < 0.22) for (let i = 0; i < 5; i++) P.fx.add({ x: a, y: y - 112 * k, vx: kit.rand(-200, 200) * k, vy: kit.rand(-240, -40) * k, g: 700 * k, r: 4 * k, c: kit.pick(['#9ae8ff', '#ffffff']), life: 0.6 }) }
+  if (t - p.good < 0.45 && t - p.good >= 0) { const u = (t - p.good) / 0.45; x.globalAlpha = 1 - u; x.strokeStyle = '#ffffff'; x.lineWidth = 6 * k; x.beginPath(); x.arc(a, y - 54 * k, (46 + u * 46) * k, 0, TAU); x.stroke(); x.globalAlpha = 1 }
+  if (!gone && !S.demo) for (let i = 0; i < 3; i++) { const hx = a + (i - 1) * 24 * k, hy = y + 22 * k, on = i < p.hp; heart(x, hx, hy, 9.5 * k, on ? '#ff4d5e' : 'rgba(20,38,74,.45)') } void solo
+}
+const heart = (x, a, b, r, c) => { x.beginPath(); x.moveTo(a, b + r); x.bezierCurveTo(a - r * 1.7, b - r * 0.1, a - r * 0.95, b - r * 1.4, a, b - r * 0.45); x.bezierCurveTo(a + r * 0.95, b - r * 1.4, a + r * 1.7, b - r * 0.1, a, b + r); x.closePath(); fill(x, c, r * 0.6) }
+
+/* ---------- music: a hornpipe ---------- */
+const TUNE = [0, 2, 4, 0, 7, , 4, , 9, 7, 5, 4, 5, , 2, , 7, 5, 4, 2, 4, , 0, , 2, 4, 2, , -1, , -5, ,], TUNE2 = [12, , 11, 12, 14, 12, 11, 9, 7, , 9, 7, 5, 4, 2, , 4, 5, 7, 4, 5, 7, 9, 5, 7, 5, 4, 2, 0, , 0, ,]
+function beat(s, t, play, P) {
+  const i = s % 32, bar = Math.floor(s / 8) % 4, r = [0, 5, 0, -5][bar], live = P.S && !P.S.demo && !kit.open(), n = (Math.floor(s / 32) % 4 > 1 ? TUNE2 : TUNE)[i], sw = s % 2 ? 0.03 : 0
+  if (s % 4 === 0) play({ f: fx.hz(r - 19 + (s % 8 ? -5 : 0)), d: 0.18, type: 'triangle', v: 0.2, t }); if (s % 4 === 2) for (const q of [4, 7]) play({ f: fx.hz(r - 7 + q), d: 0.07, type: 'square', v: 0.02, t }); if (live && s % 4 === 0) play({ f: 100, to: 50, d: 0.1, type: 'sine', v: 0.24, t }); if (s % 4 === 2) play({ n: true, d: 0.05, v: 0.06, f: 2600, type: 'bandpass', t })
+  if (n !== undefined) { play({ f: fx.hz(n + 5), d: 0.13, type: 'square', v: 0.022, t: t + sw }); play({ f: fx.hz(n + 5) * 1.006, d: 0.13, type: 'sawtooth', v: 0.016, t: t + sw }) }
+}
+
+party({
+  slug: 'captain-puffin-says', title: 'Captain Puffin Says', tagline: 'Left. Right. Up. Not that up.', cup: 'Climb the Ranks', cup2: 'Command the Ship', coach: 'The ship’s cat', go: 'Aye aye!', button: false, accent: '#ffd21f', ink: INK, barColor: '#14407a', stick: false, pointer: true,
+  tiers: [{ from: 0, name: 'Deckhands' }, { from: 3, name: 'Officers' }, { from: 6, name: 'The Bridge' }],
+  prize: 'Captain of the ship', prize2: 'Admiral of everything', ending: 'Captain Puffin salutes. With the wrong wing, but still.',
+  how: ['Copy the captain’s flags: left, right, up or down, on the same side of the screen.', 'Press the arrow keys or WASD, tap the arrows, or swipe.', 'A wrong or late answer earns you a wet fish. Three fish and you are out.', 'A signal that stops halfway is a bluff. Do nothing. Red and white flags mean the opposite.', 'On the ladder your rival is the captain: last through the whole routine and you win the round. Two rounds win the match.', 'With friends, everyone follows the captain, and the last sailor standing wins.'],
+  cast: CAST, sync: ['arm', 'at', 'hp', 'bad', 'good', 'pts'], limit: 170, make, step, think, draw, beat, bpm: 116, size: () => { back = null }, key, touch, read,
+  portrait: (x, c, o) => sailor(x, c, { ...o, look: o.pose === 'taunt' ? 0.5 : 0.2 }),
+  onOut: (P, S) => { queue = []; if (!S.demo) P.slow(0.5, 0.3) },
+  over: (S, P) => P.alive(S).length <= 1, extra: (S, i) => clamp((S.p[i].hp ?? 0) * 200 + (S.p[i].pts / Math.max(1, S.i)) * 270, 0, 1000),
+})
+</script>
+</body>
+</html>
